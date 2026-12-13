@@ -1326,10 +1326,7 @@ vec3 remnant(vec2 u, float age, vec3 sky, float detail){
 }
 void mainImage(out vec4 fragColor, in vec2 fragCoord){
     vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;
-    float shot=iTime-.25;
-    float t=5.25+.624*shot+.013*shot*shot;
-    uv*=1.+.14*smoothstep(.15,4.35,shot);
-    uv.x-=.0282*(1.-smoothstep(.0,4.8,shot));
+    float t=mod(iTime+.025,7.)-.025;
     float age=t-1.;
     float dt=max(age,0.);
     float px=1./iResolution.y;
@@ -1792,6 +1789,10 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord) {
 }
 </script>
 <script id="scene10" type="x-shader/x-fragment">
+float motionTime(){
+    float elapsed=iTime-.25;
+    return 4.75+.44*elapsed+.038*elapsed*elapsed;
+}
 float sat(float x){return clamp(x,0.,1.);}
 float pulse(float x){return exp(-x*x);}
 mat2 roll(float a){return mat2(cos(a),-sin(a),sin(a),cos(a));}
@@ -1816,8 +1817,8 @@ vec4 polyp(vec3 p,out vec4 uv){
     float theta=atan(q.y,q.x);
     float sw=min(2.,3.1-r);
     float fluid=sw*.274;
-    float a=theta+.106*p.z+fluid*(.67*sin(.86*p.z+2.*theta-1.3*iTime)+.27*cos(3.5*r+iTime));
-    float b=p.z+fluid*(1.04*sin(3.*theta-.77*p.z-1.52*iTime)+.46*cos(4.17*r-.68*iTime));
+    float a=theta+.106*p.z+fluid*(.67*sin(.86*p.z+2.*theta-1.3*motionTime())+.27*cos(3.5*r+motionTime()));
+    float b=p.z+fluid*(1.04*sin(3.*theta-.77*p.z-1.52*motionTime())+.46*cos(4.17*r-.68*motionTime()));
     vec2 space=vec2(a*ring,b*2.13);
     space.x+=.5*floor(space.y);
     vec2 id=floor(space);
@@ -1833,7 +1834,7 @@ vec4 polyp(vec3 p,out vec4 uv){
     float u=r-tip;
     float radius=min(.088+.023*sin(15.*seed)+.019*smoothstep(.68,1.87,u),.093*r);
     float waist=.32+.58*smoothstep(.084,1.83,u);
-    float globe=length(vec2(x,u*.68))-radius*(1.+.11*sin(3.*iTime+seed*31.));
+    float globe=length(vec2(x,u*.68))-radius*(1.+.11*sin(3.*motionTime()+seed*31.));
     float stem=max(-u,x-waist*radius);
     float k=max(0.,.077-abs(stem-globe));
     float field=min(stem,globe)-3.24*k*k;
@@ -1853,10 +1854,10 @@ vec3 material(vec3 p,vec3 rd,float d){
     vec3 n=normal(p,.00081*d+.00031);
     float a=atan(u.y,u.x);
     float v=u.z;
-    float pulse1=sin(p.z*1.44-iTime*3.7+u.w*2.+v*1.85);
+    float pulse1=sin(p.z*1.44-motionTime()*3.7+u.w*2.+v*1.85);
     float bloom=.056+3.38*pow(.5+.5*pulse1,3.);
     float cilia=pulse(4.*sin(4.*a+v*2.4+.44*sin(12.*v)));
-    float ribs=.5+.5*sin(v*83.+4.*a+3.5*iTime);
+    float ribs=.5+.5*sin(v*83.+4.*a+3.5*motionTime());
     float m=noise(vec2(a*5.1,v*49.));
     float hot=smoothstep(-.44,.74,sin(u.w*3.+p.z*1.14)+.51*(f.y-.5));
     vec3 ice=vec3(.004,.76,1.),blood=vec3(1.,.069,.019);
@@ -1884,8 +1885,9 @@ vec3 material(vec3 p,vec3 rd,float d){
     return col*mix(.138,1.,smoothstep(.0,.23,3.23-length(p.xy-path(p.z))));
 }
 void mainImage(out vec4 fragColor,in vec2 fragCoord){
-    float t=iTime;
+    float t=motionTime();
     vec2 p=(fragCoord-.5*iResolution.xy)/iResolution.y;
+    p+=(vec2(-.05128,.00072)-.0049*p)*(1.-smoothstep(.0,4.8,iTime-.25));
     float z=2.1+1.58*t+.44*sin(t*.92);
     vec3 eye=vec3(path(z)+.32*vec2(sin(.86*t),cos(1.42*t)),z);
     eye.xy+=iGesture*.15;
@@ -1906,7 +1908,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
         if(h.x<.00076*d+.00048){hit=true;break;}
         float stepSize=.538*min(h.x,h.z);
         float hot=smoothstep(-.44,.74,sin(info.w*3.+pos.z*1.14)+.51*(h.y-.5));
-        float wave=.5+.5*sin(pos.z*1.44-iTime*3.7+info.w*2.+info.z*1.85);
+        float wave=.5+.5*sin(pos.z*1.44-motionTime()*3.7+info.w*2.+info.z*1.85);
         glow+=mix(vec3(.002,.67,1.),vec3(1.,.054,.006),hot)*exp(-15.*h.w-.41*d)*stepSize*(.17+.81*wave*wave*wave*wave);
         d+=stepSize;
         if(d>12.)break;
@@ -2711,14 +2713,14 @@ function targetFrame(buffer){
  gl.bindFramebuffer(gl.FRAMEBUFFER,buffer?buffer.fb:null);
  gl.viewport(0,0,buffer?buffer.w:canvas.width,buffer?buffer.h:canvas.height);
 }
-const order=[7, 6, 1, 2, 10, 3, 11, 4, 5, 12, 8, 13, 9, 14, 0],total=order.length,lengthSec=6*total;
+const order=[10, 5, 12, 8, 9, 14, 7, 6, 1, 2, 3, 11, 4, 13, 0],total=order.length,lengthSec=6*total;
 const gains=[1.07,.95,1.01,.99,1.04,1.02,1.03,.99,.99,1.03,1.02,.98,.97,1.01,1.03];
 const diffusion=[.73,.72,.82,.75,.81,.71,.91,.74,.72,.75,.81,.63,.78,.74,.78];
 const lensScale=[1.42,1.66,1.40,1.15,1.16,1.26,1.16,1.53,1.67,1.46,1.10,1.12,1.32,1.10,1.36];
-const timing=[12,9,11,10,5,5,10,12,8,12,11,8,6,11,11];
+const timing=[12, 10, 12, 11, 7, 9, 10, 12, 9, 12, 11, 9, 7, 10, 12];
 const loadFactor=[1,1,.86,.68,1,.85,.85,.80,.80,.91,.60,.70,.82,.74,1.];
 let w=0,h=0,portrait=0,maxWidth=0,maxHeight=0;
-let budget=matchMedia('(pointer: coarse)').matches?850:1140;
+let budget=matchMedia('(pointer: coarse)').matches?1200:1600;
 const clamp=x=>Math.min(1,Math.max(0,x));
 function curve(x){x=clamp(x);return x*x*(3-2*x)}
 function fit(){
@@ -2753,7 +2755,7 @@ function render(n,s,slot){
  if(n===0)x=.22*s/6.5-.10;
  if(n===1){x=-.09*Math.sin(.79*s);y=.07*Math.cos(s)}
  if(n===2){x=.88*(.29-.094*s);y=-.124+.015*s}
- if(n===7){const a=s-.25;const t=5.25+.624*a+.013*a*a;x=-.038+.061*Math.sin(.85*t)+.0282*(1-curve(a/4.8));y=.031*Math.cos(.83*t)}
+ if(n===7){x=-.038+.061*Math.sin(.85*s);y=.031*Math.cos(.83*s)}
  if(n===9)x=.085;
  if(n===14){x=.09+.22*s/6.5;y=-.092+.32*s/6.5}
  const zoom=Math.min(1,1.99*h/w);
@@ -2806,8 +2808,9 @@ function frame(stamp){
  const ms=last?Math.max(0,stamp-last):0;
  last=stamp;
  if(!paused){
-   const t=now+ms*.001;
-   if(now>lengthSec-2&&t<2||t>=lengthSec)finished=true;
+   const elapsed=ms>85 ? Math.min(50,ms) : ms;
+   const t=now+elapsed*.001;
+   if(t>=lengthSec)finished=true;
    now=t%lengthSec;
  }
  let moving=false;
@@ -2820,7 +2823,7 @@ function frame(stamp){
  dirty=false;
  try{
    const overlap=paint(now);
-   if(!overlap&&ms>0&&!paused){
+   if(!overlap&&ms>0&&!paused&&!(now<.06&&ms>85)){
      cost+=Math.min(ms,240);frames++;
      if(frames>=12||cost>410){
        const avg=cost/frames;
@@ -2883,7 +2886,7 @@ try{
  if(!gl)throw Error('WebGL2');
  parallel=gl.getExtension('KHR_parallel_shader_compile');
  vs=shader(gl.VERTEX_SHADER,vertex);
- prepare(order[0]);
+ link(prepare(order[0]));
  bright=build(down);lens=build(finish);link(bright);link(lens);
  buffers=[setupFrame(false),setupFrame(false),setupFrame(true)];
  fit();schedule();
