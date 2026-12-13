@@ -2848,7 +2848,10 @@ function frame(stamp){
 }
 function togglePause(){paused=!paused;last=0;dirty=true;schedule()}
 function go(n){
- now=((n+total)%total)*6+.26;last=0;dirty=true;schedule();
+ const scene=(n+total)%total;
+ if(scene===0)finished=false;
+ now=scene===0?0:scene*6+.26;
+ last=0;dirty=true;schedule();
 }
 canvas.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return;
