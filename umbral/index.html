@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Umbral</title>
+<meta property="og:title" content="Umbral">
+<meta property="og:image" content="https://franpiaggio.github.io/visualizador/umbral/poster.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<style>
+  * { box-sizing:border-box }
+  html, body { margin:0; background:#000; overflow:hidden; color-scheme:dark }
+  main { position:relative; width:100%; height:100vh; height:100dvh }
+  video { display:block; width:100%; height:100%; object-fit:contain }
+  button {
+    position:absolute; inset:0; width:100%; height:100%; padding:0; border:0;
+    cursor:pointer; background:transparent; color:white; touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent; outline:none;
+  }
+  svg {
+    vertical-align:middle; width:clamp(56px,8vmin,76px); height:auto;
+    background:rgba(8,10,15,.45); border:1px solid #ffffff63; border-radius:50%;
+    backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px);
+    box-shadow:0 2px 22px #0004; transition:background .18s;
+  }
+  button:focus-visible svg { outline:2px solid white; outline-offset:5px }
+  @media (hover:hover) { button:hover svg { background:rgba(8,10,15,.72) } }
+  @media (prefers-reduced-motion:reduce) { svg { transition:none } }
+  button.wait svg{animation:pulse 1s ease-in-out infinite alternate}
+  @keyframes pulse{to{opacity:.35}}
+  @media(prefers-reduced-motion:reduce){button.wait svg{animation:none;opacity:.6}}
+</style>
+<main>
+  <video controls playsinline loop preload="none" poster="./poster.jpg" src="./umbral.m3u8" aria-label="Video con sonido"></video>
+  <button type="button" aria-label="Reproducir con sonido" hidden>
+    <svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+      <path d="M25 20Q25 18 27 19L46 31Q47.5 32 46 33L27 45Q25 46 25 44Z"/>
+    </svg>
+  </button>
+</main>
+<script>
+  const film=document.querySelector('video');
+  const play=document.querySelector('button');
+  const mime='video/mp4; codecs="avc1.640028,mp4a.40.2"';
+  const parts=['./init.mp4', ...Array.from({length:30},(_,i)=>'./seg'+String(i).padStart(2,'0')+'.m4s')];
+  const native=!!film.canPlayType('application/vnd.apple.mpegurl');
+  let clicked=false, fallback=false, controller;
+  function reveal(){
+    const hadFocus=document.activeElement===play;
+    play.hidden=true;
+    film.controls=true;
+    if(hadFocus) film.focus({preventScroll:true});
+  }
+  function retry(){
+    clicked=false;
+    film.controls=false;
+    play.hidden=false;
+    play.disabled=false;
+    play.classList.remove('wait');
+  }
+  function start(){
+    let promise=film.play();
+    if(promise)promise.catch(err=>{
+      if(err.name==='NotAllowedError')retry();
+      else if(err.name!=='AbortError')recover();
+    });
+  }
+  async function read(url,signal){
+    for(let attempt=0;attempt<3;attempt++) {
+      try{
+        const res=await fetch(url,{signal});
+        if(res.ok)return await res.arrayBuffer();
+      }catch(err){ if(signal?.aborted)throw err }
+      await new Promise(ok=>setTimeout(ok,300*(1+attempt)));
+    }
+    throw Error(url);
+  }
+  async function recover(){
+    if(!clicked)return;
+    if(fallback){retry();return}
+    fallback=true;
+    controller?.abort();
+    try{
+      const data=[];
+      for(let i=0;i<parts.length;i+=3){
+        data.push(...await Promise.all(parts.slice(i,i+3).map(url=>read(url))));
+      }
+      film.src=URL.createObjectURL(new Blob(data,{type:'video/mp4'}));
+      start();
+    }catch{retry()}
+  }
+  async function stream(source,signal){
+    try{
+      const sb=source.addSourceBuffer(mime);
+      source.duration=60.084;
+      const push=chunk=>new Promise((resolve,reject)=>{
+        const done=()=>{sb.removeEventListener('error',fail);resolve()};
+        const fail=()=>{sb.removeEventListener('updateend',done);reject(Error('buffer'))};
+        sb.addEventListener('updateend',done,{once:true});
+        sb.addEventListener('error',fail,{once:true});
+        sb.appendBuffer(chunk);
+      });
+      for(let i=0;i<parts.length;i+=2){
+        const pair=await Promise.all(parts.slice(i,i+2).map(url=>read(url,signal)));
+        for(const chunk of pair){if(signal.aborted)return;await push(chunk)}
+        if(!i && sb.buffered.length && film.currentTime<sb.buffered.start(0)){
+          film.currentTime=sb.buffered.start(0)+.001;
+        }
+      }
+      if(source.readyState==='open')source.endOfStream();
+    }catch{if(!signal.aborted)recover()}
+  }
+  film.controls=false;
+  play.hidden=false;
+  film.addEventListener('playing',reveal);
+  film.addEventListener('error',recover);
+  play.addEventListener('click',()=>{
+    if(clicked)return;
+    clicked=true;
+    play.disabled=true;
+    play.classList.add('wait');
+    film.muted=false;
+    if(native){if(film.error)film.load();start();return}
+    if(fallback&&film.src.startsWith('blob:')&&!film.error){start();return}
+    fallback=false;
+    if(window.MediaSource && MediaSource.isTypeSupported(mime)){
+      const media=new MediaSource();
+      controller=new AbortController();
+      media.addEventListener('sourceopen',()=>stream(media,controller.signal),{once:true});
+      film.src=URL.createObjectURL(media);
+      start()
+    }else recover();
+  });
+</script>
+</html>
