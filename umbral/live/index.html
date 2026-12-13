@@ -1326,7 +1326,10 @@ vec3 remnant(vec2 u, float age, vec3 sky, float detail){
 }
 void mainImage(out vec4 fragColor, in vec2 fragCoord){
     vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;
-    float t=mod(iTime+.025,7.)-.025;
+    float shot=iTime-.25;
+    float t=5.25+.624*shot+.013*shot*shot;
+    uv*=1.+.14*smoothstep(.15,4.35,shot);
+    uv.x-=.0282*(1.-smoothstep(.0,4.8,shot));
     float age=t-1.;
     float dt=max(age,0.);
     float px=1./iResolution.y;
@@ -2708,11 +2711,11 @@ function targetFrame(buffer){
  gl.bindFramebuffer(gl.FRAMEBUFFER,buffer?buffer.fb:null);
  gl.viewport(0,0,buffer?buffer.w:canvas.width,buffer?buffer.h:canvas.height);
 }
-const order=[6, 7, 1, 2, 10, 3, 11, 4, 5, 12, 8, 13, 9, 14, 0],total=order.length,lengthSec=6*total;
+const order=[7, 6, 1, 2, 10, 3, 11, 4, 5, 12, 8, 13, 9, 14, 0],total=order.length,lengthSec=6*total;
 const gains=[1.07,.95,1.01,.99,1.04,1.02,1.03,.99,.99,1.03,1.02,.98,.97,1.01,1.03];
 const diffusion=[.73,.72,.82,.75,.81,.71,.91,.74,.72,.75,.81,.63,.78,.74,.78];
 const lensScale=[1.42,1.66,1.40,1.15,1.16,1.26,1.16,1.53,1.67,1.46,1.10,1.12,1.32,1.10,1.36];
-const timing=[12,9,11,10,5,5,8,4,8,12,11,8,6,11,11];
+const timing=[12,9,11,10,5,5,10,12,8,12,11,8,6,11,11];
 const loadFactor=[1,1,.86,.68,1,.85,.85,.80,.80,.91,.60,.70,.82,.74,1.];
 let w=0,h=0,portrait=0,maxWidth=0,maxHeight=0;
 let budget=matchMedia('(pointer: coarse)').matches?850:1140;
@@ -2750,7 +2753,7 @@ function render(n,s,slot){
  if(n===0)x=.22*s/6.5-.10;
  if(n===1){x=-.09*Math.sin(.79*s);y=.07*Math.cos(s)}
  if(n===2){x=.88*(.29-.094*s);y=-.124+.015*s}
- if(n===7)x=-.038+.061*Math.sin(.85*s);
+ if(n===7){const a=s-.25;const t=5.25+.624*a+.013*a*a;x=-.038+.061*Math.sin(.85*t)+.0282*(1-curve(a/4.8));y=.031*Math.cos(.83*t)}
  if(n===9)x=.085;
  if(n===14){x=.09+.22*s/6.5;y=-.092+.32*s/6.5}
  const zoom=Math.min(1,1.99*h/w);
@@ -2782,7 +2785,7 @@ function paint(seconds){
        attach(2,buffers[2].tex);
        gl.generateMipmap(gl.TEXTURE_2D);
        gl.uniform1i(pass.glow,2);
-       gl.uniform1f(pass.intensity,.27+.73*curve(Math.abs(seconds-6)*3));
+       gl.uniform1f(pass.intensity,1);
        gl.uniform1f(pass.seed,(Math.floor(seconds*24)*.61803399)%1);
     }
     draw();
