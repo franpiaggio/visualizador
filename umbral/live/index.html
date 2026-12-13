@@ -2808,7 +2808,7 @@ function frame(stamp){
  const ms=last?Math.max(0,stamp-last):0;
  last=stamp;
  if(!paused){
-   const elapsed=ms>85 ? Math.min(50,ms) : ms;
+   const elapsed=Math.min(ms,1000/(now===0 ? 24 : 15));
    const t=now+elapsed*.001;
    if(t>=lengthSec)finished=true;
    now=t%lengthSec;
