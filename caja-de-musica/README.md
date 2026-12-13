@@ -1,6 +1,8 @@
 # Caja de música
 
-Otra interpretación de la misma composición, con otro concepto: la partitura es **el mecanismo de una caja de música**. Está fotografiada en macro sobre una mesa de nogal, con una lámpara cálida. No hay texto: el código está en las púas.
+[Abrir Caja de música](https://franpiaggio.github.io/visualizador/caja-de-musica/) · [Partitura](compo.strudel) · [Todas las demos](../)
+
+La [composición de Sonar](../sonar/compo.strudel) se convierte en el mecanismo de una caja de música. Sobre una mesa de nogal, a la luz de una lámpara, cada púa representa una nota de la partitura.
 
 ## Cómo se lee
 
@@ -29,15 +31,16 @@ Otra interpretación de la misma composición, con otro concepto: la partitura e
 
 El tamaño del cilindro sigue a su cantidad de ciclos, y su largo, a la cantidad de notas distintas.
 
-## Cómo correrlo
+## Probar en local
+
+Desde la raíz del repositorio, serví la carpeta por HTTP. Si editaste `compo.strudel` o `template.html`, ejecutá `python3 build.py` dentro de la carpeta antes de abrir la página.
 
 ```sh
 cd caja-de-musica
-python3 build.py
 python3 -m http.server 47233
 ```
 
-Abrir `http://127.0.0.1:47233/`. Click para arrancar, `Espacio` para tocar o detener, arrastrar para girar alrededor de la caja, rueda para acercar, `Shift+C` para ver el código, `Shift+F` para pantalla completa.
+Abrir `http://127.0.0.1:47233/`. Necesita WebGL 2 y conexión a internet para cargar Strudel y las muestras. Clic para arrancar, `Espacio` para tocar o detener, arrastrar para girar alrededor de la caja, rueda para acercar, `Shift+C` para ver el código, `Shift+F` para pantalla completa.
 
 ## Cómo está hecho (`caja.js`)
 

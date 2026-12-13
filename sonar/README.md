@@ -1,20 +1,17 @@
 # Sonar
 
+[Abrir Sonar](https://franpiaggio.github.io/visualizador/sonar/) · [Partitura](compo.strudel) · [Todas las demos](../)
+
 Visualizador 3D para una composición ambient en Strudel (Mi menor, 38 ciclos por minuto, 10 capas).
 
 Una marina nocturna en pixel art: un anillo de siete monolitos en el agua, uno por nota de Mi menor. Cada nota que suena se lee directamente del motor de Strudel y se convierte en luz, ondas, bruma o polvo. El código se dibuja dentro de la escena: una columna que sigue lo que está sonando con los recuadros de Strudel, y etiquetas que flotan en 3D junto a cada luz.
 
-![estado](https://img.shields.io/badge/estado-funcionando-2a7a7f?style=flat-square)
+## Probar en local
 
----
-
-## Cómo correrlo
-
-No hay build de dependencias. Es una página estática.
+Desde la raíz del repositorio, serví la carpeta por HTTP. Si editaste `compo.strudel` o `template.html`, ejecutá `python3 build.py` dentro de la carpeta antes de abrir la página.
 
 ```sh
 cd sonar
-python3 build.py                 # genera index.html a partir de template.html + compo.strudel
 python3 -m http.server 47219     # cualquier servidor estático sirve
 ```
 
@@ -80,11 +77,11 @@ La capa se detecta por el comentario `// NOMBRE` que precede al bloque en el có
 | `RUIDO AGUDO` | Polvo eléctrico que parpadea | `dust` |
 | `PULSOS SUBGRAVES` | Oleada que sube desde el centro y se expande, más un leve empuje de cámara | `sub` |
 
-### La orbe central
+### El orbe central
 
 Reacciona a cada capa con envolventes propias (sube rápido, se va de a poco), así cambia de a poco pero se nota:
 
-| Capa | Qué le hace a la orbe |
+| Capa | Qué le hace al orbe |
 | --- | --- |
 | Colchón | Color de base (sigue al cielo) y respiración del tamaño |
 | Drone | Núcleo más cálido y brillante |
@@ -206,7 +203,7 @@ SCENE.tune.opts = { raw: true } // cualquier opción de frame del renderer de In
 2. `python3 build.py`.
 3. Recargar.
 
-Para probar cambios sin rebuild, apretar `c`, editar en el editor y `Ctrl+Enter`. Esos cambios no se guardan en `compo.strudel`.
+Para probar cambios sin regenerar la página, abrí el editor con `Shift+C`, editá y pulsá `Ctrl+Enter`. Esos cambios no se guardan en `compo.strudel`.
 
 Palabras clave reconocidas en los comentarios (regex en `KINDS`, `main.js`): `MOTIVO|MELOD`, `ARPEG`, `COLCH|PAD`, `DRONE`, `NUBE`, `ECO|SONAR`, `CHISP|REFLEJ`, `MASA|RESPIR`, `AGUD|POLVO|ELECTR`, `SUBGRAV|PULSO`.
 

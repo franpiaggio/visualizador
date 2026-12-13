@@ -1,14 +1,17 @@
 # Archipiélago
 
-Segunda interpretación de la misma composición en Strudel (Mi menor, `setcpm(38)`), libre y distinta de [Sonar](../sonar/README.md). Del original se conserva una sola idea: **el código vive dentro de la imagen**.
+[Abrir Archipiélago](https://franpiaggio.github.io/visualizador/archipielago/) · [Partitura](compo.strudel) · [Todas las demos](../)
+
+Archipiélago lleva la [composición de Sonar](../sonar/compo.strudel) a un mapa en Canvas 2D. Conserva la tonalidad de mi menor y el pulso de 38 ciclos por minuto.
 
 La música dibuja un mapa grabado. Cada nota levanta una isla, los ecos sondean el agua y los subgraves mueven la marea. Las curvas de nivel están rotuladas con las líneas del código que levantaron esa tierra, y lo que está sonando se marca en bermellón con un recuadro, como el resaltado de strudel.cc.
 
-## Cómo correrlo
+## Probar en local
+
+Desde la raíz del repositorio, serví la carpeta por HTTP. Si editaste `compo.strudel` o `template.html`, ejecutá `python3 build.py` dentro de la carpeta antes de abrir la página.
 
 ```sh
 cd archipielago
-python3 build.py                 # genera index.html a partir de template.html + compo.strudel
 python3 -m http.server 47222
 ```
 

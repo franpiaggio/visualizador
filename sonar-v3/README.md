@@ -1,8 +1,10 @@
 # Sonar v3
 
+[Abrir Sonar v3](https://franpiaggio.github.io/visualizador/sonar-v3/) · [Partitura](compo.strudel) · [Todas las demos](../)
+
 Tercera versión de [Sonar](../sonar/README.md), sobre [Sonar v2](../sonar-v2/README.md). Misma escena (pilares, orbe, faro, luna, vía láctea, código en escena); cambia la ballena y se limpia la pantalla:
 
-- **Ballena con escamas más chicas.** Voxels de 0,038 en lugar de 0,065: ~16.000 discos en vez de ~6.500, la piel se lee continua y no como "pelotitas".
+- **Ballena con escamas más chicas.** Voxels de 0,038 en lugar de 0,065: 16.199 discos en vez de 6.515, la piel se lee continua y no como "pelotitas".
 - **Forma de yubarta** tomada de un video de referencia de animaciones de ballena (modelo 3D gris, sin textura): más esbelta, cabeza ancha y chata con tubérculos, garganta profunda con pliegues en abanico, pectorales largas, planas y blancas con el borde ondulado, pedúnculo fino y cola delgada en flecha.
 - **Sombreado suave:** la normal de cada voxel sale del gradiente de ocupación en un entorno de 5×5×5, en lugar de los 6 vecinos. Las aletas solo miran su propia parte.
 - **Batida como en el video:** vertical y concentrada en el último tercio. La cabeza queda casi quieta, el pedúnculo sube y baja y la cola llega con retraso. Las pectorales se mueven desde el hombro, que ahora es un punto fijo del modelo (`SHOULDER`).
@@ -11,17 +13,14 @@ Tercera versión de [Sonar](../sonar/README.md), sobre [Sonar v2](../sonar-v2/RE
 
 Para mirarla de cerca desde la consola: `SCENE.tune.follow = true; SCENE.tune.dist = 8; SCENE.whale.path.debugY = 5`.
 
-Costo: en la misma máquina, sin música, v2 corre a ~83 fps y v3 a ~75 fps.
+Para comparar el perfil y el movimiento, abrí [Sonar v2](https://franpiaggio.github.io/visualizador/sonar-v2/) y [Sonar v3](https://franpiaggio.github.io/visualizador/sonar-v3/) y seguí la cola durante un giro.
 
-Lo que sigue documenta el sistema completo. La sección "Lo nuevo de v2" describe la ballena anterior; donde haya diferencia, vale lo de arriba.
+## Probar en local
 
-## Cómo correrlo
-
-No hay build de dependencias. Es una página estática.
+Desde la raíz del repositorio, serví la carpeta por HTTP. Si editaste `compo.strudel` o `template.html`, ejecutá `python3 build.py` dentro de la carpeta antes de abrir la página.
 
 ```sh
 cd sonar-v3
-python3 build.py                 # genera index.html a partir de template.html + compo.strudel
 python3 -m http.server 47221     # cualquier servidor estático sirve
 ```
 
@@ -87,11 +86,11 @@ La capa se detecta por el comentario `// NOMBRE` que precede al bloque en el có
 | `RUIDO AGUDO` | Polvo eléctrico que parpadea | `dust` |
 | `PULSOS SUBGRAVES` | La ballena danza (balanceo amplio hacia un costado y bajada suave); la oleada nace debajo de ella; leve empuje de cámara | `sub` |
 
-### La orbe central
+### El orbe central
 
 Reacciona a cada capa con envolventes propias (sube rápido, se va de a poco), así cambia de a poco pero se nota:
 
-| Capa | Qué le hace a la orbe |
+| Capa | Qué le hace al orbe |
 | --- | --- |
 | Colchón | Color de base (sigue al cielo) y respiración del tamaño |
 | Drone | Núcleo más cálido y brillante |
@@ -113,7 +112,7 @@ Cada luz se refleja en el agua como una estela estirada hacia la cámara, como l
 ## Arquitectura
 
 ```
-sonar/
+sonar-v3/
 ├── compo.strudel     la composición (fuente de verdad del código musical)
 ├── template.html     esqueleto de la página; {{CODE}} se reemplaza por la compo
 ├── build.py          genera index.html (template + compo)
@@ -214,7 +213,7 @@ SCENE.tune.opts = { raw: true } // cualquier opción de frame del renderer de In
 2. `python3 build.py`.
 3. Recargar.
 
-Para probar cambios sin rebuild, apretar `c`, editar en el editor y `Ctrl+Enter`. Esos cambios no se guardan en `compo.strudel`.
+Para probar cambios sin regenerar la página, abrí el editor con `Shift+C`, editá y pulsá `Ctrl+Enter`. Esos cambios no se guardan en `compo.strudel`.
 
 Palabras clave reconocidas en los comentarios (regex en `KINDS`, `main.js`): `MOTIVO|MELOD`, `ARPEG`, `COLCH|PAD`, `DRONE`, `NUBE`, `ECO|SONAR`, `CHISP|REFLEJ`, `MASA|RESPIR`, `AGUD|POLVO|ELECTR`, `SUBGRAV|PULSO`.
 
@@ -243,77 +242,6 @@ cp src/camera-impulses.js src/camera-lens.js <destino>/vendor/ink/src/
 git rev-parse HEAD > <destino>/vendor/ink/COMMIT
 ```
 
----
+## La ballena y el entorno
 
-## Lo nuevo de v2
-
-### Ballena voladora (`creatures.js` → `buildWhale`, `createWhale`)
-
-**Modelo en voxels, al estilo sprite-stacking.** El volumen se talla voxel por voxel (de 0,1 de lado) con una función de adentro/afuera:
-- **Cuerpo:** sección elíptica que sigue un perfil continuo de alto, ancho y curva de la columna, de la trompa a la cola. Es robusto, de vientre profundo, con la cabeza plana arriba y la mandíbula profunda. El pedúnculo es más alto que ancho, como una quilla.
-- **Aletas pectorales:** largas, como hojas planas que se afinan.
-- **Cola:** dos lóbulos.
-- **Aleta dorsal:** pequeña.
-
-Se quedan solo los voxels de la cáscara (~2.300) y cada uno pasa a ser un splat. La normal se calcula por diferencias de ocupación.
-
-**Color pintado por reglas, en pixel-art de azules:**
-- lomo azul profundo
-- flancos con brillos sueltos
-- vientre claro con estrías ventrales (una de cada tres columnas)
-- aletas claras con el borde de ataque luminoso
-- ojo y comisura marcados
-- luz desde arriba
-
-Una imagen de stock con marca de agua sirvió solo como referencia de estilo. No se copió ni se usó como fuente del modelo.
-
-**Vuelo.** Planea en una elipse amplia y lenta sobre el anillo y hacia el faro, a unos 6,5 de altura, una vuelta cada ~90 s. La altura ondula apenas, dos veces por vuelta.
-- **Orientación:** el rumbo y la curvatura salen de las derivadas analíticas de la elipse. El cabeceo está limitado a unos ±7°, y la inclinación en las curvas es proporcional a la curvatura, suave y constante.
-- **Columna que se arquea:** el cuerpo entero se curva en el plano vertical con dos componentes sumados:
-  - una onda de nado que viaja de la cabeza a la cola, con un largo de onda parecido al del cuerpo y amplitud que crece hacia la cola;
-  - un arco lento en "U": cabeza y cola suben y bajan juntas.
-
-  Cada sección se desplaza con la curva y rota con su pendiente, así la covarianza de los splats acompaña el doblez y la piel no se rompe. Las pectorales siguen la sección del hombro y reman lento, desfasadas de la cola.
-- **Animación:** en cada cuadro se reescriben posición y covarianza de todos sus splats (rumbo, cabeceo y rolido, doblez de columna, rotación de aletas alrededor del hombro). El modelo no se re-hornea nunca.
-- **Reflejo:** como vuela, su gemelo espejado bajo el agua dibuja el reflejo completo.
-
-**Reacción a la música.**
-- **`PULSOS SUBGRAVES`:** disparan una danza, con 12 s mínimo entre danzas. Se balancea amplio hacia un costado (hasta ~40°), baja suave y vuelve, en 9 s. Mientras tanto el arco del cuerpo y la onda de nado se marcan más. Las oleadas nacen debajo de ella.
-- **`ECOS CASI COMO SONAR`:** es su ecolocalización. Cada ping nace en su cabeza.
-
-Para inspeccionarla desde la consola: `SCENE.whale.path.debugY = 4` la fija a esa altura y sin rolido, y `SCENE.surfaceWhale()` dispara una danza.
-
-### Fotografía (look cinematográfico)
-
-- **Cámara baja, mirando apenas hacia arriba:** el horizonte cae debajo del centro y el cielo gana espacio para la ballena, la luna y la vía láctea.
-- **Lente más larga** (campo de visión de unos 32°): comprime la perspectiva, como un tele.
-- **Dolly lento de "respiración":** la distancia oscila despacio, como una toma con grúa.
-- **Grading suave:** un poco más de contraste y sombras frías, más una viñeta que oscurece bordes, cielo alto y primer plano.
-- **Grano de película animado:** ruido en modo overlay al 7,5 %.
-
-### Faro (`creatures.js` → `buildLighthouse`, `drawBeam`)
-
-Va sobre un farallón lejano (a 44 unidades, al fondo y a la derecha de la cámara inicial). Tiene base ancha, cuello angosto y un plato arriba, con rocas sueltas alrededor. La torre es de piedra clara, levemente cónica, con balcón, linterna emisiva y techo cónico. Todo tiene gemelo espejado.
-
-- **Haz:** dos conos opuestos de splats suaves.
-  - Gira una vuelta cada ~25 s con música (la forma completa de la pieza) y cada ~40 s en silencio.
-  - La velocidad cambia de forma gradual.
-  - Cuando el haz apunta a la cámara, la linterna destella suave.
-- **Reacción:** cada ping del sonar lo hace brillar un poco y el drone entibia su luz. La linterna deja una estela cálida sobre el mar.
-
-### Luna
-
-- Esfera emisiva a la izquierda del faro, a 68 unidades y 10.5 de altura.
-- Tiene mares oscuros en la cara que mira al anillo y un gemelo espejado.
-- El halo respira con el colchón y el drone.
-- Deja una estela larga sobre el agua, como la luna en el mar.
-
-### Vía láctea
-
-Una franja inclinada del cielo se tiñe de violeta-rosado, y hay 260 estrellas fijas en esa franja que titilan suave.
-
-### Rendimiento
-
-Son ~84.000 splats (la ballena en voxels usa ~2.300).
-- **Mar:** el costo principal son sus 36.000 puntos × cada luz que se refleja. Hay un descarte temprano cuando el aporte es despreciable.
-- **Medido en Chrome:** ~120 fps sin música y ~64 fps con todo sonando (~12 ms de escena por cuadro).
+En [`creatures.js`](creatures.js), `buildWhale` genera el modelo de la yubarta y `createWhale` anima el esqueleto y las aletas. La [guía de la segunda versión](../sonar-v2/README.md#lo-nuevo-de-v2) documenta el modelo anterior, el faro, la luna y la Vía Láctea.

@@ -1,6 +1,8 @@
 # Bosque
 
-Una segunda interpretación de la misma composición, separada de Sonar. De Sonar conserva una sola idea: el código forma parte de la imagen. Acá eso es literal: el código está plantado en la tierra.
+[Abrir Bosque](https://franpiaggio.github.io/visualizador/bosque/) · [Partitura](compo.strudel) · [Todas las demos](../)
+
+En esta versión de la [composición de Sonar](../sonar/compo.strudel), el código está plantado en la tierra.
 
 Es una campiña de tarde de verano, con un aire de dibujo animado pero de tonos naturales, vista desde un dron que avanza de costado. Se inspira en las tomas aéreas tilt-shift del video `bosque horizontal final con sonido.mp4`. Cada capa de la composición es un prado abierto en el bosque, y su código está escrito con flores: cada punto de una tipografía de 3×5 es una flor. El color de cada flor sigue la sintaxis:
 
@@ -14,11 +16,12 @@ Donde el código cae sobre el agua, las letras son camalotes. Lo que suena flore
 
 Entre prado y prado, el paisaje cambia. En una vuelta pasan, en orden: un arroyo con puente, campos de cultivo en parches con cercos de árboles, un lago con un islote y su cabaña, una aldea a lo largo de un sendero (humo en las chimeneas y cerezos en flor), un estanque con muelle, un árbol enorme en su loma, campos de lavanda, un caserío, una bahía y un pinar. Abajo corre un camino de tierra, y cúmulos bajos pasan entre el dron y el suelo con su sombra.
 
-## Cómo correrlo
+## Probar en local
+
+Desde la raíz del repositorio, serví la carpeta por HTTP. Si editaste `compo.strudel` o `template.html`, ejecutá `python3 build.py` dentro de la carpeta antes de abrir la página.
 
 ```sh
 cd bosque
-python3 build.py                 # genera index.html a partir de template.html + compo.strudel
 python3 -m http.server 47231
 ```
 
@@ -83,7 +86,7 @@ bosque/
 
 ### La campiña (`forest.js`)
 
-- **Tramos que se generan al avanzar:** hay 7 tramos vivos de 8 unidades, centrados en la cámara, de hasta 16.000 splats cada uno. Al avanzar, el tramo que queda atrás se reescribe con el que viene, en este orden de prioridad: el código, el suelo y el agua, las casas, el árbol grande y los árboles. Los árboles se plantan desde el centro de la toma hacia afuera: si el tramo se llena, faltan en los bordes desenfocados, no en el medio.
+- **Tramos que se generan al avanzar:** hay 7 tramos vivos de 8 unidades, centrados en la cámara, de hasta 18.500 splats cada uno. Al avanzar, el tramo que queda atrás se reescribe con el que viene, en este orden de prioridad: el código, el suelo y el agua, las casas, el árbol grande y los árboles. Los árboles se plantan desde el centro de la toma hacia afuera: si el tramo se llena, faltan en los bordes desenfocados, no en el medio.
 - **Árboles con forma, no bolas:**
   - **robles y abedules:** un tronco que se abre en 3 a 5 ramas (splats alargados), y en la punta de cada rama un racimo de hojas chicas. La copa queda lobulada, con huecos donde se ven las ramas. La sombra en el suelo es una mancha por racimo, así repite los lóbulos;
   - **pinos:** cinco pisos de ramas como agujas largas, caídas hacia afuera desde el tronco. Desde arriba se leen como estrellas, como un pino real visto desde un dron;

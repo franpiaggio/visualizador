@@ -1,57 +1,47 @@
 # Visualizador
 
-Colección de visualizadores para composiciones de [Strudel](https://strudel.cc). Cada uno es una carpeta autocontenida con su música, su escena y su documentación.
+Demos de arte generativo, música y gráficos en tiempo real de [Francisco Piaggio](https://github.com/franpiaggio). En **Umbral**, el navegador dibuja cada píxel a partir de fórmulas en GLSL. En las **piezas musicales**, una misma partitura de Strudel toma siete formas distintas.
 
-| Visualizador | Temática | Técnica |
+**[Abrir todas las demos](https://franpiaggio.github.io/visualizador/)** · [Ver Umbral en vivo](https://franpiaggio.github.io/visualizador/umbral/live/) · [Probar los 15 shaders](https://franpiaggio.github.io/visualizador/umbral/shadertoy/)
+
+[<img src="umbral/shadertoy/previews/01-arrecife.jpg" alt="Arrecife, pólipos bioluminiscentes" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#01-arrecife) [<img src="umbral/shadertoy/previews/05-austral.jpg" alt="Austral, aurora y eclipse" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#05-austral) [<img src="umbral/shadertoy/previews/15-horizonte.jpg" alt="Horizonte, disco de acreción" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#15-horizonte)
+
+## Umbral
+
+El recorrido empieza entre pólipos bioluminiscentes y termina al borde de un agujero negro. Cada escena dura seis segundos. Para mirar una de cerca, pausá con un toque y arrastrá sobre la imagen.
+
+| Para | Abrí | Qué hay en la carpeta |
 | --- | --- | --- |
-| [`sonar/`](sonar/README.md) | Marina nocturna: anillo de siete monolitos, uno por nota de Mi menor, más un blob central que frena la música. Ambient en Mi menor | Ink Studio (splats gaussianos pixel-art, WebGL2) + código dibujado en la escena |
-| [`sonar-v2/`](sonar-v2/README.md) | Sonar + ballena voladora en voxels que danza con los subgraves, faro lejano con haz giratorio, luna, vía láctea y fotografía cinematográfica | Igual que sonar + modelo en voxels animado por splats (vuelo, rolido, cola y aletas) |
-| [`sonar-v3/`](sonar-v3/README.md) | Sonar v2 con una yubarta de escamas finas, sombreado suave y batida vertical de cola; sin barras de capas | Igual que v2, con voxels de 0,038 y normales suavizadas |
-| [`archipielago/`](archipielago/README.md) | Segunda interpretación: un mapa grabado donde las notas levantan islas, los ecos sondean el agua y los subgraves mueven la marea. Las curvas de nivel están rotuladas con el código que suena | Canvas 2D: campo de alturas, marching squares, texto sobre curvas |
-| [`bosque/`](bosque/README.md) | Campiña de tarde estilo dibujo animado vista desde un dron, basada en el video "bosque horizontal final". El código está plantado con flores en prados del bosque (color por sintaxis) y lo que suena florece; entre prado y prado, una escena distinta: arroyo, campos, lago, aldea, estanque, árbol grande, lavanda, bahía, pinar. Con el ambiente del video | Ink Studio con terreno por tramos + tipografía propia de 3×5 hecha de splats |
-| [`bosque-maqueta/`](bosque-maqueta/README.md) | Bosque como maqueta de tren a escala. La partitura no está escrita: cada token es un objeto que suena (campanillas, hongos, faroles, piedras, tambores, molinetes) cuya altura sigue a la nota y que se enciende y se mueve al sonar. Tren de vapor, figuritas, tilt-shift fuerte | Igual que bosque + objetos por token, tren y figuras como partículas |
-| [`caja-de-musica/`](caja-de-musica/README.md) | La partitura como mecanismo de caja de música: un cilindro con púas por capa (el ángulo de cada púa es su momento del ciclo, su lugar es su nota), girando con el reloj de Strudel frente a un peine que vibra al sonar. Foto macro con luz de lámpara | Ink Studio: cilindros de duelas que giran, mini-notación → tiempos de púa |
+| Recorrer las 15 escenas | [En vivo](https://franpiaggio.github.io/visualizador/umbral/live/) | [`umbral/live/`](umbral/live/) · WebGL 2, interacción y montaje en un HTML sin audio. |
+| Probar o modificar una escena | [Galería](https://franpiaggio.github.io/visualizador/umbral/shadertoy/) | [`umbral/shadertoy/`](umbral/shadertoy/) · Un archivo GLSL por escena, listo para pegar en **Image**. |
+| Ver la primera edición con sonido | [Video](https://franpiaggio.github.io/visualizador/umbral/) | [`umbral/`](umbral/) · Montaje anterior de un minuto y reproductor de video. |
 
-## En vivo
+## Siete formas de escuchar la misma pieza
 
-- Índice: https://franpiaggio.github.io/visualizador/
-- Sonar: https://franpiaggio.github.io/visualizador/sonar/
-- Sonar v2: https://franpiaggio.github.io/visualizador/sonar-v2/
-- Sonar v3: https://franpiaggio.github.io/visualizador/sonar-v3/
-- Archipiélago: https://franpiaggio.github.io/visualizador/archipielago/
-- Bosque: https://franpiaggio.github.io/visualizador/bosque/
-- Bosque maqueta: https://franpiaggio.github.io/visualizador/bosque-maqueta/
-- Caja de música: https://franpiaggio.github.io/visualizador/caja-de-musica/
+La [composición en Strudel](sonar/compo.strudel) tiene diez capas y corre a 38 ciclos por minuto en mi menor. Seguí el motivo de piano en dos demos. En Sonar la melodía recorre un anillo de piedras. En Archipiélago esas mismas notas levantan islas.
 
-Se publica con GitHub Pages desde la rama `main` (raíz). Un click en la escena arranca la música.
+Tocá el fondo para empezar. **Espacio** inicia o detiene la música, **Shift+C** abre el editor y **Shift+F** activa la pantalla completa.
 
-## Correr uno
+| Demo | Qué mirar | Guía y código |
+| --- | --- | --- |
+| [Sonar](https://franpiaggio.github.io/visualizador/sonar/) | Siete monolitos, uno por nota de la escala. Podés tocar los pilares. | [`sonar/`](sonar/) |
+| [Sonar v2](https://franpiaggio.github.io/visualizador/sonar-v2/) | Los subgraves mueven a la ballena y los ecos encienden el faro. | [`sonar-v2/`](sonar-v2/) |
+| [Sonar v3](https://franpiaggio.github.io/visualizador/sonar-v3/) | Una yubarta cruza el anillo desde el primer cuadro. La cola sigue al cuerpo con un pequeño retraso. | [`sonar-v3/`](sonar-v3/) |
+| [Archipiélago](https://franpiaggio.github.io/visualizador/archipielago/) | Las líneas de código siguen las curvas de nivel de un mapa en Canvas 2D. | [`archipielago/`](archipielago/) |
+| [Bosque](https://franpiaggio.github.io/visualizador/bosque/) | El código está escrito con flores. Se abren al sonar cada nota. | [`bosque/`](bosque/) |
+| [Bosque maqueta](https://franpiaggio.github.io/visualizador/bosque-maqueta/) | Campanillas, hongos y tambores dan vida a la partitura junto a las vías del tren. | [`bosque-maqueta/`](bosque-maqueta/) |
+| [Caja de música](https://franpiaggio.github.io/visualizador/caja-de-musica/) | Cada capa mueve un cilindro. La posición de cada púa determina la nota y cuándo suena. | [`caja-de-musica/`](caja-de-musica/) |
+
+## Probar en local
+
+Desde la raíz del repositorio, levantá un servidor estático y abrí [localhost:47219](http://localhost:47219/).
 
 ```sh
-cd <visualizador>
-python3 build.py
-python3 -m http.server 47219
+python3 -m http.server 47219 --bind 127.0.0.1
 ```
 
-Abrir `http://127.0.0.1:47219/`.
+Las páginas ya están generadas. Las demos musicales necesitan internet para cargar [Strudel](https://strudel.cc/) y las muestras de audio. Las seis escenas musicales en 3D usan [Ink Studio](https://github.com/siliconjungle/shapeshift-labs-ink-studio) y WebGL 2. Archipiélago funciona con Canvas 2D.
 
-## Convenciones para sumar uno nuevo
+Para cambiar la música de una demo, editá su `compo.strudel` y ejecutá `python3 build.py` dentro de esa carpeta. El script inserta la partitura en `template.html` y regenera `index.html`.
 
-Cada visualizador vive en su propia carpeta y no depende de las otras: copiar una carpeta tiene que alcanzar para que funcione.
-
-```
-<nombre>/
-├── README.md        concepto, controles, mapeo capa → visual, arquitectura, limitaciones
-├── compo.strudel    la composición
-├── template.html    esqueleto, con {{CODE}} donde va la compo
-├── build.py         genera index.html
-├── index.html       generado
-├── main.js          puente Strudel → visual
-└── vendor/          dependencias copiadas (con su LICENSE y versión/commit)
-```
-
-Patrón para engancharse a Strudel (ver `sonar/main.js`):
-
-1. Usar `<strudel-editor>` de `@strudel/repl` con el código como comentario HTML dentro.
-2. Tomar `el.editor` (StrudelMirror) y envolver su `onDraw`. Llamar primero al original para conservar el resaltado y después leer los haps nuevos (`hasOnset`, `whole.begin <= time`).
-3. Usar `hap.context.locations` para saber qué parte del código generó cada evento.
+Para trabajar con el código, las [skills y guías de creación](skills/) muestran cómo adaptar un shader a Shadertoy y cómo conectar una nota de Strudel con un gesto visual.

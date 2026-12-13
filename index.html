@@ -1,27 +1,71 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-AR">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Visualizador</title>
-  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <title>Visualizador · Francisco Piaggio</title>
+  <meta name="description" content="Umbral, 15 shaders interactivos y siete formas de ver una misma composición de Strudel.">
+  <meta property="og:image" content="https://franpiaggio.github.io/visualizador/umbral/shadertoy/previews/05-austral.jpg">
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
   <style>
-    :root { color-scheme: dark; }
-    html, body { margin: 0; height: 100%; background: #04060b; color: #e9e2d4; font-family: "VT323", ui-monospace, monospace; }
-    main { min-height: 100%; display: grid; place-content: center; gap: 18px; padding: 24px; }
-    a { color: #e9e2d4; text-decoration: none; font-size: 34px; letter-spacing: .06em; border-bottom: 1px solid rgba(233,226,212,.25); padding-bottom: 2px; }
-    a:hover { border-color: #9fe0d6; color: #9fe0d6; }
+    :root { color-scheme:dark; background:#090b10; color:#f0eee8; --mint:#9fe0d6; --rule:#2c3037 }
+    * { box-sizing:border-box }
+    body { font:16px/1.45 system-ui,sans-serif; margin:0 }
+    main { width:min(94%,1080px); margin:auto; padding:clamp(22px,5vh,68px) 20px 50px }
+    header { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:6px 14px }
+    h1,h2,p { margin:0 }
+    h1 { font:clamp(3rem,7vw,5rem)/.9 "VT323",monospace; letter-spacing:-.035em }
+    header p,h2 { font:500 12px/1.4 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.09em }
+    header p { color:#adb6c5 }
+    h2 { color:var(--mint) }
+    a { color:inherit; text-decoration:none }
+    a:hover,a:focus-visible { color:var(--mint) }
+    a:focus-visible { outline:2px solid var(--mint); outline-offset:4px }
+    .stills { display:grid; grid-template-columns:repeat(3,1fr); gap:3px; margin:28px 0 32px }
+    img { display:block; width:100%; height:auto }
+    .sets { display:grid; grid-template-columns:1fr 1fr; gap:clamp(30px,6vw,90px) }
+    section p { color:#b4bbc7; margin:10px 0 20px; font-size:15px; max-width:46ch }
+    section a { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid var(--rule); font-size:clamp(18px,2.2vw,23px); letter-spacing:-.035em }
+    small { color:#acb3c2; font:12px/1.35 ui-monospace,monospace; text-align:right; letter-spacing:0 }
+    a:hover small,a:focus-visible small { color:inherit }
+    @media(max-width:760px) {
+      main { width:100%; max-width:580px }
+      .sets { grid-template-columns:1fr; gap:32px }
+      .stills { margin:22px 0 26px }
+      img { height:clamp(86px,26vw,140px); object-fit:cover }
+      section p { margin:8px 0 16px }
+    }
   </style>
 </head>
 <body>
   <main>
-    <a href="sonar/">sonar</a>
-    <a href="sonar-v2/">sonar v2</a>
-    <a href="sonar-v3/">sonar v3</a>
-    <a href="archipielago/">archipiélago</a>
-    <a href="bosque/">bosque</a>
-    <a href="bosque-maqueta/">bosque maqueta</a>
-    <a href="caja-de-musica/">caja de música</a>
+    <header><h1>Visualizador</h1><p>Francisco Piaggio</p></header>
+    <a class="stills" href="umbral/live/" aria-label="Ver Umbral en vivo">
+      <img width="720" height="405" src="umbral/shadertoy/previews/01-arrecife.jpg" alt="Arrecife">
+      <img width="720" height="405" src="umbral/shadertoy/previews/05-austral.jpg" alt="Austral">
+      <img width="720" height="405" src="umbral/shadertoy/previews/15-horizonte.jpg" alt="Horizonte">
+    </a>
+    <div class="sets">
+      <section>
+        <h2>Umbral · GLSL</h2>
+        <p>Del fondo del mar a un agujero negro en quince escenas. Arrastrá para explorar y tocá para pausar.</p>
+        <a href="umbral/live/">Umbral en vivo <small>WebGL 2 · sin audio</small></a>
+        <a href="umbral/shadertoy/">Galería de shaders <small>GLSL para Shadertoy</small></a>
+        <a href="umbral/">Primera edición <small>Video · con sonido</small></a>
+      </section>
+      <section>
+        <h2>Música · Strudel</h2>
+        <p>Siete formas de ver la misma composición en mi menor. Tocá el fondo de la escena para escucharla.</p>
+        <a href="sonar/">Sonar <small>Siete monolitos</small></a>
+        <a href="sonar-v2/">Sonar v2 <small>Ballena y faro</small></a>
+        <a href="sonar-v3/">Sonar v3 <small>Yubarta en vuelo</small></a>
+        <a href="archipielago/">Archipiélago <small>Mapa sonoro</small></a>
+        <a href="bosque/">Bosque <small>Código en flor</small></a>
+        <a href="bosque-maqueta/">Bosque maqueta <small>Tren en miniatura</small></a>
+        <a href="caja-de-musica/">Caja de música <small>Cilindros y púas</small></a>
+      </section>
+    </div>
   </main>
 </body>
 </html>

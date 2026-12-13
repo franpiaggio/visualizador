@@ -1,6 +1,10 @@
 # Bosque maqueta
 
+[Abrir Bosque maqueta](https://franpiaggio.github.io/visualizador/bosque-maqueta/) · [Partitura](compo.strudel) · [Todas las demos](../)
+
 Una variante de [Bosque](../bosque/README.md) fotografiada como una **maqueta de tren a escala**. Acá el código ya no está escrito: la partitura es una **instalación de objetos que suenan**.
+
+Tocá el fondo para empezar o una nota para escucharla. Arrastrá para recorrer la maqueta. Usá `Espacio` para iniciar o detener la pieza, `Shift+C` para editarla y `Shift+F` para pasar a pantalla completa. Requiere WebGL 2 y conexión para cargar Strudel y las muestras.
 
 ## La partitura como jardín de objetos
 
@@ -45,11 +49,12 @@ En las notas, la **altura del objeto sigue a la altura de la nota** y el **color
 
 Las escenas entre prados, los árboles, el arroyo y el ambiente del video son los de Bosque, documentados en su [README](../bosque/README.md).
 
-## Cómo correrlo
+## Probar en local
+
+Desde la raíz del repositorio, serví la carpeta por HTTP. Si editaste `compo.strudel` o `template.html`, ejecutá `python3 build.py` dentro de la carpeta antes de abrir la página.
 
 ```sh
 cd bosque-maqueta
-python3 build.py
 python3 -m http.server 47232
 ```
 

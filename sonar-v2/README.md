@@ -1,8 +1,10 @@
 # Sonar v2
 
+[Abrir Sonar v2](https://franpiaggio.github.io/visualizador/sonar-v2/) · [Partitura](compo.strudel) · [Todas las demos](../)
+
 Segunda versión de [Sonar](../sonar/README.md). Misma composición y mismo sistema (pilares, orbe central, código dibujado en la escena, teclado), con estos cambios:
 
-- **Sin encuadre cinematográfico:** la escena ocupa toda la pantalla.
+- La escena ocupa toda la pantalla.
 - **Ballena voladora** modelada en voxels (estilo sprite-stacking) que cruza el cielo danzando.
 - **Fotografía cinematográfica:** cámara baja, lente larga, dolly lento, grano y grading.
 - **Faro lejano** sobre un farallón, con un haz que gira despacio.
@@ -14,13 +16,12 @@ Referencias visuales: fotos de una ballena jorobada bajo el agua, de un faro de 
 
 ---
 
-## Cómo correrlo
+## Probar en local
 
-No hay build de dependencias. Es una página estática.
+Desde la raíz del repositorio, serví la carpeta por HTTP. Si editaste `compo.strudel` o `template.html`, ejecutá `python3 build.py` dentro de la carpeta antes de abrir la página.
 
 ```sh
-cd sonar
-python3 build.py                 # genera index.html a partir de template.html + compo.strudel
+cd sonar-v2
 python3 -m http.server 47220     # cualquier servidor estático sirve
 ```
 
@@ -86,11 +87,11 @@ La capa se detecta por el comentario `// NOMBRE` que precede al bloque en el có
 | `RUIDO AGUDO` | Polvo eléctrico que parpadea | `dust` |
 | `PULSOS SUBGRAVES` | La ballena danza (balanceo amplio hacia un costado y bajada suave); la oleada nace debajo de ella; leve empuje de cámara | `sub` |
 
-### La orbe central
+### El orbe central
 
 Reacciona a cada capa con envolventes propias (sube rápido, se va de a poco), así cambia de a poco pero se nota:
 
-| Capa | Qué le hace a la orbe |
+| Capa | Qué le hace al orbe |
 | --- | --- |
 | Colchón | Color de base (sigue al cielo) y respiración del tamaño |
 | Drone | Núcleo más cálido y brillante |
@@ -112,7 +113,7 @@ Cada luz se refleja en el agua como una estela estirada hacia la cámara, como l
 ## Arquitectura
 
 ```
-sonar/
+sonar-v2/
 ├── compo.strudel     la composición (fuente de verdad del código musical)
 ├── template.html     esqueleto de la página; {{CODE}} se reemplaza por la compo
 ├── build.py          genera index.html (template + compo)
@@ -213,7 +214,7 @@ SCENE.tune.opts = { raw: true } // cualquier opción de frame del renderer de In
 2. `python3 build.py`.
 3. Recargar.
 
-Para probar cambios sin rebuild, apretar `c`, editar en el editor y `Ctrl+Enter`. Esos cambios no se guardan en `compo.strudel`.
+Para probar cambios sin regenerar la página, abrí el editor con `Shift+C`, editá y pulsá `Ctrl+Enter`. Esos cambios no se guardan en `compo.strudel`.
 
 Palabras clave reconocidas en los comentarios (regex en `KINDS`, `main.js`): `MOTIVO|MELOD`, `ARPEG`, `COLCH|PAD`, `DRONE`, `NUBE`, `ECO|SONAR`, `CHISP|REFLEJ`, `MASA|RESPIR`, `AGUD|POLVO|ELECTR`, `SUBGRAV|PULSO`.
 
@@ -248,13 +249,13 @@ git rev-parse HEAD > <destino>/vendor/ink/COMMIT
 
 ### Ballena voladora (`creatures.js` → `buildWhale`, `createWhale`)
 
-**Modelo en voxels, al estilo sprite-stacking.** El volumen se talla voxel por voxel (de 0,1 de lado) con una función de adentro/afuera:
+**Modelo en voxels, al estilo sprite-stacking.** El volumen se talla voxel por voxel (de 0,065 de lado) con una función de adentro/afuera:
 - **Cuerpo:** sección elíptica que sigue un perfil continuo de alto, ancho y curva de la columna, de la trompa a la cola. Es robusto, de vientre profundo, con la cabeza plana arriba y la mandíbula profunda. El pedúnculo es más alto que ancho, como una quilla.
 - **Aletas pectorales:** largas, como hojas planas que se afinan.
 - **Cola:** dos lóbulos.
 - **Aleta dorsal:** pequeña.
 
-Se quedan solo los voxels de la cáscara (~2.300) y cada uno pasa a ser un splat. La normal se calcula por diferencias de ocupación.
+Se quedan solo los voxels de la cáscara (6.515) y cada uno pasa a ser un splat. La normal se calcula por diferencias de ocupación.
 
 **Color pintado por reglas, en pixel-art de azules:**
 - lomo azul profundo
@@ -313,6 +314,6 @@ Una franja inclinada del cielo se tiñe de violeta-rosado, y hay 260 estrellas f
 
 ### Rendimiento
 
-Son ~84.000 splats (la ballena en voxels usa ~2.300).
+La ballena de esta versión usa 6.515 splats.
+
 - **Mar:** el costo principal son sus 36.000 puntos × cada luz que se refleja. Hay un descarte temprano cuando el aporte es despreciable.
-- **Medido en Chrome:** ~120 fps sin música y ~64 fps con todo sonando (~12 ms de escena por cuadro).

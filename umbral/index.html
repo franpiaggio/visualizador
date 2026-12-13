@@ -41,7 +41,7 @@
   const film=document.querySelector('video');
   const play=document.querySelector('button');
   const mime='video/mp4; codecs="avc1.640028,mp4a.40.2"';
-  const parts=['./init.mp4', ...Array.from({length:30},(_,i)=>'./seg'+String(i).padStart(2,'0')+'.m4s')];
+  const parts=['./video/init.mp4', ...Array.from({length:30},(_,i)=>'./video/seg'+String(i).padStart(2,'0')+'.m4s')];
   const native=!!film.canPlayType('application/vnd.apple.mpegurl');
   let clicked=false, fallback=false, controller;
   function reveal(){
