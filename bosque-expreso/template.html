@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#162923">
+  <title>Expreso del bosque · Francisco Piaggio</title>
+  <meta name="description" content="Una maqueta musical en Three.js y Strudel. Seguí el tren por el bosque, tocá las flores y escuchá el río.">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="preload" as="fetch" crossorigin href="../bosque-maqueta/audio/ambiente.m4a">
+  <link rel="modulepreload" href="./vendor/three.module.min.js">
+</head>
+<body>
+  <canvas id="stage" aria-label="Maqueta de un tren de montaña. Arrastrá para girar, usá la rueda o dos dedos para acercarte y tocá las flores y los hongos para hacer música."></canvas>
+  <div id="loading" role="status">Preparando la maqueta…</div>
+  <section id="code" aria-label="Editor de Strudel" inert>
+    <strudel-editor><!--
+{{CODE}}
+--></strudel-editor>
+  </section>
+  <script type="text/plain" id="compo">
+{{CODE}}</script>
+  <div id="shade"></div>
+  <nav id="controls" aria-label="Controles">
+    <button id="play" title="Reproducir (espacio)" aria-label="Reproducir">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path id="triangle" d="M7.5 4.8 19 12 7.5 19.2Z"/>
+        <path id="stop" d="M6 5h4v14H6zM14 5h4v14h-4z"/>
+        <circle id="wait" cx="12" cy="12" r="8" stroke-dasharray="33 18"/>
+      </svg>
+    </button>
+    <div id="name">Expreso del bosque</div>
+    <div id="actions">
+      <button id="view" aria-label="Cambiar cámara" title="Cambiar cámara (V)">
+        <svg viewBox="0 0 24 24"><path d="M3 6.8h4.2l1.5-2.3h6.6l1.5 2.3H21a1 1 0 0 1 1 1v10.7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12.8" r="4.1"/></svg>
+      </button>
+      <button id="edit" aria-pressed="false" aria-label="Editar partitura" title="Editar partitura (Mayús + C)">
+        <svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
+      </button>
+      <button id="full" aria-label="Pantalla completa" title="Pantalla completa (Mayús + F)">
+        <svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg>
+      </button>
+    </div>
+  </nav>
+  <output id="notice" aria-live="polite"></output>
+  <script>
+    window.addEventListener('click',function early(e){
+      if(e.target.closest('#play,#stage')&&!window.sceneReady)window.startEarly=true;
+    });
+    function audioFailed(){
+      window.offlineAudio=true;
+      document.getElementById('notice').textContent='No se pudo cargar Strudel. Recargá para volver a intentar.';
+    }
+  </script>
+  <script async src="https://unpkg.com/@strudel/repl@1.3.0/dist/index.js" onerror="this.onerror=audioFailed;this.src='https://cdn.jsdelivr.net/npm/@strudel/repl@1.3.0/dist/index.js'"></script>
+  <script type="module">
+    import('./main.js').catch(error=>{
+      document.getElementById('loading').textContent='No se pudo abrir la maqueta. Revisá la conexión y el soporte de WebGL 2.';
+      console.error(error);
+    });
+  </script>
+</body>
+</html>
