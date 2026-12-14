@@ -6,6 +6,12 @@ Demos de arte generativo, música y gráficos en tiempo real de [Francisco Piagg
 
 [<img src="umbral/shadertoy/previews/01-arrecife.jpg" alt="Arrecife, pólipos bioluminiscentes" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#01-arrecife) [<img src="umbral/shadertoy/previews/05-austral.jpg" alt="Austral, aurora y eclipse" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#05-austral) [<img src="umbral/shadertoy/previews/15-horizonte.jpg" alt="Horizonte, disco de acreción" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#15-horizonte)
 
+## Anillos
+
+[Explorar los once mundos](https://franpiaggio.github.io/visualizador/anillos/) · [Recorrido sin controles](https://franpiaggio.github.io/visualizador/anillos/?cine=1) · [Shaders y controles](anillos/)
+
+En Géminis, pausá la animación y arrastrá para ver cómo se cruzan los anillos de los dos planetas. Podés compartir el encuadre con el botón de enlace. Cada escena corre en WebGPU o WebGL 2.
+
 ## Cirro
 
 [Ver la intro](https://franpiaggio.github.io/visualizador/cirro/) · [Código fuente y compilación](cirro/)
