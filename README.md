@@ -1,10 +1,16 @@
 # Visualizador
 
-Demos de arte generativo, música y gráficos en tiempo real de [Francisco Piaggio](https://github.com/franpiaggio). En **Umbral**, el navegador dibuja cada píxel a partir de fórmulas en GLSL. En las **piezas musicales**, una misma partitura de Strudel toma siete formas distintas.
+Demos de arte generativo, música y gráficos en tiempo real de [Francisco Piaggio](https://github.com/franpiaggio). En **Cirro**, dos golondrinas cruzan la cordillera en 4.063 bytes, música incluida. En **Umbral**, el navegador dibuja cada píxel a partir de fórmulas en GLSL. En las **piezas musicales**, una misma partitura de Strudel toma siete formas distintas.
 
 **[Abrir todas las demos](https://franpiaggio.github.io/visualizador/)** · [Ver Umbral en vivo](https://franpiaggio.github.io/visualizador/umbral/live/) · [Probar los 15 shaders](https://franpiaggio.github.io/visualizador/umbral/shadertoy/)
 
 [<img src="umbral/shadertoy/previews/01-arrecife.jpg" alt="Arrecife, pólipos bioluminiscentes" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#01-arrecife) [<img src="umbral/shadertoy/previews/05-austral.jpg" alt="Austral, aurora y eclipse" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#05-austral) [<img src="umbral/shadertoy/previews/15-horizonte.jpg" alt="Horizonte, disco de acreción" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#15-horizonte)
+
+## Cirro
+
+[Ver la intro](https://franpiaggio.github.io/visualizador/cirro/) · [Código fuente y compilación](cirro/)
+
+Un plano de 48 segundos, dos recorridos posibles. La cámara puede seguir a una golondrina sobre la montaña o bajar con la otra hasta el lago. El paisaje y la música se generan en el navegador. Si el vuelo arranca en silencio, tocá la pantalla.
 
 ## Umbral
 

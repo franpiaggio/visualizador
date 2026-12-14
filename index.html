@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b10">
   <title>Visualizador · Francisco Piaggio</title>
-  <meta name="description" content="Umbral, 15 shaders interactivos y siete formas de ver una misma composición de Strudel.">
+  <meta name="description" content="Cirro en 4.063 bytes, 15 shaders de Umbral y siete formas de ver una misma composición de Strudel.">
   <meta property="og:image" content="https://franpiaggio.github.io/visualizador/umbral/shadertoy/previews/05-austral.jpg">
   <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
   <style>
@@ -25,6 +25,7 @@
     .stills { display:grid; grid-template-columns:repeat(3,1fr); gap:3px; margin:28px 0 32px }
     img { display:block; width:100%; height:auto }
     .sets { display:grid; grid-template-columns:1fr 1fr; gap:clamp(30px,6vw,90px) }
+    section + section { margin-top:32px }
     section p { color:#b4bbc7; margin:10px 0 20px; font-size:15px; max-width:46ch }
     section a { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid var(--rule); font-size:clamp(18px,2.2vw,23px); letter-spacing:-.035em }
     small { color:#acb3c2; font:12px/1.35 ui-monospace,monospace; text-align:right; letter-spacing:0 }
@@ -47,13 +48,20 @@
       <img width="720" height="405" src="umbral/shadertoy/previews/15-horizonte.jpg" alt="Horizonte">
     </a>
     <div class="sets">
-      <section>
-        <h2>Umbral · GLSL</h2>
-        <p>Del fondo del mar a un agujero negro en quince escenas. Arrastrá para explorar y tocá para pausar.</p>
-        <a href="umbral/live/">Umbral en vivo <small>WebGL 2 · sin audio</small></a>
-        <a href="umbral/shadertoy/">Galería de shaders <small>GLSL para Shadertoy</small></a>
-        <a href="umbral/">Primera edición <small>Video · con sonido</small></a>
-      </section>
+      <div>
+        <section>
+          <h2>Cirro · Intro 4K</h2>
+          <p>Dos golondrinas se separan al llegar al valle. En cada vuelo, la cámara elige al azar a cuál seguir.</p>
+          <a href="cirro/">Cirro <small>48 s · 4.063 bytes · con sonido</small></a>
+        </section>
+        <section>
+          <h2>Umbral · GLSL</h2>
+          <p>Del fondo del mar a un agujero negro en quince escenas. Arrastrá para explorar y tocá para pausar.</p>
+          <a href="umbral/live/">Umbral en vivo <small>WebGL 2 · sin audio</small></a>
+          <a href="umbral/shadertoy/">Galería de shaders <small>GLSL para Shadertoy</small></a>
+          <a href="umbral/">Primera edición <small>Video · con sonido</small></a>
+        </section>
+      </div>
       <section>
         <h2>Música · Strudel</h2>
         <p>Siete formas de ver la misma composición en mi menor. Tocá el fondo de la escena para escucharla.</p>
