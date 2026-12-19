@@ -95,7 +95,10 @@ vec2 path(float tau){
 }
 // Rumbo: hacia donde avanza el recorrido. Al principio la cámara mira hacia abajo y gira de a poco.
 float heading(float tau){
-    vec2 a=path(tau+.15)-path(tau-.15);
+    // Antes de arrancar no hay recorrido. Sin este tope los dos puntos coinciden y atan(0,0)
+    // no está definido: en algunas placas da NaN y la pantalla queda en negro.
+    tau=max(tau,0.);
+    vec2 a=path(tau+.15)-path(max(tau-.15,0.));
     return atan(a.x,a.y)*ease(0.,5.,tau);
 }
 
@@ -323,7 +326,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
         col+=tilt*spectrum(fract(.2+1.6*facing+.5*pos.y/max(relief,.01)))*.10*fres;
         col+=dust(g,t,dot(light,vec3(.3,.5,.2)))*exp(-.6*max(dist-1.,0.)*tilt)*(1.-.4*tilt);
         // La distancia se funde con el horizonte.
-        col=mix(col,sky(normalize(vec3(rd.x,0.,rd.z))),tilt*(1.-exp(-.22*max(dist-1.,0.))));
+        col=mix(col,sky(normalize(vec3(rd.x,0.,rd.z+1e-5))),tilt*(1.-exp(-.22*max(dist-1.,0.))));
     }else{
         col=sky(rd)+.35*dust(1.6*q,t,0.);
     }
