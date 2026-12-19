@@ -4,18 +4,18 @@
 
 Cincuenta estudios de luz en shader 2D, en ocho familias. Son composiciones propias: cada familia explora una técnica, con otra paleta, otra semilla y otros parámetros en cada lámina. Se mueven apenas. El tiempo solo entra como un vaivén chico, así que respiran pero no cambian de composición.
 
-Todo está en [`index.html`](index.html): un solo fragment shader en WebGL 2, sin texturas, y una tabla con las cincuenta láminas. Todas pasan por la misma terminación, pensada para que queden limpias: aberración de lente hacia los bordes y un grano de película fino y parejo, que apenas mueve la luz y deja el negro sin tocar.
+Todo está en [`index.html`](index.html): un solo fragment shader en WebGL 2, sin texturas, y una tabla con las cincuenta láminas. Las formas salen de curvas suaves y caídas de luz, sin ruido. La terminación es la misma para todas: hombro y pie de película, un grano fino de un píxel que pesa en los medios tonos y casi no toca el negro, y un polvo escaso que solo se ve donde hay luz.
 
 | Familia | Láminas | Qué es |
 | --- | --- | --- |
-| Brasa | 1 a 6 | Nueve capas de lomas de arena con una luz adentro. Las de atrás quedan encendidas, con las ondas de la arena a la vista. Las de adelante son siluetas fuera de foco con el filo tibio. |
-| Prisma | 7 a 13 | Hojas de luz hechas de filamentos, abiertas en arco iris, con nudos de brillo, manchas cálidas fuera de foco, chispas y un destello. |
-| Aurora | 14 a 19 | Trazos largos y fibrosos, fríos de un lado y cálidos del otro, con halo, una fuga de luz, rayas y grano de película. |
-| Trama | 20 a 25 | Un volumen de luz dibujado con puntos en dos tamaños, con los colores corridos. Nítidos en el centro y fuera de foco hacia las puntas. En el borde sigue una trama fina que se pierde. |
-| Cometa | 26 a 31 | Una estela blanca hecha de hebras, con panza cálida, rocío de partículas y filas de discos desenfocados. |
-| Seda | 32 a 38 | Dos cintas anchas que se tuercen y se cruzan, con lustre, los hilos de la tela a la vista, sombra de una sobre la otra y un borde abierto en arco iris. |
-| Bruma | 39 a 44 | Barridos anchos de un solo color, con velos, un borde neto y un acento cálido con halo. |
-| Destello | 45 a 50 | Diez capas de lomas oscuras hasta el horizonte, con filos de luz cortados, cadenas de chispas sobre las crestas y destellos de seis puntas. |
+| Brasa | 1 a 6 | Siete lomas en capas con una luz adentro, en el valle. No se ve la luz sino lo que enciende: las caras de las lomas de atrás. Las de adelante son siluetas con el filo tibio. |
+| Prisma | 7 a 13 | Velos de luz fría que siguen un mismo flujo, anchos unos y casi hilos otros. Contra el borde firme cada uno se abre en un arco iris angosto. Llevan hebras finas, algunos tramos se entibian y un velo cruza a los demás. |
+| Aurora | 14 a 19 | Trazos de luz fuera de foco: un arco frío largo con un hilo claro por dentro, una mancha caliente contra él y unos ecos chicos alrededor. |
+| Trama | 20 a 25 | Una franja de luz dibujada con puntos: gordos donde hay más luz, mínimos donde se apaga, nítidos en el foco y blandos hacia las puntas. Hacia los bordes cada punto separa sus colores. |
+| Cometa | 26 a 31 | Una estela blanca con un flanco tibio. Del otro lado se deshace en discos fuera de foco, cada vez más chicos y más tenues. |
+| Seda | 32 a 38 | Cintas de raso de color pleno, cada una en su flujo: un borde firme que se irisa, el otro que se pierde y un lustre que aparece donde la cinta toma cierto rumbo. |
+| Bruma | 39 a 44 | Un solo color: la luz se junta contra un cauce oscuro y se pierde lejos de él. Un foco casi blanco, un acento tibio en su borde y un filo a lo lejos. |
+| Destello | 45 a 50 | Diez olas oscuras hasta el horizonte. La luz cae en medialunas sobre la ladera que mira hacia ella, con el filo encendido, un reflejo tibio al pie y destellos de lente en las crestas. |
 
 ## Cómo se recorre
 
@@ -27,4 +27,4 @@ En vertical la composición gira para usar el lado largo. Las dos familias con h
 
 ## Sumar una lámina
 
-Cada fila de `plates` es una lámina: familia, semilla, tres colores, los dos juegos de parámetros `iP` e `iQ` y el grano. El comentario de cada familia en el shader dice qué significa cada parámetro. Para sumar una alcanza con agregar una fila.
+Cada fila de `plates` es una lámina: familia, semilla, tres colores, los dos juegos de parámetros `iP` e `iQ` y la terminación, que es cuánto grano y cuánto polvo. El comentario de cada familia en el shader dice qué significa cada parámetro. Para sumar una alcanza con agregar una fila.
