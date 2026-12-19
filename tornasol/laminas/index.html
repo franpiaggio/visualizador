@@ -379,13 +379,17 @@ float crest(float x,float fi){
 }
 vec3 destello(vec2 p){
     vec3 col=vec3(.004,.005,.010)+.06*iA*bell((p.y-iP.x)/.05)+.02*iA*smoothstep(.5,0.,p.y-iP.x);
-    float x=p.x+iP.z*p.y;
+    float x=p.x+iP.z*p.y,aa=1.2/min(iResolution.x,iResolution.y);
     // Lucecitas lejanas, sobre el horizonte.
     col+=.22*vec3(1.,.9,.8)*step(.95,h1(floor(vec2(90.*x,3.))+S))*bell((fract(90.*x)-.5)/.22)*bell((p.y-iP.x+.004)/.003);
     for(int i=0;i<10;i++){
         float fi=float(i),k=fi/9.;
         float dy=crest(x,fi)-p.y;
-        if(dy<0.) continue;
+        // El borde de cada loma se funde en un píxel, sin serrucho.
+        float edge=smoothstep(-aa,aa,dy);
+        if(edge<=0.) continue;
+        vec3 under=col;
+        dy=max(dy,0.);
         float sl=(crest(x+.01,fi)-crest(x-.01,fi))/(.02*(.4+.5*k));
         // La cara que sube hacia la derecha mira a la luz. La que baja queda con un resto cálido.
         float face=smoothstep(-.25,.9,sl),sheen=exp(-dy/(.030+.11*k));
@@ -397,6 +401,7 @@ vec3 destello(vec2 p){
         // Filo: una línea fina, cortada a tramos, con un borde de color.
         float cut=smoothstep(.35,.6,vn(vec2(4.*x+S,3.*fi))),thin=.0015+.0038*k;
         col+=1.4*vec3(1.,.97,.92)*exp(-dy/thin)*face*cut+.5*iB*exp(-dy/(3.*thin))*(1.-face)*cut*iQ.y;
+        col=mix(under,col,edge);
         // Cadena de chispas sobre la cresta.
         float cells=18.-10.*k,cx=floor(x*cells),sx=(cx+.5+.6*(h1(vec2(cx,fi+S))-.5))/cells;
         if(h1(vec2(cx+2.,fi+S))>.72&&i>1){
