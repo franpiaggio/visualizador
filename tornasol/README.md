@@ -9,7 +9,7 @@ Demos con una misma estética: luz blanca que se abre en cintas de colores con b
 | [Hilo](https://franpiaggio.github.io/visualizador/tornasol/hilo/) | Un hilo blanco se abre en colores, las cintas se separan, se trenzan y vuelven a ser una. Se puede tirar de la luz y pulsarla como una cuerda. 80 segundos. | [`hilo/`](hilo/) |
 | [Estallido](https://franpiaggio.github.io/visualizador/tornasol/estallido/) | Corre sola. Un pulso se acelera mientras la imagen se pliega en espejo, en cuatro y en ocho gajos, se vuelve túnel y estalla. 62 segundos. | [`estallido/`](estallido/) |
 | [Oleaje](https://franpiaggio.github.io/visualizador/tornasol/oleaje/) | Corre sola y es la más movida. Las cintas empiezan planas, la cámara se inclina y el plano se vuelve un mar con relieve. Vuelo rasante hacia el sol. 58 segundos. | [`oleaje/`](oleaje/) |
-| [Escarcha](https://franpiaggio.github.io/visualizador/tornasol/escarcha/) | Corre sola. Empieza en el degradado de siempre, un frente de cristal lo congela en facetas que giran y destellan, y al final se quiebra. El final empalma con el principio. 52 segundos. | [`escarcha/`](escarcha/) |
+| [Escarcha](https://franpiaggio.github.io/visualizador/tornasol/escarcha/) | Corre sola. Empieza en el degradado de siempre, la escarcha lo congela en facetas que giran y destellan, las facetas crecen como columnas de cristal y al final todo se quiebra. El final empalma con el principio. 52 segundos. | [`escarcha/`](escarcha/) |
 
 En todas, `?ritmo=1.5` acelera el guion y un número en el hash, como `#7`, fija las formas. [Hilo a ritmo 1,5×](https://franpiaggio.github.io/visualizador/tornasol/hilo/?ritmo=1.5) dura 53 segundos.
 
@@ -46,7 +46,7 @@ Lo que comparten las piezas y conviene conservar en una nueva.
 5. **Guion en el shader.** El tiempo del recorrido se convierte en pocos valores entre 0 y 1 con `smoothstep`. El reproductor repite esos tiempos solo para el sonido y los saltos con `←` y `→`.
 6. **Sonido.** Voces de Web Audio en mi menor que siguen al guion: un bordón, un acorde cuando la luz se separa y notas pulsadas con eco.
 
-La receta no ata la técnica. Hilo y Estallido dibujan en el plano. Oleaje pone las mismas cintas sobre un relieve y lo recorre con un rayo. Escarcha las mira a través de facetas de Voronoi.
+La receta no ata la técnica. Hilo y Estallido dibujan en el plano. Oleaje pone las mismas cintas sobre un relieve y lo recorre con un rayo. Escarcha las mira a través de facetas de Voronoi y después las levanta en columnas.
 
 ## Sumar una pieza
 

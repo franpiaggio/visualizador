@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050508">
 <title>Escarcha · Tornasol</title>
-<meta name="description" content="El degradado de Tornasol se congela en un cristal de facetas que giran y destellan, y después se quiebra. 52 segundos en WebGL 2, con sonido.">
+<meta name="description" content="El degradado de Tornasol se congela en un cristal de facetas, la cámara se inclina y las facetas crecen como columnas, y al final todo se quiebra. 52 segundos en WebGL 2, con sonido.">
 <meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/escarcha/cover.jpg">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -21,7 +21,8 @@ a[hidden]{display:none}
 <script id="scene" type="x-shader/x-fragment">
 // Escarcha · Tornasol · Francisco Piaggio
 // Empieza en el degradado de siempre. La escarcha nace sobre la cinta más brillante y se extiende:
-// las cintas pasan a verse a través de facetas que giran y destellan. Al final el cristal se quiebra y queda el degradado.
+// las cintas pasan a verse a través de facetas que giran y destellan. A los 27 segundos la cámara
+// se inclina y cada faceta crece como una columna de cristal. Al final se quiebra y queda el degradado.
 // Corre sola, sin gestos, y el final empalma con el principio.
 // Una pasada, sin canales. Se puede pegar en la pestaña Image de Shadertoy. Ahí SEED vale cero.
 #ifndef SEED
@@ -40,7 +41,7 @@ a[hidden]{display:none}
 #define SHAPE vec4(1.)
 #endif
 
-const float TAU=6.283185307;
+const float PI=3.141592654,TAU=6.283185307;
 const float LOOP=52.;    // duración del guion, en segundos de guion
 const int BANDS=12;      // muestras del espectro por cinta
 const float FLOW=.38;    // dirección general de las cintas, en radianes
@@ -48,6 +49,8 @@ const float CELLS=3.2;   // facetas por unidad de pantalla
 const vec2 SHIFT=vec2(3.7,1.3);
 
 float prism;             // cuánto abre el espectro la faceta que cubre este píxel
+mat2 turn;               // giro de la red de facetas
+float zoom,crack,lift;   // escala de la red, rotura y crecimiento de las columnas
 
 mat2 rot(float a){ float s=sin(a),c=cos(a); return mat2(c,s,-s,c); }
 float h1(vec2 p){
@@ -175,7 +178,7 @@ vec3 dust(vec2 p,float t,float light){
 
 // Facetas: celdas de Voronoi. Devuelve la distancia a la arista más cercana,
 // y también el número de la celda y su centro.
-vec2 seedOf(vec2 id){ return .5+.38*sin(TAU*h2(id)+vec2(0.,1.57)); }
+vec2 seedOf(vec2 id){ return .12+.76*h2(id); }
 float facets(vec2 x,out vec2 id,out vec2 center){
     vec2 n=floor(x),f=fract(x),near=vec2(0),step_=vec2(0);
     float best=8.;
@@ -194,11 +197,29 @@ float facets(vec2 x,out vec2 id,out vec2 center){
     return best;
 }
 
+// Del suelo a la red de facetas.
+vec2 lattice(vec2 g){ return turn*g*zoom*CELLS+SHIFT; }
+// Rotura: cuánto se achicó cada esquirla desde sus aristas.
+float gapOf(float h){ return .8*smoothstep(.35*h,.65+.35*h,crack); }
+// Altura de la columna de cristal sobre un punto del suelo. Cada celda sube a su turno
+// y a su altura. Al romperse, la columna se achica igual que su esquirla.
+float column(vec2 g){
+    vec2 x=lattice(g),n=floor(x),f=fract(x),near=vec2(8),next=vec2(8),cell=vec2(0);
+    float d1=64.,d2=64.;
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+        vec2 c=vec2(i,j),r=c+seedOf(n+c)-f;
+        float d=dot(r,r);
+        if(d<d1){ d2=d1; next=near; d1=d; near=r; cell=n+c; }
+        else if(d<d2){ d2=d; next=r; }
+    }
+    float h=h1(cell+.5);
+    if(dot(.5*(near+next),normalize(next-near))<gapOf(h)) return 0.;
+    return .5*(.2+.8*h1(cell+3.1))*smoothstep(.4*h,.4*h+.6,lift);
+}
+
 void mainImage(out vec4 fragColor,in vec2 fragCoord){
     vec2 res=iResolution.xy;
     vec2 p=(fragCoord-.5*res)/min(res.x,res.y);
-    // En vertical las cintas giran para recorrer el lado largo.
-    vec2 v=rot(-.95*smoothstep(1.25,.65,res.x/res.y))*p;
     float T=mod(iTime*PACE,LOOP);
     vec2 pulse=beat(T);
     float kick=step(7.,T)*step(T,44.)*exp(-4.*pulse.y);
@@ -208,10 +229,56 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
 
     // La red de facetas se acerca y gira despacio. Dentro, cada faceta gira por su cuenta.
     float tg=max(T-13.,0.);
-    float zoom=exp(-.018*tg),spin=.012*tg+.0004*tg*tg;
+    zoom=exp(-.012*tg);
+    turn=rot(.012*tg+.0004*tg*tg);
     float omega=.25*tg+.02*tg*tg;
-    mat2 turn=rot(spin);
-    vec2 lx=turn*v*zoom*CELLS+SHIFT;
+    crack=ease(42.,50.5,T);
+    lift=ease(25.5,32.,T)*(1.-ease(45.5,50.,T));
+
+    // Cámara. Hasta el segundo 27 mira derecho hacia abajo desde una unidad de altura, así que
+    // la pantalla es el plano del cristal. Después se inclina y da una vuelta completa alrededor.
+    // En vertical la imagen plana gira para recorrer el lado largo.
+    float upright=smoothstep(1.25,.65,res.x/res.y);
+    float tilt=ease(27.,33.5,T)*(1.-ease(45.,50.5,T));
+    float pitch=mix(-.5*PI,-.64-.2*upright,tilt),yaw=TAU*ease(27.,50.5,T);
+    vec2 q=rot(-.95*upright*(1.-tilt))*p;
+    float cp=cos(pitch),sp=sin(pitch);
+    vec3 rd=normalize(vec3(q.x,q.y*cp+sp,cp-q.y*sp));
+    rd.xz=rot(-yaw)*rd.xz;
+    vec2 aim=rot(-yaw)*vec2(0.,cp);
+    vec3 ro=-(1.+.3*tilt)*vec3(aim.x,sp,aim.y);
+    // Rayo contra las columnas: hasta cincuenta y seis pasos dentro de la losa que ocupan, más
+    // largos a medida que se alejan, y seis bisecciones para afinar el contacto. Mientras no crecen, alcanza con el plano.
+    float far=-ro.y/rd.y,dist=far,top=.5*lift;
+    if(top>.002){
+        // El primer paso arranca corrido al azar: los dientes de sierra del borde pasan a ser grano.
+        float d=(ro.y-top)/-rd.y;
+        d+=.5*jitter*(.008+.014*d);
+        float last=d;
+        bool under=false;
+        for(int i=0;i<56;i++){
+            vec3 at=ro+rd*d;
+            if(at.y<column(at.xz)){ under=true; break; }
+            if(d>far) break;
+            last=d;
+            d+=.008+.014*d;
+        }
+        if(under){
+            for(int i=0;i<6;i++){
+                float mid=.5*(last+d);
+                vec3 at=ro+rd*mid;
+                if(at.y<column(at.xz)) d=mid; else last=mid;
+            }
+            dist=d;
+        }
+    }
+    vec3 pos=ro+rd*dist;
+    vec2 v=pos.xz;
+    // level vale 1 en la tapa de la columna y baja por la pared. wall marca la pared.
+    float tall=top>.002?column(v):0.;
+    float level=tall>.004?clamp(pos.y/tall,0.,1.):1.;
+    float wall=smoothstep(.97,.85,level);
+    vec2 lx=lattice(v);
     vec2 id,ctr,id2,ctr2;
     float edge=facets(lx,id,ctr),edge2=facets(2.7*lx+11.,id2,ctr2);
     vec2 cv=(ctr-SHIFT)*turn/(zoom*CELLS);
@@ -229,7 +296,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     // Cada faceta se parte en otras más chicas, cada una a su turno.
     float split=frozen*smoothstep(.7*g,.7*g+.3,1.25*ease(22.,29.,T));
     // Rotura: las aristas se abren y cada esquirla se achica hasta desaparecer.
-    float crack=ease(42.,50.5,T),gap=.8*smoothstep(.35*h,.65+.35*h,crack);
+    float gap=gapOf(h);
     float shard=frozen*smoothstep(gap-.03,gap,edge);
 
     // Cada faceta gira, agranda y corre lo que se ve a través de ella.
@@ -264,11 +331,19 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     // Al romperse, la luz se cuela por el borde de cada esquirla.
     light+=frozen*vec3(1.,.95,.90)*2.*crack*(1.-crack)*bell((edge-gap)/.02);
 
+    // Pared de una columna: cada cara recibe la luz según hacia dónde mira, el cristal se
+    // oscurece hacia abajo y arriba queda un filo claro. De lo que hay detrás pasa poco.
+    float lit=.5+.5*dot(normalize(v-cv+1e-5),vec2(.80,.60));
+    vec3 side=veil*(.04+.30*level)*(.25+.75*lit)+light*.16*level+vec3(.8,.75,1.)*.25*bell((1.-level)/.06);
+    light=mix(light,side,wall);
+
     vec3 col=vec3(.012,.009,.016);
     col+=vec3(.036,.012,.015)*smoothstep(-.3,.95,dot(p,vec2(.86,.5)));
     col+=vec3(.008,.006,.020)*vn(1.6*v+vec2(.04*t,SEED));
     col+=light;
-    col+=dust(w,t,dot(light,vec3(.3,.5,.2)));
+    col+=dust(w,t,dot(light,vec3(.3,.5,.2)))*(1.-wall);
+    // Con la cámara inclinada, lo lejano se pierde en la oscuridad.
+    col=mix(col,vec3(.012,.009,.016),tilt*(1.-exp(-.9*max(dist-1.7,0.))));
 
     col=1.-exp(-1.45*col);
     col=mix(vec3(dot(col,vec3(.3,.5,.2))),col,1.3);
@@ -336,7 +411,7 @@ const grade=(()=>{
 })();
 // Forma: ancho de las cintas, amplitud de la onda, velocidad de las cintas y cantidad de polvo.
 const shape=[param('ancho',1,.3,2.5),param('onda',1,0,2.5),param('vel',1,0,4),param('polvo',1,0,4)];
-const acts=[0,4,16.5,22,29,42,50];   // degradado, escarcha, cristal, facetas chicas, giro, rotura, degradado
+const acts=[0,4,16.5,22,27,42,50];   // degradado, escarcha, cristal, facetas chicas, relieve, rotura, degradado
 const ramp=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const beats=T=>{const tau=Math.min(37,Math.max(0,T-7)),s=tau/37;return .8*tau+27.13*s*s*s};
 
