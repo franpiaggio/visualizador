@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b10">
   <title>Tornasol · Visualizador</title>
-  <meta name="description" content="Luz blanca que se abre en cintas de colores. Dos piezas en WebGL 2, con sonido: Hilo, que se puede tocar, y Estallido, que corre sola.">
+  <meta name="description" content="Luz blanca que se abre en cintas de colores. Tres piezas en WebGL 2, con sonido: Hilo, que se puede tocar, y Estallido y Oleaje, que corren solas.">
   <meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/hilo/cover.jpg">
   <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
   <style>
@@ -22,7 +22,7 @@
     a { color:inherit; text-decoration:none }
     a:hover,a:focus-visible { color:var(--mint) }
     a:focus-visible { outline:2px solid var(--mint); outline-offset:4px }
-    .pieces { display:grid; grid-template-columns:1fr 1fr; gap:clamp(24px,5vw,64px) }
+    .pieces { display:grid; grid-template-columns:1fr 1fr; gap:clamp(28px,5vw,64px) }
     img { display:block; width:100%; height:auto }
     section p { color:#b4bbc7; margin:10px 0 18px; font-size:15px; max-width:46ch }
     section a.row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid var(--rule); font-size:clamp(18px,2.2vw,23px); letter-spacing:-.035em }
@@ -50,6 +50,12 @@
         <h2>Estallido</h2>
         <p>Corre sola. La imagen se pliega en espejo y en ocho gajos, se vuelve túnel y estalla. Un toque activa el sonido.</p>
         <a class="row" href="estallido/">Estallido <small>62 s · corre sola · con sonido</small></a>
+      </section>
+      <section>
+        <a href="oleaje/" aria-label="Abrir Oleaje"><img width="1280" height="720" src="oleaje/cover.jpg" alt="Oleaje, olas de luz naranja y lila bajo un sol en el horizonte"></a>
+        <h2>Oleaje</h2>
+        <p>Corre sola. Las cintas empiezan planas, la cámara se inclina y el plano se vuelve un mar. Vuelo rasante hacia el sol.</p>
+        <a class="row" href="oleaje/">Oleaje <small>58 s · corre sola · con sonido</small></a>
       </section>
     </div>
   </main>

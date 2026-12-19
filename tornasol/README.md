@@ -8,8 +8,9 @@ Demos con una misma estética: luz blanca que se abre en cintas de colores con b
 | --- | --- | --- |
 | [Hilo](https://franpiaggio.github.io/visualizador/tornasol/hilo/) | Un hilo blanco se abre en colores, las cintas se separan, se trenzan y vuelven a ser una. Se puede tirar de la luz y pulsarla como una cuerda. 80 segundos. | [`hilo/`](hilo/) |
 | [Estallido](https://franpiaggio.github.io/visualizador/tornasol/estallido/) | Corre sola. Un pulso se acelera mientras la imagen se pliega en espejo, en cuatro y en ocho gajos, se vuelve túnel y estalla. 62 segundos. | [`estallido/`](estallido/) |
+| [Oleaje](https://franpiaggio.github.io/visualizador/tornasol/oleaje/) | Corre sola y es la más movida. Las cintas empiezan planas, la cámara se inclina y el plano se vuelve un mar con relieve. Vuelo rasante hacia el sol. 58 segundos. | [`oleaje/`](oleaje/) |
 
-En las dos, `?ritmo=1.5` acelera el guion y un número en el hash, como `#7`, fija las formas. [Hilo a ritmo 1,5×](https://franpiaggio.github.io/visualizador/tornasol/hilo/?ritmo=1.5) dura 53 segundos.
+En todas, `?ritmo=1.5` acelera el guion y un número en el hash, como `#7`, fija las formas. [Hilo a ritmo 1,5×](https://franpiaggio.github.io/visualizador/tornasol/hilo/?ritmo=1.5) dura 53 segundos.
 
 ## La receta
 
@@ -21,6 +22,8 @@ Lo que comparten las piezas y conviene conservar en una nueva.
 4. **Polvo y grano.** `dust()` reparte motas en tres planos y las ilumina lo que tengan cerca. El grano cambia 24 veces por segundo y también desplaza las muestras del espectro, así las doce bandas no se notan.
 5. **Guion en el shader.** El tiempo del recorrido se convierte en pocos valores entre 0 y 1 con `smoothstep`. El reproductor repite esos tiempos solo para el sonido y los saltos con `←` y `→`.
 6. **Sonido.** Voces de Web Audio en mi menor que siguen al guion: un bordón, un acorde cuando la luz se separa y notas pulsadas con eco.
+
+La receta no ata la técnica. Hilo y Estallido dibujan en el plano. Oleaje pone las mismas cintas sobre un relieve y lo recorre con un rayo.
 
 ## Sumar una pieza
 
