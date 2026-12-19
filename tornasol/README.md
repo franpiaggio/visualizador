@@ -1,6 +1,6 @@
 # Tornasol
 
-[Ver las piezas](https://franpiaggio.github.io/visualizador/tornasol/) · [Volver al proyecto](../)
+[Ver las piezas](https://franpiaggio.github.io/visualizador/tornasol/) · [Diez variantes](https://franpiaggio.github.io/visualizador/tornasol/variantes/) · [Volver al proyecto](../)
 
 Demos con una misma estética: luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo y grano. Cada pieza es un solo `index.html` con un fragment shader en WebGL 2, sin texturas, y sonido generado en el navegador.
 
@@ -12,6 +12,25 @@ Demos con una misma estética: luz blanca que se abre en cintas de colores con b
 | [Escarcha](https://franpiaggio.github.io/visualizador/tornasol/escarcha/) | Corre sola. Empieza en el degradado de siempre, un frente de cristal lo congela en facetas que giran y destellan, y al final se quiebra. El final empalma con el principio. 52 segundos. | [`escarcha/`](escarcha/) |
 
 En todas, `?ritmo=1.5` acelera el guion y un número en el hash, como `#7`, fija las formas. [Hilo a ritmo 1,5×](https://franpiaggio.github.io/visualizador/tornasol/hilo/?ritmo=1.5) dura 53 segundos.
+
+## Variantes
+
+[Recorrer las diez](https://franpiaggio.github.io/visualizador/tornasol/variantes/)
+
+Cada pieza acepta parámetros en la dirección, como `?nombre=valor` o después del número de formas, como en `#7&tono=120&ancho=.6`. Sin parámetros se ve igual que siempre.
+
+| Parámetro | Qué cambia | Por defecto |
+| --- | --- | --- |
+| `tono` | Gira toda la paleta, en grados. 180 da hielo, 120 da menta y naranja, -60 da rosa y turquesa. | 0 |
+| `sat` | Saturación. 0 deja la pieza en plata. | 1 |
+| `brasa` | Lleva los azules al rojo. Con 1 queda solo fuego. | 0 |
+| `ancho` | Ancho de las cintas. | 1 |
+| `onda` | Cuánto serpentean. | 1 |
+| `vel` | Velocidad propia de las cintas. | 1 |
+| `polvo` | Cantidad de polvo. | 1 |
+| `ritmo` | Velocidad del guion. | 1 |
+
+[`variantes/`](variantes/) junta diez combinaciones y las recorre con dos botones: Neón y Plata sobre Hilo, Aurora, Brasa y Hielo sobre Estallido, Luna, Lava y Laguna sobre Oleaje, y Orquídea y Diamante sobre Escarcha. Para sumar una, agregá una línea a la lista `variants` de esa página.
 
 ## La receta
 

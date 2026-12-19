@@ -30,7 +30,7 @@ El recorrido empieza entre pólipos bioluminiscentes y termina al borde de un ag
 
 ## Tornasol
 
-[Ver las piezas](https://franpiaggio.github.io/visualizador/tornasol/) · [Receta y código](tornasol/)
+[Ver las piezas](https://franpiaggio.github.io/visualizador/tornasol/) · [Diez variantes](https://franpiaggio.github.io/visualizador/tornasol/variantes/) · [Receta y código](tornasol/)
 
 Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo y grano. Cada pieza es un fragment shader con su propio recorrido y su sonido.
 
