@@ -37,7 +37,7 @@ const int BANDS=10;      // muestras del espectro por cinta
 const int STEPS=56;      // pasos del rayo sobre el relieve
 const float FLOW=.38;    // dirección de las calles de cintas, en radianes
 const float LANE=1.15;   // separación entre calles
-const vec3 SUN=vec3(0.,.0995,.995);
+const vec3 SUN=vec3(-.9240,.0995,.3691);   // al fondo de las calles, hacia donde se vuela
 
 float now,front;                 // segundo del guion y punta del hilo
 float part,prism,kick;           // cintas separadas, espectro extra, latido del pulso
@@ -83,10 +83,20 @@ vec2 beat(float T){
     float phase=1.2*tau+27.73*s*s*s;
     return vec2(phase,fract(phase)/(1.2+1.6*s*s));
 }
-// Recorrido de la cámara sobre el suelo: avanza cada vez más rápido y serpentea.
+// Transición sin quiebres: velocidad y aceleración nulas en los dos extremos.
+float ease(float a,float b,float x){ x=clamp((x-a)/(b-a),0.,1.); return x*x*x*(x*(6.*x-15.)+10.); }
+// Recorrido de la cámara sobre el suelo. Avanza a lo largo de las calles, cada vez más rápido,
+// y las va cruzando en diagonal con un vaivén lento que se ensancha con la velocidad.
 vec2 path(float tau){
     tau=max(tau,0.);
-    return vec2(2.4*sin(.3*tau)*smoothstep(0.,7.,tau),.6*tau+.035*tau*tau);
+    float along=.6*tau*ease(0.,6.,tau)+.035*tau*tau;
+    float sway=ease(0.,9.,tau)*((.85+.03*tau)*sin(.21*tau)+.4*sin(.37*tau+1.3))+.06*tau;
+    return rot(-FLOW)*vec2(-along,sway);
+}
+// Rumbo: hacia donde avanza el recorrido. Al principio la cámara mira hacia abajo y gira de a poco.
+float heading(float tau){
+    vec2 a=path(tau+.15)-path(tau-.15);
+    return atan(a.x,a.y)*ease(0.,5.,tau);
 }
 
 // Forma de una cinta: cuánto se desvía del eje de su calle, y su torsión.
@@ -186,12 +196,13 @@ vec3 field(vec2 g,float t,float jitter){
     return light*(lane==0.?1.:smoothstep(9.,12.,now));
 }
 
-// Relieve: una loma bajo la cinta principal de cada calle.
-float height(vec2 g,float t){
+// Relieve: una loma bajo la cinta principal de cada calle. Con un ancho mayor da el oleaje
+// suavizado que sigue la cámara.
+float height(vec2 g,float t,float wide){
     vec2 L=rot(FLOW)*g;
     float lane=floor(L.y/LANE+.5),k=2.37*lane;
     float bend=curve(L.x,t,k);
-    float u=(L.y-lane*LANE-bend)*torsion(L.x,t,k,bend)/.17;
+    float u=(L.y-lane*LANE-bend)*torsion(L.x,t,k,bend)/wide;
     return relief*bell(u)*(.72+.28*sin(1.3*L.x-.7*t+lane));
 }
 
@@ -238,28 +249,29 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     prism=smoothstep(6.,12.,T);
     vec2 pulse=beat(T);
     kick=step(4.,T)*step(T,56.)*exp(-5.*pulse.y);
-    tilt=smoothstep(12.,17.,T);
+    tilt=ease(12.,17.5,T);
     // El pulso solo late en el brillo. No mueve las cintas, las olas ni la cámara.
     relief=.15*smoothstep(16.,23.,T)*(1.+.35*smoothstep(28.,40.,T));
     night=.6*smoothstep(27.,30.,T)*(1.-smoothstep(34.,38.,T));
     rise=smoothstep(50.,56.,T);
     float after=max(T-56.,0.);
 
-    // Las cintas se mueven más del doble de rápido que en Hilo.
-    float t=.8*iTime+11.+SEED;
+    // Las cintas se mueven el doble de rápido que en Hilo.
+    float t=.66*iTime+11.+SEED;
     float frame=floor(iTime*24.);
     float jitter=grain(fragCoord,frame+7.);
 
     // Cámara. Hasta el segundo 12 mira derecho hacia abajo desde una unidad de altura,
     // así que la pantalla es el suelo. Después baja, se inclina y avanza.
     float tau=max(T-12.,0.);
-    vec2 at=path(tau),ahead=path(tau+.15)-path(tau-.15);
-    float yaw=tau>0.?atan(ahead.x,ahead.y):0.;
-    float pitch=mix(-.5*PI,-.21,tilt)+.03*tilt*sin(.43*tau)+.33*rise;
-    // Vuela parejo, siempre por encima de la cresta más alta.
-    float alt=mix(1.,.15+relief,smoothstep(13.5,19.5,T))+.04*tilt*sin(.31*tau+1.)+.25*rise;
+    vec2 at=path(tau);
+    float yaw=heading(tau);
+    float pitch=mix(-.5*PI,-.21,tilt)+.33*rise;
+    // Planea: sube de a poco al cruzar una ola y baja en el valle, siempre por encima de la cresta.
+    float alt=mix(1.,.10+.55*relief+.6*height(at,t,.5),ease(13.5,20.,T))+.25*rise;
     // En vertical la imagen plana gira para recorrer el lado largo. Al inclinarse, el horizonte se endereza.
-    float roll=-.95*smoothstep(1.25,.65,res.x/res.y)*(1.-tilt)+.2*tilt*sin(.3*tau);
+    // En las curvas la cámara se ladea hacia el lado del giro.
+    float roll=-.95*smoothstep(1.25,.65,res.x/res.y)*(1.-tilt)-.7*tilt*(heading(tau+.25)-heading(tau-.25))/.5;
     vec2 q=rot(roll)*p;
     float cp=cos(pitch),sp=sin(pitch);
     vec3 rd=normalize(vec3(q.x,q.y*cp+sp,cp-q.y*sp));
@@ -273,7 +285,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
         bool under=false;
         for(int i=0;i<STEPS;i++){
             vec3 pos=ro+rd*d;
-            float gap=pos.y-height(pos.xz,t);
+            float gap=pos.y-height(pos.xz,t,.17);
             if(gap<0.){ under=true; break; }
             if(d>far) break;
             last=d;
@@ -284,7 +296,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
             for(int i=0;i<5;i++){
                 float mid=.5*(last+d);
                 vec3 pos=ro+rd*mid;
-                if(pos.y<height(pos.xz,t)) d=mid; else last=mid;
+                if(pos.y<height(pos.xz,t,.17)) d=mid; else last=mid;
             }
             dist=d;
         }
@@ -301,7 +313,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
         col+=light;
         // Agua oscura y brillante: refleja el cielo, el sol y un velo tornasolado en los bordes.
         vec2 e=vec2(.012,0.);
-        vec3 n=normalize(vec3(height(g-e.xy,t)-height(g+e.xy,t),2.*e.x,height(g-e.yx,t)-height(g+e.yx,t)));
+        vec3 n=normalize(vec3(height(g-e.xy,t,.17)-height(g+e.xy,t,.17),2.*e.x,height(g-e.yx,t,.17)-height(g+e.yx,t,.17)));
         n.xz+=.05*tilt*(vec2(vn(7.*g+t),vn(7.*g-t+9.))-.5);
         n=normalize(n);
         float facing=max(dot(n,-rd),0.),fres=pow(1.-facing,4.);
@@ -311,7 +323,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
         col+=tilt*spectrum(fract(.2+1.6*facing+.5*pos.y/max(relief,.01)))*.10*fres;
         col+=dust(g,t,dot(light,vec3(.3,.5,.2)))*exp(-.6*max(dist-1.,0.)*tilt)*(1.-.4*tilt);
         // La distancia se funde con el horizonte.
-        col=mix(col,sky(normalize(vec3(rd.x,0.,rd.z))),tilt*(1.-exp(-.14*max(dist-1.,0.))));
+        col=mix(col,sky(normalize(vec3(rd.x,0.,rd.z))),tilt*(1.-exp(-.22*max(dist-1.,0.))));
     }else{
         col=sky(rd)+.35*dust(1.6*q,t,0.);
     }
