@@ -4,18 +4,18 @@
 
 Cincuenta estudios de luz en shader 2D, en ocho familias. Son composiciones propias: cada familia explora una técnica, con otra paleta, otra semilla y otros parámetros en cada lámina. Se mueven apenas. El tiempo solo entra como un vaivén chico, así que respiran pero no cambian de composición.
 
-Todo está en [`index.html`](index.html): un solo fragment shader en WebGL 2, sin texturas, y una tabla con las cincuenta láminas.
+Todo está en [`index.html`](index.html): un solo fragment shader en WebGL 2, sin texturas, y una tabla con las cincuenta láminas. Todas pasan por la misma terminación: aberración de lente hacia los bordes, grano de película que multiplica la luz y partículas sueltas de color.
 
 | Familia | Láminas | Qué es |
 | --- | --- | --- |
-| Brasa | 1 a 6 | Lomas blandas en capas con una luz adentro. Las de atrás quedan encendidas y las de adelante son siluetas. |
-| Prisma | 7 a 13 | Hojas de luz que se abren en arco iris, con estrías finas, una mancha cálida fuera de foco y un destello. |
-| Aurora | 14 a 19 | Trazos largos y borrosos, fríos de un lado y cálidos del otro, con grano de película. |
-| Trama | 20 a 25 | Un volumen de luz dibujado con puntos, con los colores corridos. Gruesos en el centro, polvo en el borde. |
-| Cometa | 26 a 31 | Una estela blanca con panza cálida y filas de discos desenfocados. |
-| Seda | 32 a 38 | Cintas anchas y lustrosas de color pleno, con pliegues oscuros y un filo tornasolado. |
-| Bruma | 39 a 44 | Barridos anchos de un solo color, con un borde neto y un acento cálido. |
-| Destello | 45 a 50 | Lomas oscuras en capas hasta el horizonte, con filos de luz y destellos sobre las crestas. |
+| Brasa | 1 a 6 | Nueve capas de lomas de arena con una luz adentro. Las de atrás quedan encendidas, con las ondas de la arena a la vista. Las de adelante son siluetas fuera de foco con el filo tibio. |
+| Prisma | 7 a 13 | Hojas de luz hechas de filamentos, abiertas en arco iris, con nudos de brillo, manchas cálidas fuera de foco, chispas y un destello. |
+| Aurora | 14 a 19 | Trazos largos y fibrosos, fríos de un lado y cálidos del otro, con halo, una fuga de luz, rayas y grano de película. |
+| Trama | 20 a 25 | Un volumen de luz dibujado con puntos en dos tamaños, con los colores corridos. Nítidos en el centro, fuera de foco hacia las puntas y polvo en el borde. |
+| Cometa | 26 a 31 | Una estela blanca hecha de hebras, con panza cálida, rocío de partículas y filas de discos desenfocados. |
+| Seda | 32 a 38 | Dos cintas anchas que se tuercen y se cruzan, con lustre, los hilos de la tela a la vista, sombra de una sobre la otra y un borde abierto en arco iris. |
+| Bruma | 39 a 44 | Barridos anchos de un solo color, con velos, un borde neto y un acento cálido con halo. |
+| Destello | 45 a 50 | Diez capas de lomas oscuras hasta el horizonte, con filos de luz cortados, cadenas de chispas sobre las crestas y destellos de seis puntas. |
 
 ## Cómo se recorre
 
