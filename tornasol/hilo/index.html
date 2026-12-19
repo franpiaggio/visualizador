@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050508">
+<title>Hilo · Tornasol</title>
+<meta name="description" content="Un hilo de luz blanca se pliega, se abre en colores y vuelve a trenzarse. 80 segundos en WebGL 2, con sonido.">
+<meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/hilo/cover.jpg">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;width:100%;background:#050508;overflow:hidden;overscroll-behavior:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:grab}
+canvas:active{cursor:grabbing}
+a{position:fixed;inset:0;display:grid;place-items:center;padding:24px;color:#f0eee8;font:15px/1.45 system-ui,sans-serif;text-align:center}
+a[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas aria-label="Hilo. Tocá la luz y tirá de ella. Espacio pausa."></canvas>
+<a hidden href="../">WebGL 2 no está disponible en este navegador. Volver a Tornasol.</a>
+<script id="scene" type="x-shader/x-fragment">
+// Hilo · Tornasol · Francisco Piaggio
+// Un hilo de luz blanca se pliega, se abre en colores y vuelve a trenzarse.
+// Una pasada, sin canales. Se puede pegar en la pestaña Image de Shadertoy:
+// ahí SEED vale cero, no hay pulsos y el mouse sostiene la luz.
+#ifndef SEED
+#define SEED 0.
+#endif
+// Ritmo del guion. La página lo toma de ?ritmo= en la dirección.
+#ifndef PACE
+#define PACE 1.
+#endif
+#ifndef PULSE
+#define PULSE vec4(0.,0.,0.,-1.)
+#endif
+
+const float TAU=6.283185307;
+const float LOOP=80.;    // duración del guion, en segundos de guion
+const int BANDS=12;      // muestras del espectro por cinta
+const float FLOW=.38;    // dirección general de las cintas, en radianes
+
+vec4 S;                  // guion: espectro abierto, cintas separadas, trenza, destello
+vec2 span;               // tramo visible del hilo: cola y punta
+vec2 finger,struck;      // dedo y último pulso, en coordenadas de la escena
+float hold,amp,age;      // fuerza del dedo, amplitud y edad del pulso
+float now;               // segundo del recorrido
+
+mat2 rot(float a){ float s=sin(a),c=cos(a); return mat2(c,s,-s,c); }
+float h1(vec2 p){
+    vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33);
+    return fract((q.x+q.y)*q.z);
+}
+vec2 h2(vec2 p){
+    vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33);
+    return fract((q.xx+q.yz)*q.zy);
+}
+float vn(vec2 p){
+    vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1)),f.x),f.y);
+}
+// Grano: un entero por píxel y por cuadro, sin patrón visible.
+float grain(vec2 p,float frame){
+    uvec2 q=uvec2(p);
+    uint k=q.x*0x9E3779B1u+q.y*0x85EBCA77u+uint(frame)*0xC2B2AE3Du;
+    k=(k^(k>>16u))*0x7FEB352Du;
+    k=(k^(k>>15u))*0x846CA68Bu;
+    return float(k^(k>>16u))*2.328306437e-10;
+}
+float bell(float x){ return exp(-x*x); }
+
+// Color de una longitud de onda. x va de 0 (violeta) a 1 (rojo).
+vec3 spectrum(float x){
+    return vec3(bell((x-.80)/.21)+.28*bell((x-.05)/.09),
+                bell((x-.53)/.17),
+                bell((x-.25)/.16));
+}
+
+// Guion. El reproductor repite estos tiempos para el sonido.
+// El pliegue que abre la luz recorre el hilo de punta a punta: cada tramo se abre a su turno.
+float unfold(float T){ return smoothstep(6.,12.,T)*(1.-smoothstep(55.,61.,T)); }
+vec4 story(float T){
+    float open=unfold(T-1.2);
+    float part=smoothstep(12.,22.,T)*(1.-.75*smoothstep(46.,55.,T))*(1.-smoothstep(59.,64.,T));
+    float braid=smoothstep(45.,53.,T)*(1.-smoothstep(60.,64.5,T));
+    return vec4(open,part,braid,bell((T-64.5)/1.4));
+}
+// El hilo entra por la izquierda y sale por la derecha.
+vec2 reach(float T){
+    vec2 r=mix(vec2(-1.2),vec2(1.2),vec2(smoothstep(69.,79.,T),smoothstep(.3,4.5,T)));
+    // Fuera de las dos pasadas de la chispa, el tramo visible cubre toda la pantalla.
+    return r+2.*vec2(smoothstep(69.,69.5,T)-1.,smoothstep(4.,4.5,T));
+}
+
+// Una hoja de luz es el conjunto de nivel cero de este campo.
+// x: valor del campo. y: torsión. z: posición a lo largo. w: cuánto la sostiene el dedo.
+vec4 sheet(vec2 p,vec2 off,float t,float k,float id){
+    mat2 turn=rot(FLOW+.16*sin(k*1.7+SEED));
+    vec2 r=turn*(p-off),m=turn*(finger-off),hit=turn*(struck-off);
+    float x=r.x,y=r.y;
+    float bend=.20*sin(1.25*x+.29*t+k*2.1+SEED)
+              +.09*sin(2.7*x-.21*t+k*4.3+1.6*sin(.8*x+.13*t+k))
+              +.04*S.z*sin(8.*x-2.4*t+2.094*id);
+    // Cuerda: al soltar, la cinta vibra y la onda se ensancha mientras se apaga.
+    if(age>=0.) bend+=amp*exp(-1.4*age)*cos(10.*age)*bell((x-hit.x)/(.16+.6*age))*bell((hit.y-bend)/.45);
+    // El dedo sostiene la cinta mientras la tenga al alcance. Si tira de más, se le escapa.
+    float grip=hold*bell((x-m.x)/.24)*bell((m.y-bend)/.42);
+    bend=mix(bend,m.y,.85*grip);
+    // Donde la torsión es alta el campo se empina y la cinta se afina.
+    float twist=1.+.45*sin(1.7*x+.19*t+k*3.3+1.3*SEED+2.2*bend);
+    float n=vn(vec2(1.4*x+7.*k+.06*t,1.2*y-.05*t+SEED))-.5;
+    return vec4((y-bend)*twist+.10*n,twist,x,grip);
+}
+
+// Cada longitud de onda corta el campo en un nivel distinto.
+// En el cuerpo se superponen todas. En los bordes quedan separadas.
+vec3 ribbon(vec2 p,vec2 off,float t,float rate,float id,float width,float warm,float cool,float gain,float jitter){
+    if(id>0.) gain*=S.y;
+    if(gain<=0.) return vec3(0);
+    // Las cintas nacen pegadas a la principal y se despegan con el guion.
+    float k=id*S.y;
+    vec4 s=sheet(p,off*S.y,t*mix(1.,rate,S.y),k,id);
+    float f=s.x,along=s.z;
+    float open=unfold(now-(along+1.2));
+    width=mix(.006,width,open);
+    float slope=length(vec2(dFdx(f),dFdy(f)))*min(iResolution.x,iResolution.y);
+    // El dedo hace de prisma: cerca suyo el espectro se abre más.
+    float spread=width*(.45+1.2*vn(vec2(2.*along+3.*k,.11*t+k)))*open*(1.+2.5*s.w);
+    // El tono también cambia a lo ancho, de rojo a amarillo.
+    float across=clamp(f/width,-1.6,1.6);
+    float hue=max(.68,warm+.16*(vn(vec2(1.3*along-.08*t,5.*k))-.5)-.065*across);
+    // Luz cálida en el cuerpo ancho y fría donde la cinta se retuerce.
+    float cold=clamp(cool+smoothstep(1.22,1.44,s.y),0.,1.);
+    // En el cuerpo manda la lámpara. En el borde asoma el espectro completo.
+    float fringe=.07+.3*smoothstep(.45,1.3,abs(across));
+    // El color llega antes que el ancho: el hilo se tiñe y después se despliega.
+    float tint=smoothstep(0.,.45,open);
+    float focus=mix(3.,mix(1.8,4.,vn(vec2(.9*along+k,.07*t))),open);
+    vec3 col=vec3(0),white=vec3(0);
+    for(int i=0;i<BANDS;i++){
+        float x=(float(i)+jitter)/float(BANDS);
+        vec3 c=spectrum(x);
+        float u=(f-(x-.5)*spread)/width;
+        u*=u<0.?1.:.72;
+        float lamp=mix(bell((x-hue)/.21)+.2*bell((x-.08)/.14),1.15*bell((x-.15)/.2),cold);
+        // Con el espectro cerrado todas las bandas pesan lo mismo: luz blanca.
+        col+=c*exp(-pow(abs(u),focus))*mix(1.,fringe+lamp,tint);
+        white+=c;
+    }
+    col/=white;
+    float u=f/width;
+    float sheen=.64+.36*sin(3.1*along-.5*t+id+.8*across);
+    col*=1.7*sheen*(.5+1.15/(.55+slope))*(1.+2.4*open*(1.-open));
+    // Halo desenfocado y destello lila donde la hoja queda de frente.
+    col+=mix(spectrum(hue),spectrum(.15),cold)*.04*open*exp(-.9*abs(u));
+    col+=vec3(.86,.74,1.)*.55*open*bell(2.2*u)*pow(max(0.,1.3-slope),2.)*sheen;
+    // Un pliegue fino que serpentea dentro de la cinta.
+    float crease=u-.42*sin(2.3*along+.4*t+2.*id);
+    float lit=smoothstep(.35,.8,vn(vec2(1.7*along+.1*t,9.*id)));
+    col+=vec3(1.,.86,.96)*.24*open*bell(crease/.13)*bell(.8*u)*lit*sheen;
+    col*=gain*smoothstep(0.,.3,span.y-along)*smoothstep(0.,.3,along-span.x);
+    if(id==0.){
+        float d=abs(f)/s.y;
+        // Hilo cerrado: resplandor frío. Reunión: destello a lo largo de todo el eje.
+        float seen=smoothstep(0.,.3,span.y-along)*smoothstep(0.,.3,along-span.x);
+        col+=vec3(.62,.70,1.)*.10*(1.-open)*seen*exp(-d/.03);
+        col+=vec3(1.,.95,.90)*S.w*seen*(1.1*exp(-d/.03)+.3*exp(-d/.22));
+        // Una chispa dibuja el hilo y otra lo borra.
+        vec2 ends=(span+1.2)/2.4;
+        for(int e=0;e<2;e++){
+            float a=e==0?ends.y:ends.x;
+            vec2 q=vec2(along-(e==0?span.y:span.x),d);
+            float star=2.2*bell(length(q)/.02)+.5*exp(-abs(q.x)/.11)*bell(q.y/.004)+.35*exp(-q.y/.07)*bell(q.x/.004);
+            col+=vec3(.92,.88,1.)*star*clamp(12.*a*(1.-a),0.,1.)*(.8+.2*sin(31.*iTime));
+        }
+    }
+    return col;
+}
+
+// Polvo en tres planos. Lo ilumina lo que tenga cerca.
+vec3 dust(vec2 p,float t,float light){
+    vec3 acc=vec3(0);
+    float px=1./min(iResolution.x,iResolution.y);
+    for(int l=0;l<3;l++){
+        float fl=float(l),scale=90.+60.*fl;
+        vec2 q=rot(FLOW)*p*scale+vec2(t*(.5+.4*fl),17.*fl+SEED);
+        vec2 id=floor(q);
+        float pick=h1(1.7*id+13.*fl);
+        if(pick<.84) continue;
+        vec2 rnd=h2(id+91.*fl);
+        vec2 d=fract(q)-.5-.7*(rnd-.5);
+        d.x/=mix(1.,4.5,pow(h1(id+5.3),7.));
+        float r=max(.05+.07*h1(id+9.1),.75*scale*px);
+        float blink=.6+.4*sin(t*(1.+3.*rnd.x)+TAU*rnd.y);
+        vec3 tint=mix(vec3(1),spectrum(h1(id+2.2)),.7);
+        acc+=tint*bell(length(d)/r)*blink*(pick-.84)*6.;
+    }
+    return acc*(.2+1.3*light);
+}
+
+void mainImage(out vec4 fragColor,in vec2 fragCoord){
+    vec2 res=iResolution.xy;
+    float unit=min(res.x,res.y);
+    // En vertical las cintas giran para recorrer el lado largo.
+    mat2 frame2=rot(-.95*smoothstep(1.25,.65,res.x/res.y));
+    vec2 p=(fragCoord-.5*res)/unit,v=frame2*p;
+    float T=mod(iTime*PACE,LOOP);
+    now=T;
+    S=story(T);
+    span=reach(T);
+    finger=frame2*((iMouse.xy-.5*res)/unit);
+    hold=clamp(iMouse.z,0.,1.);
+    vec4 pulse=PULSE;
+    struck=frame2*((pulse.xy-.5*res)/unit);
+    amp=pulse.z;
+    age=pulse.w;
+
+    float t=.33*iTime+11.+SEED;
+    float frame=floor(iTime*24.);
+    float jitter=grain(fragCoord,frame+7.);
+
+    vec3 col=vec3(.012,.009,.016);
+    col+=vec3(.036,.012,.015)*smoothstep(-.3,.95,dot(p,vec2(.86,.5)));
+    col+=vec3(.008,.006,.020)*vn(1.6*v+vec2(.04*t,SEED));
+
+    vec3 light=vec3(0);
+    light+=ribbon(v,vec2(.00,.05),t,.7,3.,.42,.70,1.,.03,jitter);
+    light+=ribbon(v,vec2(.06,-.25),t,1.,2.,.06,.74,0.,.55,jitter);
+    light+=ribbon(v,vec2(-.05,.23),t,1.2,1.,.045,.80,.85,.75,jitter);
+    light+=ribbon(v,vec2(0),t,1.,0.,.10,.84,0.,1.,jitter);
+    col+=light;
+
+    // El pulso se aleja en un anillo que enciende el polvo a su paso.
+    float ring=age<0.?0.:bell((length(v-struck)-.5*age)/.045)*exp(-1.3*age);
+    col+=vec3(.8,.7,1.)*.03*ring;
+    col+=vec3(.5,.55,1.)*.05*hold*exp(-length(v-finger)/.06);
+    col+=dust(v,t,dot(light,vec3(.3,.5,.2))+.6*ring+.45*S.w);
+
+    col=1.-exp(-1.45*col);
+    col=mix(vec3(dot(col,vec3(.3,.5,.2))),col,1.3);
+    col*=1.-.42*dot(p,p);
+    col+=(grain(fragCoord,frame)-.5)*(.02+.05*dot(col,vec3(.333)));
+    fragColor=vec4(max(col,0.),1.);
+}
+</script>
+<script>
+'use strict';
+(()=>{
+const canvas=document.querySelector('canvas');
+const gl=canvas.getContext('webgl2',{alpha:false,depth:false,stencil:false,antialias:false});
+if(!gl){document.querySelector('a').hidden=false;return}
+const vertex=`#version 300 es
+void main(){
+ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+ gl_Position=vec4(2.*p-1.,0.,1.);
+}`;
+const fragment=`#version 300 es
+precision highp float;
+out vec4 pixelColor;
+uniform vec3 iResolution;
+uniform float iTime,iSeed,iPace;
+uniform vec4 iMouse,iPulse;
+#define SEED iSeed
+#define PACE iPace
+#define PULSE iPulse
+#line 1
+`+document.getElementById('scene').textContent+`
+void main(){ mainImage(pixelColor,gl_FragCoord.xy); }`;
+function shader(kind,code){
+ const s=gl.createShader(kind); gl.shaderSource(s,code); gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+ return s;
+}
+const program=gl.createProgram();
+gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));
+gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));
+gl.linkProgram(program);
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+const u={};
+for(const name of ['iResolution','iTime','iSeed','iPace','iMouse','iPulse'])u[name]=gl.getUniformLocation(program,name);
+
+// Guion. Mismos tiempos que story() y reach() en el shader.
+// El ritmo sale de la dirección: ?ritmo=1.5 recorre el guion en 53 segundos.
+const LOOP=80;
+const PACE=Math.min(3,Math.max(.25,parseFloat(new URLSearchParams(location.search).get('ritmo'))||1));
+const acts=[0,6,12,46,64];   // hilo, pliegue, colores, trenza, regreso
+const ramp=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const story=T=>({
+ open:ramp(6,12,T-1.2)*(1-ramp(55,61,T-1.2)),
+ part:ramp(12,22,T)*(1-.75*ramp(46,55,T))*(1-ramp(59,64,T)),
+ seen:ramp(.3,4.5,T)*(1-ramp(69,79,T))
+});
+
+// La semilla elige las formas. Va en el hash para poder compartirla.
+let seed=0,dirty=true;
+function readSeed(){
+ const n=parseInt(location.hash.slice(1),10);
+ seed=n>=0?n%1000:Math.floor(Math.random()*1000);
+ dirty=true;
+}
+readSeed();
+addEventListener('hashchange',readSeed);
+
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seconds=0,clock=0,last=0,scale=1,cost=0,frames=0,before=0;
+let drag=null,grip=0;
+const mouse=[0,0],pulse=[0,0,0,-1];
+let struckAt=-1e9;
+
+// Sonido. Un bordón en mi mientras la luz es una, un acorde cuando se separa.
+let audio=null,muted=false;
+const scaleNotes=[164.81,196,220,246.94,293.66,329.63,392,440,493.88,587.33,659.25];
+function sound(){
+ if(audio){audio.ac.resume();return}
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ const ac=new AC(),out=ac.createGain(),tone=ac.createBiquadFilter(),echo=ac.createDelay(1),back=ac.createGain(),wet=ac.createGain(),limit=ac.createDynamicsCompressor();
+ out.gain.value=0;tone.type='lowpass';tone.frequency.value=260;tone.Q.value=.5;
+ echo.delayTime.value=.42;back.gain.value=.42;wet.gain.value=.5;
+ tone.connect(out);echo.connect(back);back.connect(echo);echo.connect(wet);wet.connect(out);
+ out.connect(limit);limit.connect(ac.destination);
+ const voice=(freq,type)=>{
+  const g=ac.createGain();g.gain.value=0;g.connect(tone);
+  for(const cents of [-5,5]){const o=ac.createOscillator();o.type=type;o.frequency.value=freq;o.detune.value=cents;o.connect(g);o.start()}
+  return g;
+ };
+ audio={ac,out,tone,echo,
+  one:[[voice(82.41,'triangle'),.08],[voice(164.81,'sine'),.06],[voice(329.63,'sine'),.02]],
+  many:[[voice(123.47,'sine'),.045],[voice(196,'sine'),.045],[voice(369.99,'sine'),.022]]};
+}
+function pluck(freq,level,delay=0){
+ if(!audio||muted)return;
+ const {ac,out,echo}=audio,t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
+ o.type='triangle';o.frequency.value=freq;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+1.6);
+ o.connect(g);g.connect(out);g.connect(echo);o.start(t);o.stop(t+1.7);
+}
+function mix(T,s){
+ if(!audio)return;
+ const now=audio.ac.currentTime,set=(param,value)=>param.setTargetAtTime(value,now,.3);
+ for(const [g,level] of audio.one)set(g.gain,level*s.seen*(.55+.45*s.open));
+ for(const [g,level] of audio.many)set(g.gain,level*s.part);
+ set(audio.tone.frequency,260+2600*s.open*s.open);
+ set(audio.out.gain,paused||muted?0:.9);
+ // La chispa que traza el hilo y el destello de la reunión.
+ if(before<.5&&T>=.5)pluck(659.25,.05);
+ if(before<63.6&&T>=63.6)[659.25,987.77,1318.51].forEach((f,i)=>pluck(f,.07,.11*i));
+}
+
+function fit(){
+ const r=Math.min(2,devicePixelRatio||1)*scale;
+ const w=Math.max(2,Math.round(canvas.clientWidth*r)),h=Math.max(2,Math.round(canvas.clientHeight*r));
+ if(w===canvas.width&&h===canvas.height)return;
+ canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);dirty=true;
+}
+function frame(ms){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.1,(ms-last)/1000||0);last=ms;
+ clock+=dt;
+ const target=drag?1:0;
+ grip+=(target-grip)*(1-Math.exp(-dt*(drag?12:5)));
+ const age=clock-struckAt,ringing=age<4;
+ if(paused&&!dirty&&!ringing&&Math.abs(target-grip)<.002)return;
+ if(!paused){
+  seconds+=dt;
+  // Si el equipo no llega a 40 cuadros por segundo, baja la resolución interna.
+  cost+=(dt-cost)*.08;
+  if(++frames>45&&cost>.025&&scale>.4){scale*=.84;frames=0}
+ }
+ fit();
+ const T=seconds*PACE%LOOP;
+ mix(T,story(T));
+ before=T;
+ gl.uniform3f(u.iResolution,canvas.width,canvas.height,1);
+ gl.uniform1f(u.iTime,seconds);
+ gl.uniform1f(u.iSeed,seed*2.399963%97);
+ gl.uniform1f(u.iPace,PACE);
+ gl.uniform4f(u.iMouse,mouse[0],mouse[1],grip,0);
+ gl.uniform4f(u.iPulse,pulse[0],pulse[1],pulse[2],ringing?age:-1);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ dirty=false;
+}
+function point(e){
+ const k=canvas.width/canvas.clientWidth;
+ mouse[0]=e.clientX*k;mouse[1]=(canvas.clientHeight-e.clientY)*k;dirty=true;
+}
+function toggle(){paused=!paused;cost=0;frames=0;dirty=true;if(audio)mix(before,story(before))}
+function jump(step){
+ const T=seconds*PACE%LOOP,n=acts.length;
+ let i=n-1;
+ while(acts[i]>T)i--;
+ i+=step;
+ seconds=Math.max(0,seconds+(acts[(i+n)%n]+(i<0?-LOOP:i>=n?LOOP:0)-T)/PACE);
+ before=seconds*PACE%LOOP;dirty=true;
+}
+canvas.addEventListener('pointerdown',e=>{
+ canvas.setPointerCapture(e.pointerId);
+ drag={x:e.clientX,y:e.clientY};point(e);
+ sound();
+});
+canvas.addEventListener('pointermove',e=>{if(drag)point(e)});
+function release(e){
+ if(!drag)return;
+ // Soltar pulsa la cuerda: cuanto más se tiró, más amplia la onda.
+ const pull=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)/Math.min(canvas.clientWidth,canvas.clientHeight);
+ point(e);
+ pulse[0]=mouse[0];pulse[1]=mouse[1];pulse[2]=Math.min(.16,.05+.35*pull);struckAt=clock;
+ sound();
+ const note=Math.min(scaleNotes.length-1,Math.floor(e.clientX/canvas.clientWidth*scaleNotes.length));
+ pluck(scaleNotes[Math.max(0,note)],.09+.25*Math.min(.2,pull));
+ drag=null;
+}
+canvas.addEventListener('pointerup',release);
+canvas.addEventListener('pointercancel',release);
+addEventListener('keydown',e=>{
+ if(e.key===' '){e.preventDefault();sound();toggle()}
+ if(e.key==='ArrowRight')jump(1);
+ if(e.key==='ArrowLeft')jump(-1);
+ if(e.key==='m'||e.key==='M'){muted=!muted;dirty=true}
+});
+addEventListener('resize',()=>{dirty=true});
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

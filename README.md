@@ -28,6 +28,17 @@ El recorrido empieza entre pólipos bioluminiscentes y termina al borde de un ag
 | Probar o modificar una escena | [Galería](https://franpiaggio.github.io/visualizador/umbral/shadertoy/) | [`umbral/shadertoy/`](umbral/shadertoy/) · Un archivo GLSL por escena, listo para pegar en **Image**. |
 | Ver la primera edición con sonido | [Video](https://franpiaggio.github.io/visualizador/umbral/) | [`umbral/`](umbral/) · Montaje anterior de un minuto y reproductor de video. |
 
+## Tornasol
+
+[Ver las piezas](https://franpiaggio.github.io/visualizador/tornasol/) · [Receta y código](tornasol/)
+
+Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo y grano. Cada pieza es un fragment shader con su propio recorrido y su sonido.
+
+| Pieza | Qué mirar | Guía y código |
+| --- | --- | --- |
+| [Hilo](https://franpiaggio.github.io/visualizador/tornasol/hilo/) | Un hilo se abre en colores y vuelve a trenzarse. Mantené y arrastrá para tirar de la luz: al soltar vibra como una cuerda. | [`tornasol/hilo/`](tornasol/hilo/) |
+| [Estallido](https://franpiaggio.github.io/visualizador/tornasol/estallido/) | Corre sola. La imagen se pliega en espejo, después en ocho gajos, se vuelve túnel y estalla. | [`tornasol/estallido/`](tornasol/estallido/) |
+
 ## Siete formas de escuchar la misma pieza
 
 La [composición en Strudel](sonar/compo.strudel) tiene diez capas y corre a 38 ciclos por minuto en mi menor. Seguí el motivo de piano en dos demos. En Sonar la melodía recorre un anillo de piedras. En Archipiélago esas mismas notas levantan islas.

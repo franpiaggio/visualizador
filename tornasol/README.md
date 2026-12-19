@@ -1,0 +1,32 @@
+# Tornasol
+
+[Ver las piezas](https://franpiaggio.github.io/visualizador/tornasol/) · [Volver al proyecto](../)
+
+Demos con una misma estética: luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo y grano. Cada pieza es un solo `index.html` con un fragment shader en WebGL 2, sin texturas, y sonido generado en el navegador.
+
+| Pieza | Qué mirar | Carpeta |
+| --- | --- | --- |
+| [Hilo](https://franpiaggio.github.io/visualizador/tornasol/hilo/) | Un hilo blanco se abre en colores, las cintas se separan, se trenzan y vuelven a ser una. Se puede tirar de la luz y pulsarla como una cuerda. 80 segundos. | [`hilo/`](hilo/) |
+| [Estallido](https://franpiaggio.github.io/visualizador/tornasol/estallido/) | Corre sola. Un pulso se acelera mientras la imagen se pliega en espejo, en cuatro y en ocho gajos, se vuelve túnel y estalla. 62 segundos. | [`estallido/`](estallido/) |
+
+En las dos, `?ritmo=1.5` acelera el guion y un número en el hash, como `#7`, fija las formas. [Hilo a ritmo 1,5×](https://franpiaggio.github.io/visualizador/tornasol/hilo/?ritmo=1.5) dura 53 segundos.
+
+## La receta
+
+Lo que comparten las piezas y conviene conservar en una nueva.
+
+1. **La cinta es un campo.** `sheet()` devuelve un escalar. La cinta es la franja donde vale cerca de cero. Una onda larga la curva y la torsión cambia la pendiente: donde sube, la cinta se afina.
+2. **El color sale del espectro.** `ribbon()` recorre doce longitudes de onda y cada una corta el campo en un nivel apenas distinto. En el centro se superponen y se ve el color de la lámpara. En los bordes quedan separadas y aparece el arcoíris. Con el espectro cerrado, la luz es blanca.
+3. **Paleta.** Lámpara cálida en los tramos anchos, entre rojo y amarillo. Azul donde la cinta se retuerce. Lila en los destellos. Fondo casi negro con un tinte bordó en una esquina.
+4. **Polvo y grano.** `dust()` reparte motas en tres planos y las ilumina lo que tengan cerca. El grano cambia 24 veces por segundo y también desplaza las muestras del espectro, así las doce bandas no se notan.
+5. **Guion en el shader.** El tiempo del recorrido se convierte en pocos valores entre 0 y 1 con `smoothstep`. El reproductor repite esos tiempos solo para el sonido y los saltos con `←` y `→`.
+6. **Sonido.** Voces de Web Audio en mi menor que siguen al guion: un bordón, un acorde cuando la luz se separa y notas pulsadas con eco.
+
+## Sumar una pieza
+
+1. Copiá la carpeta de la pieza más parecida y cambiale el nombre.
+2. Cambiá el guion en el bloque `scene` y los mismos tiempos en el reproductor.
+3. Generá `cover.jpg` de 1280 por 720 y escribí su `README.md`.
+4. Sumala a la tabla de este archivo, a [`index.html`](index.html) y a la galería de la raíz.
+
+Cada bloque `scene` usa la firma `mainImage`, así que se puede pegar en la pestaña **Image** de Shadertoy.

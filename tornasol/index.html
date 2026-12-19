@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <title>Tornasol · Visualizador</title>
+  <meta name="description" content="Luz blanca que se abre en cintas de colores. Dos piezas en WebGL 2, con sonido: Hilo, que se puede tocar, y Estallido, que corre sola.">
+  <meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/hilo/cover.jpg">
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme:dark; background:#090b10; color:#f0eee8; --mint:#9fe0d6; --rule:#2c3037 }
+    * { box-sizing:border-box }
+    body { font:16px/1.45 system-ui,sans-serif; margin:0 }
+    main { width:min(94%,1080px); margin:auto; padding:clamp(22px,5vh,68px) 20px 50px }
+    header { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; margin-bottom:28px }
+    h1,h2,p { margin:0 }
+    h1 { font:clamp(3rem,7vw,5rem)/.9 "VT323",monospace; letter-spacing:-.035em }
+    header a,h2 { font:500 12px/1.4 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.09em }
+    header a { color:#adb6c5 }
+    h2 { color:var(--mint); margin-top:14px }
+    a { color:inherit; text-decoration:none }
+    a:hover,a:focus-visible { color:var(--mint) }
+    a:focus-visible { outline:2px solid var(--mint); outline-offset:4px }
+    .pieces { display:grid; grid-template-columns:1fr 1fr; gap:clamp(24px,5vw,64px) }
+    img { display:block; width:100%; height:auto }
+    section p { color:#b4bbc7; margin:10px 0 18px; font-size:15px; max-width:46ch }
+    section a.row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid var(--rule); font-size:clamp(18px,2.2vw,23px); letter-spacing:-.035em }
+    small { color:#acb3c2; font:12px/1.35 ui-monospace,monospace; text-align:right; letter-spacing:0 }
+    a:hover small,a:focus-visible small { color:inherit }
+    @media(max-width:760px) {
+      main { width:100%; max-width:580px }
+      .pieces { grid-template-columns:1fr; gap:36px }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>Tornasol</h1><a href="../">Visualizador</a></header>
+    <div class="pieces">
+      <section>
+        <a href="hilo/" aria-label="Abrir Hilo"><img width="1280" height="720" src="hilo/cover.jpg" alt="Hilo, cintas de luz coral, amarilla y azul"></a>
+        <h2>Hilo</h2>
+        <p>Un hilo blanco se abre en colores y vuelve a trenzarse. Mantené y arrastrá para tirar de la luz. Al soltar vibra como una cuerda.</p>
+        <a class="row" href="hilo/">Hilo <small>80 s · se toca · con sonido</small></a>
+        <a class="row" href="hilo/?ritmo=1.5">Ritmo 1,5× <small>53 s</small></a>
+      </section>
+      <section>
+        <a href="estallido/" aria-label="Abrir Estallido"><img width="1280" height="720" src="estallido/cover.jpg" alt="Estallido, cintas de luz plegadas en un túnel de ocho gajos"></a>
+        <h2>Estallido</h2>
+        <p>Corre sola. La imagen se pliega en espejo y en ocho gajos, se vuelve túnel y estalla. Un toque activa el sonido.</p>
+        <a class="row" href="estallido/">Estallido <small>62 s · corre sola · con sonido</small></a>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
