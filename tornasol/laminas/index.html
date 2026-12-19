@@ -93,7 +93,7 @@ float sw(float rate,float phase){ return sin(iTime*rate+phase); }
 // Fibras: ruido estirado a lo largo de x, en dos escalas.
 float fibre(vec2 p,float fine){ return .6*vn(vec2(1.5*p.x,fine*p.y))+.4*vn(vec2(4.*p.x+3.,2.3*fine*p.y)); }
 
-// Polvo de colores en tres planos: puntos, rayitas y, en el plano cercano, discos fuera de foco.
+// Polvo de colores en tres planos, escaso: puntos, rayitas y, en el plano cercano, discos fuera de foco.
 vec3 specks(vec2 p,float amount,float dash){
     vec3 acc=vec3(0);
     for(int l=0;l<3;l++){
@@ -150,7 +150,7 @@ vec3 brasa(vec2 p){
         float dy=loma(x,fi)-p.y,soft=(.005+.045*k*k)*iP.y;
         float slope=(loma(x+.01,fi)-loma(x-.01,fi))/.02,in_=max(dy,0.);
         // Arena: ondas finas que siguen la pendiente, más apretadas lejos.
-        float sand=.87+.13*sin((150.-90.*k)*(in_+.30*slope*x)+9.*vn(vec2(6.*x,14.*in_+fi+S)))*smoothstep(0.,.05,in_)*(.4+.6*vn(vec2(3.*x+fi,S)));
+        float sand=.92+.08*sin((150.-90.*k)*(in_+.30*slope*x)+9.*vn(vec2(6.*x,14.*in_+fi+S)))*smoothstep(0.,.05,in_)*(.4+.6*vn(vec2(3.*x+fi,S)));
         // Hasta la quinta capa la luz les da de lleno. A las de adelante solo les roza el filo.
         float face=i<5?1.25*glow*(.5+.5*clamp(.5-slope*lado,0.,1.))*(.50+.50*exp(-in_/.26))*sand
                       :.9*glow*exp(-in_/(.022+.05*k))+.04*glow;
@@ -186,21 +186,21 @@ vec3 prisma(vec2 p){
         col+=.50*iQ.z*hue*env*along;
         // Filamentos: hilos finos de tonos vecinos, que se cruzan apenas.
         float line=iQ.y*s+3.*vn(vec2(1.6*q.x,fi+S)),id=floor(line/TAU);
-        float thread=pow(.5+.5*cos(line),7.)*(.35+.65*h1(vec2(id,fi+S)));
-        col+=.75*iQ.z*mix(pal(iQ.x+.22*s+.5*h1(vec2(id,S))),iB,.25)*thread*env*along;
-        float fine=pow(.5+.5*cos(2.7*line+2.*vn(vec2(5.*q.x,fi))),10.);
-        col+=.30*iB*fine*env*along;
+        float thread=pow(.5+.5*cos(line),4.)*(.35+.65*h1(vec2(id,fi+S)));
+        col+=.50*iQ.z*mix(pal(iQ.x+.22*s+.5*h1(vec2(id,S))),iB,.25)*thread*env*along;
+        float fine=pow(.5+.5*cos(2.7*line+2.*vn(vec2(5.*q.x,fi))),6.);
+        col+=.14*iB*fine*env*along;
         // Nudos de brillo donde la hoja se aprieta.
         float knot=pow(vn(vec2(1.7*q.x+5.*fi,S)),5.);
         col+=1.6*iB*knot*exp(-5.*s*s)+.30*iB*exp(-7.*s*s)*along*along;
         col+=.55*vec3(1.,.55,.18)*blob(vec2(q.x-1.3*sin(2.1*fi+S),s+.8),vec2(.34,.55),0.)*along;
         // Chispas chicas sobre la hoja.
         float gx=floor(q.x*2.5+fi),px=(gx+.5+.5*(h1(vec2(gx,fi+S))-.5)-fi)/2.5;
-        if(h1(vec2(gx+7.,fi+S))>.72) col+=.35*iB*flare(vec2(q.x-px,y+.3*w*(h1(vec2(gx,S+fi))-.5)),.035)*env;
+        if(h1(vec2(gx+7.,fi+S))>.84) col+=.30*iB*flare(vec2(q.x-px,y+.3*w*(h1(vec2(gx,S+fi))-.5)),.035)*env;
     }
     vec2 g=q-glint;
     col+=iB*(.55*flare(g,.11)*(.8+.2*sw(.7,S))+.5*exp(-dot(g,g)/.05));
-    return col+.7*specks(p,1.7,.6);
+    return col+.35*specks(p,1.1,.5);
 }
 
 // 2 · Aurora. Trazos largos y fibrosos, fríos de un lado y cálidos del otro, sobre negro de película
@@ -210,7 +210,7 @@ vec3 aurora(vec2 p){
     vec2 q=rot(iP.x)*p+.01*vec2(sw(.1,S),sw(.13,S+2.));
     float cv=iP.y,sz=iP.w;
     // Las fibras siguen la curva del trazo.
-    float fib=.55+.75*fibre(vec2(q.x,q.y-cv*q.x*q.x)+S,46.);
+    float fib=.78+.36*fibre(vec2(q.x,q.y-cv*q.x*q.x)+S,30.);
     vec3 col=iC*iQ.y*(.10+.25*fbm(1.1*q+S));
     float cool=blob(q-vec2(-.30*sz,.04),vec2(.62,.085)*sz,cv);
     float white=blob(q-vec2(-.02*sz,0.),vec2(.30,.06)*sz,cv);
@@ -232,13 +232,13 @@ vec3 aurora(vec2 p){
     }
     // Rayas finas de la película.
     float sc=floor(p.x*7.+S),sx=(sc+.5+.6*(h1(vec2(sc,S))-.5))/7.;
-    if(h1(vec2(sc+3.,S))>.62) col+=.10*bell((p.x-sx-.01*sin(9.*p.y+sc))/.0012)*smoothstep(.5,.2,abs(p.y+.3*(h1(vec2(sc,9.))-.5)));
-    return col+.6*mix(iA,iB,.5)*specks(p,1.6,1.).g+.30*specks(p+3.,1.2,1.);
+    if(h1(vec2(sc+3.,S))>.62) col+=.04*bell((p.x-sx-.01*sin(9.*p.y+sc))/.0012)*smoothstep(.5,.2,abs(p.y+.3*(h1(vec2(sc,9.))-.5)));
+    return col+.30*mix(iA,iB,.5)*specks(p,1.1,1.).g+.15*specks(p+3.,.9,1.);
 }
 
 // 3 · Trama. Un volumen de luz dibujado con puntos en dos tamaños, con los colores corridos,
 // nítidos en el centro y fuera de foco hacia las puntas.
-// iP: giro, puntos por unidad, corrimiento de color, panal. iQ: ondas, ancho, punteado.
+// iP: giro, puntos por unidad, corrimiento de color, panal. iQ: ondas, ancho, trama fina.
 vec3 trama(vec2 p){
     vec2 q=rot(iP.x)*p;
     float s0=S+.08*sw(.09,0.);
@@ -249,7 +249,9 @@ vec3 trama(vec2 p){
     vec3 tint=mix(iB,iA,smoothstep(-.7,.7,side));
     tint=mix(tint,iC,exp(-2.5*side*side));
     // La trama se apoya sobre el volumen: hacia los bordes los puntos se juntan.
-    vec2 g=vec2(q.x,1.9*w*asin(clamp(.6*side,-1.,1.)))*iP.y;
+    // Más allá del borde la trama sigue derecha, así los puntos no se estiran en rayas.
+    float wrap=asin(clamp(.6*side,-1.,1.))+1.2*sign(side)*max(.6*abs(side)-1.,0.);
+    vec2 g=vec2(q.x,1.9*w*wrap)*iP.y;
     float blur=.10+.32*smoothstep(.25,1.1,abs(q.x));
     vec3 col=vec3(0);
     for(int k=0;k<3;k++){
@@ -263,14 +265,13 @@ vec3 trama(vec2 p){
         // Trama fina, que llena los huecos y sigue más allá del borde.
         vec2 fg=2.6*g+.8*iP.z*vec2(float(1-k),float(k-1));
         float fr=.40*sqrt(halo)*(.3+.7*h1(floor(fg)+9.));
-        col[k]+=.55*tint[k]*smoothstep(fr,fr-.18,length(fract(fg)-.5))*halo;
+        col[k]+=.55*iQ.z*tint[k]*smoothstep(fr,fr-.18,length(fract(fg)-.5))*halo;
     }
-    float dot_=step(1.-halo*iQ.z,h1(floor(gl_FragCoord.xy/1.5)+S));
-    col+=.75*tint*dot_*(1.-L)+.14*tint*L+.10*iC*L*L;
+    col+=.10*tint*halo*(1.-L)+.14*tint*L+.10*iC*L*L;
     // Algunos puntos encendidos del todo.
     vec2 sc=floor(g/3.),sp=(fract(g/3.)-.5-.5*(h2(sc+S)-.5))*3./iP.y;
     if(h1(sc+S+4.)>.90) col+=.5*iC*flare(sp,.03)*L;
-    return col+.2*specks(p,1.,0.);
+    return col+.12*specks(p,1.,0.);
 }
 
 // 4 · Cometa. Una estela blanca hecha de hebras, con panza cálida, rocío de partículas y filas de
@@ -282,7 +283,7 @@ vec3 cometa(vec2 p){
     float y=q.y-iP.y*q.x*q.x-.04*sin(3.*q.x+s0);
     float head=.35+.65*smoothstep(-.9,.6,q.x),w=iQ.x*(.6+.9*smoothstep(-.8,.9,q.x));
     // Hebras a lo largo de la estela.
-    float fib=.6+.7*fibre(vec2(q.x,y)+S,90.);
+    float fib=.8+.35*fibre(vec2(q.x,y)+S,60.);
     vec3 col=1.6*vec3(1.,.98,.96)*bell(y/w)*head*(.75+.25*fib);
     col+=1.1*iA*bell((y+1.25*w)/(1.1*w))*head*fib;
     col+=.35*iB*bell((y-1.6*w)/(1.6*w))*head*fib;
@@ -299,9 +300,8 @@ vec3 cometa(vec2 p){
     }
     // Rocío: partículas de varios tamaños, más densas cerca de la estela.
     float near=bell(y/(3.5*w))*head,wide=bell(y/(9.*w))*head;
-    col+=vec3(.9,.95,1.)*near*step(.985-.03*iQ.z*near,h1(floor(gl_FragCoord.xy/1.3)+S));
-    col+=1.4*iQ.z*wide*specks(1.7*p,2.4,.1)+.6*iQ.z*near*specks(3.1*p+5.,2.,.0);
-    return col+.35*specks(p,1.,.2);
+    col+=.8*iQ.z*wide*specks(1.7*p,1.8,.1)+.35*iQ.z*near*specks(3.1*p+5.,1.6,.0);
+    return col+.18*specks(p,1.,.2);
 }
 
 // 5 · Seda. Dos cintas anchas que se cruzan: redondas, lustrosas, con los hilos de la tela a la vista,
@@ -319,8 +319,8 @@ vec4 cinta(vec2 q,float sd,float shift,float turn){
     float lit=.5+.5*sin(1.25*s+1.6*twist-.4+.8*vn(vec2(1.3*q.x,sd)));
     vec3 c=mix(vec3(.05,.04,.16),ramp,.12+.88*twist)*(.22+.95*lit*lit);
     // Los hilos de la tela, a lo largo, y un velo que la hace menos pareja.
-    c*=.90+.10*sin(170.*s+5.*vn(vec2(3.*q.x,sd)));
-    c*=.72+.56*fbm(vec2(1.6*q.x,3.*s)+sd);
+    c*=.96+.04*sin(170.*s+5.*vn(vec2(3.*q.x,sd)));
+    c*=.88+.24*fbm(vec2(1.2*q.x,2.*s)+sd);
     // Lustre: una franja ancha y otra fina que se corren con la torsión.
     float glossAt=s-.55+1.1*twist;
     c+=iQ.y*vec3(.95,.86,1.)*(.55*bell(glossAt/.30)+.55*bell(glossAt/.05)*twist)*twist;
@@ -341,7 +341,7 @@ vec3 seda(vec2 p){
     col=mix(col,front.rgb,front.a);
     vec2 gc=floor(3.*q+S),d=(fract(3.*q+S)-.5-.6*(h2(gc)-.5))/3.;
     if(h1(gc+7.)>1.-.12*iQ.z) col+=.6*vec3(1.,.95,.9)*flare(d,.05)*max(front.a,back.a)*(.7+.3*sw(.6,gc.x));
-    return col+.4*specks(p,1.3,.5);
+    return col+.18*specks(p,1.,.5);
 }
 
 // 6 · Bruma. Barridos anchos de un solo color, con velos, un borde neto con su hilo cálido
@@ -352,7 +352,7 @@ vec3 bruma(vec2 p){
     float s0=S+.08*sw(.06,0.);
     float y1=q.y+.26-iP.y*sin(1.25*q.x+s0)-.05*sin(2.9*q.x+2.*s0);
     // Velos: la luz no es pareja, tiene vetas a lo largo.
-    float veil=.60+.75*fibre(vec2(q.x,y1)+S,9.)*fbm(2.*q+S+2.);
+    float veil=.80+.38*fibre(vec2(q.x,y1)+S,6.)*fbm(1.6*q+S+2.);
     float L1=(y1>0.?bell(y1/(.07*iP.z)):bell(y1/(.55*iP.z)))*(.45+.55*bell((q.x-iP.w+.25)/.75));
     float y2=q.y-.30-.6*iP.y*sin(1.05*q.x+s0+1.9);
     float L2=.55*iQ.y*(y2<0.?bell(y2/(.08*iP.z)):bell(y2/(.30*iP.z)));
@@ -366,7 +366,7 @@ vec3 bruma(vec2 p){
     col+=.5*iB*iQ.x*iQ.y*bell((q.x-.8)/.5)*bell((y2+.01)/.035);
     // El borde neto toma un filo cálido, ancho y blando.
     col+=.22*iB*iQ.x*bell((y1-.012)/.022)*bell((q.x-iP.w+.1)/.6)*L1;
-    return col+.25*specks(p,.8,.3);
+    return col+.10*specks(p,.8,.3);
 }
 
 // 7 · Destello. Lomas oscuras y lustrosas en capas hasta el horizonte, con filos de luz cortados,
@@ -381,7 +381,7 @@ vec3 destello(vec2 p){
     vec3 col=vec3(.004,.005,.010)+.06*iA*bell((p.y-iP.x)/.05)+.02*iA*smoothstep(.5,0.,p.y-iP.x);
     float x=p.x+iP.z*p.y;
     // Lucecitas lejanas, sobre el horizonte.
-    col+=.5*vec3(1.,.9,.8)*step(.93,h1(floor(vec2(140.*x,3.))+S))*bell((p.y-iP.x+.004)/.004);
+    col+=.22*vec3(1.,.9,.8)*step(.95,h1(floor(vec2(90.*x,3.))+S))*bell((fract(90.*x)-.5)/.22)*bell((p.y-iP.x+.004)/.003);
     for(int i=0;i<10;i++){
         float fi=float(i),k=fi/9.;
         float dy=crest(x,fi)-p.y;
@@ -389,7 +389,7 @@ vec3 destello(vec2 p){
         float sl=(crest(x+.01,fi)-crest(x-.01,fi))/(.02*(.4+.5*k));
         // La cara que sube hacia la derecha mira a la luz. La que baja queda con un resto cálido.
         float face=smoothstep(-.25,.9,sl),sheen=exp(-dy/(.030+.11*k));
-        float tex=.55+.45*fbm(vec2(14.*x,60.*dy/(.2+k))+fi+S);
+        float tex=.84+.16*fbm(vec2(5.*x,14.*dy/(.2+k))+fi+S);
         col=vec3(.004,.005,.012)*(1.+k);
         col+=mix(iA,vec3(.8,.85,1.),.35*sheen*sheen)*iQ.z*sheen*face*(.30+.80*k)*tex;
         col+=.9*iB*iQ.y*pow(sheen,3.)*bell((sl+.55)/.3)*(.3+.7*k)*tex;
@@ -399,7 +399,7 @@ vec3 destello(vec2 p){
         col+=1.4*vec3(1.,.97,.92)*exp(-dy/thin)*face*cut+.5*iB*exp(-dy/(3.*thin))*(1.-face)*cut*iQ.y;
         // Cadena de chispas sobre la cresta.
         float cells=18.-10.*k,cx=floor(x*cells),sx=(cx+.5+.6*(h1(vec2(cx,fi+S))-.5))/cells;
-        if(h1(vec2(cx+2.,fi+S))>.55&&i>1){
+        if(h1(vec2(cx+2.,fi+S))>.72&&i>1){
             float sy=crest(sx,fi),up=smoothstep(-.25,.9,(crest(sx+.01,fi)-crest(sx-.01,fi))/(.02*(.4+.5*k)));
             col+=.5*vec3(1.,.96,.9)*flare(vec2(x-sx,p.y-sy),.010+.022*k)*up*(.6+.4*sw(.8,cx+fi));
         }
@@ -438,14 +438,13 @@ void main(){
     col=1.-exp(-1.5*col);
     col=mix(vec3(dot(col,vec3(.3,.5,.2))),col,1.15);
     col*=1.-.38*dot(v,v);
-    // Grano de película: multiplica la luz, así el negro queda limpio.
-    float frame=floor(iTime*12.),lum=dot(col,vec3(.333));
+    // Grano de película, fino y parejo: apenas mueve la luz y deja limpio el negro.
+    // Son dos muestras promediadas, así no hay píxeles sueltos que salten.
+    float frame=floor(iTime*12.);
     vec2 cell=floor(frag/iG.y);
-    float g=grain(cell,frame)-.5;
-    col*=1.+.42*iG.x*g;
-    col+=.010*iG.x*g;
-    // Partículas de color: cada una prende un solo canal y hay más donde hay luz.
-    if(grain(cell,3.)>1.-.07*iG.x*(.12+lum)) col[int(2.999*grain(cell,5.))]+=.30*(.35+lum)*(.7+.3*sin(iTime*2.+TAU*grain(cell,9.)));
+    float g=.5*(grain(cell,frame)+grain(cell+71.,frame+5.))-.5;
+    col*=1.+.11*iG.x*g;
+    col+=.005*iG.x*g;
     pixelColor=vec4(max(col,0.),1.);
 }
 </script>
@@ -586,7 +585,7 @@ function draw(i,w,h,time,size){
  gl.uniform1f(u.iTime,time);gl.uniform1f(u.iSeed,seed);gl.uniform1i(u.iKind,kind);
  gl.uniform3fv(u.iA,rgb(a));gl.uniform3fv(u.iB,rgb(b));gl.uniform3fv(u.iC,rgb(c));
  gl.uniform4fv(u.iP,pad(p));gl.uniform4fv(u.iQ,pad(q));
- gl.uniform2f(u.iG,g[0],g[1]*size);
+ gl.uniform2f(u.iG,g[0],Math.max(1,.6*g[1]*size));
  gl.drawArrays(gl.TRIANGLES,0,3);
 }
 
