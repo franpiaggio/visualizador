@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050508">
 <title>Órbita · Tornasol</title>
-<meta name="description" content="Oleaje sigue de largo: el vuelo frena, la cámara sube, el mar se curva hasta ser una esfera, la esfera resulta un cruce de una red sin fin de esferas e hilos de luz, y la caída sobre un hilo termina en la franja del principio. 57 segundos en WebGL 2, con sonido.">
+<meta name="description" content="Oleaje sigue de largo: el vuelo frena, la cámara sube, el mar se curva hasta ser una esfera, la esfera está unida a otras por hilos de luz, y el mismo zoom sobre una vecina vuelve a las cintas planas y cierra el ciclo. 51 segundos en WebGL 2, con sonido.">
 <meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/orbita/cover.jpg">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -21,10 +21,11 @@ a[hidden]{display:none}
 <script id="scene" type="x-shader/x-fragment">
 // Órbita · Tornasol · Francisco Piaggio
 // Hasta el segundo 26 es Oleaje: las cintas planas se inclinan, se vuelven un mar y arranca el
-// vuelo hacia el sol. Ahí el vuelo frena, la cámara sube y el suelo se curva hasta cerrarse en
-// una esfera, que resulta un cruce más de una red sin fin de esferas unidas por hilos de luz.
-// La caída sobre uno de esos hilos termina en la franja del principio, y desde ahí la pieza
-// sigue en ciclo. Corre sola, sin gestos.
+// vuelo hacia el sol. Ahí el vuelo frena y la cámara sube. Desde arriba el suelo se ve plano, y la
+// cámara se aleja hasta que es un campo enorme de cintas. Recién entonces se curva: era una esfera,
+// unida a otras por hilos de luz. La cámara viaja a una vecina y le hace el mismo zoom al revés,
+// hasta que su superficie vuelve a ser el suelo plano de cintas. Ahí la pieza sigue sola: se inclina
+// sobre ese otro mar, y así para siempre. Nada se funde ni se borra. Corre sola, sin gestos.
 // Una pasada, sin canales. Se puede pegar en la pestaña Image de Shadertoy. Ahí SEED vale cero.
 #ifndef SEED
 #define SEED 0.
@@ -47,13 +48,12 @@ a[hidden]{display:none}
 #endif
 
 const float PI=3.141592654,TAU=6.283185307;
-const float LOOP=57.;    // duración del guion, en segundos de guion
-const float HOME=3.5;    // segundo al que vuelve el guion después de la primera pasada: la franja ya abierta
+const float LOOP=51.5;   // duración del guion, en segundos de guion
+const float HOME=12.;    // segundo al que vuelve el guion: las cintas planas vistas desde arriba, justo antes de inclinarse
 const float FLY=26.;     // hasta acá es Oleaje. Después el vuelo frena y la cámara sube
 const float OUT=30.5;    // la cámara ya mira el suelo desde arriba y empieza a alejarse
-const float VEIL=7.;     // segundos que tarda la red en apagarse detrás de la franja, ya en la pasada siguiente
 const float BLEND=.8;    // segundos de fundido entre el mar plano y la esfera, que ahí se ven iguales
-const float KAPPA=2.6;   // unidades de suelo por unidad de esfera: cuántas calles entran en una
+const float KAPPA=4.;    // unidades de suelo por unidad de esfera: cuántas calles entran en una
 const int BANDS=10;      // muestras del espectro por cinta
 const int STEPS=72;      // pasos del rayo sobre el relieve
 const float FLOW=.38;    // dirección de las calles de cintas, en radianes
@@ -63,9 +63,6 @@ const vec3 SUN=vec3(-.9240,.0995,.3691);   // al fondo de las calles, hacia dond
 float now,front,thread;          // segundo del guion, punta del hilo y si el hilo todavía se está dibujando
 float part,prism,kick;           // cintas separadas, espectro extra, latido del pulso
 float relief,tilt,night,rise;    // altura de las olas, cámara inclinada, tramo azul, subida final (acá no hay)
-float curl,span,turn0;           // curvatura del mundo del mar, distancia de la cámara, rumbo al dejar el mar
-vec3 axis0,east0,north0;         // punto del mundo del mar bajo la cámara al dejarlo, y sus dos direcciones
-vec2 ground0;                    // ese mismo punto en coordenadas de suelo
 vec2 eye;                        // posición de la cámara sobre el suelo
 
 mat2 rot(float a){ float s=sin(a),c=cos(a); return mat2(c,s,-s,c); }
@@ -285,22 +282,28 @@ vec3 sky(vec3 rd){
 // ---- Órbita: lo que hay más allá del mar ----
 const float GRID=4.6;     // separación entre esferas de la red
 const float TUBE=.06;     // radio de sus hilos
-const float BALL=9.5;     // radio de la red, en cruces: vista de lejos, la red entera es otra esfera
-const float ZOOM=22.;     // cuánto se aleja la cámara para verla completa
-const int MARCH=110;      // pasos del rayo por la red
-const int CUTS=12;        // tramos rectos de la franja
+const float TALL=3.;      // altura a la que llega el zoom sobre el suelo plano antes de que se curve
+const float FAR=7.5;      // distancia máxima: la esfera entre sus vecinas
+const float HAZE=.085;    // bruma: lo lejano se funde con el fondo
+const int MARCH=100;      // pasos del rayo por la red
 const vec3 VIEW=vec3(.2795,.2329,.9315);     // desde dónde mira la cámara, en promedio
 const vec3 STAR=vec3(-.0577,.1583,-.9857);   // la estrella, detrás de todo
-// La franja: el hilo que une el mundo del mar con su vecina. Su punto medio, su dirección y hacia dónde ondula.
-const vec3 MID=vec3(.5*GRID,0.,0.),ALONG=vec3(1.,0.,0.),ACROSS=vec3(0.,.9701,-.2426);
+const vec3 NEXT=vec3(1.,0.,0.);              // el cruce de la esfera a la que se llega
+const vec3 AXIS_A=vec3(-.2814,.4434,.8510);  // por dónde sale la cámara del mundo del mar
+const vec3 AXIS_B=vec3(-.3166,.2305,.9201);  // por dónde entra al siguiente
+
+// Un mundo con mar: una esfera de radio uno cuya superficie, de cerca, es el suelo de cintas.
+// Pasa por c+axis y tiene curvatura curl: con 0 es el plano del suelo y con 1 la esfera.
+struct World{ vec3 c,axis,east,north; vec2 ground; float turn,curl; };
+World wa,wb;      // el que se deja y el que se alcanza
 
 float h3(vec3 p){
     p=fract(p*.1031); p+=dot(p,p.zyx+31.32);
     return fract((p.x+p.y)*p.z);
 }
-// La red se tuerce de a poco lejos del mundo del mar. Cerca queda derecha, así la caída es exacta.
+// La red se tuerce de a poco lejos de los dos mundos. Cerca queda derecha.
 vec3 warp(vec3 p){
-    float a=.95*smoothstep(5.,15.,length(p));
+    float a=.95*smoothstep(7.,16.,length(p));
     return p+a*vec3(sin(.37*p.y+.9)+sin(.23*p.z+2.),sin(.31*p.z+1.7)+sin(.27*p.x),sin(.29*p.x+.4)+sin(.33*p.y+3.));
 }
 
@@ -308,28 +311,27 @@ float nearTube;   // distancia al hilo más cercano en la última consulta
 vec4 mark;        // qué quedó más cerca. x: 0 esfera, 1 a 3 hilo según el eje. yzw: su celda
 float wide;       // radio alrededor de la cámara dentro del cual la red no se dibuja
 float tick;       // tiempo de las cintas, para que los hilos ondulen con ellas
-float strand;     // cuánto se ve la franja como hilo: baja a cero cuando la reemplaza la cinta plana
 
-// Distancia a la red: una esfera en cada cruce y un hilo hacia cada vecina, dentro de una gran esfera.
-// El cruce del origen no tiene esfera, porque ahí está el mundo del mar, ni el hilo que es la franja.
+// Cuán cerca está un cruce de los dos mundos: 0 si es uno de ellos.
+float kin(vec3 c){ return min(dot(c,c),dot(c-NEXT,c-NEXT)); }
+
+// Distancia a la red: una esfera en cada cruce y un hilo hacia cada vecina.
+// Los cruces de los dos mundos no tienen esfera acá: se dibujan aparte.
 float net(vec3 p){
     p=warp(p);
     vec3 c=floor(p/GRID+.5),l=p-c*GRID;
     mark=vec4(0.,c);
     nearTube=1e9;
-    // Fuera de la red no hay nada hasta su borde.
-    if(dot(c,c)>BALL*BALL) return max(1.3,length(p)-BALL*GRID-1.);
-    float d=dot(c,c)<.5?1e9:length(l)-(.42+.5*h3(c+7.3));
+    float d=kin(c)<.5?1e9:length(l)-(.42+.5*h3(c+7.3));
     for(int k=0;k<3;k++){
         vec3 e=vec3(float(k==0),float(k==1),float(k==2));
         float on=dot(l,e);
         // Cada hilo se identifica por su extremo de coordenada menor.
         vec3 m=c-(on<0.?e:vec3(0)),far=m+e;
-        if(dot(m,m)>BALL*BALL||dot(far,far)>BALL*BALL) continue;
-        // Tampoco está el que sale hacia la cámara: quedaría pegado a la lente mientras se aleja.
-        if(k!=1&&dot(m,m)<.5) continue;
-        // Faltan algunos, salvo alrededor del mundo del mar.
-        if(h3(1.7*m+11.1*float(k)+3.)<.3&&dot(m,m)>1.5&&dot(far,far)>1.5) continue;
+        // De cada mundo no sale el hilo que apunta a la cámara: asomaría del suelo mientras todavía se ve plano.
+        if(k==2&&kin(m)<.5) continue;
+        // Faltan algunos, salvo alrededor de los dos mundos.
+        if(h3(1.7*m+11.1*float(k)+3.)<.3&&kin(m)>1.5&&kin(far)>1.5) continue;
         // Los hilos ondulan como las cintas del principio, con la misma curva, y llegan derechos a cada esfera.
         float run=on<0.?on+GRID:on,ph=17.*h3(m+float(k)+.5);
         vec3 sway=1.5*sin(PI*run/GRID)*(e.yzx*curve(run+ph,tick,ph)+e.zxy*curve(run-ph,tick,ph+3.));
@@ -376,38 +378,51 @@ vec3 gloss(vec3 n,vec3 rd){
           +vec3(1.,.85,.6)*1.5*pow(max(dot(reflect(rd,n),STAR),0.),60.);
 }
 
-// Mientras el mundo del mar todavía es casi plano no tiene borde ni brillo de esfera.
-float rounded(){ return smoothstep(.1,.9,curl); }
-
-// Resplandor pegado al borde de una esfera que el rayo no toca, más cálido del lado de la estrella.
-vec3 aura(vec3 oc,vec3 rd,float rad){
+// Dónde cruza el rayo un mundo, o -1. Escrito así no pierde precisión cuando es casi plano.
+float cross_(World w,vec3 ro,vec3 rd){
+    vec3 o=ro-w.c-w.axis;
+    float a=.5*w.curl,b=w.curl*dot(o,rd)+dot(rd,w.axis),c=.5*w.curl*dot(o,o)+dot(o,w.axis),h=b*b-4.*a*c;
+    return h>0.&&b<0.?2.*c/(-b+sqrt(h)):-1.;
+}
+// Resplandor pegado al borde de un mundo que el rayo no toca, más cálido del lado de la estrella.
+vec3 aura(World w,vec3 ro,vec3 rd){
+    if(w.curl<.2) return vec3(0);
+    float rad=1./w.curl;
+    vec3 oc=ro-w.c-w.axis*(1.-rad);
     float b=dot(oc,rd),h=b*b-dot(oc,oc)+rad*rad;
     if(h>0.||b>0.) return vec3(0);
     float lit=.2+.8*smoothstep(-.4,.8,dot(normalize(oc-rd*b),STAR));
     return mix(vec3(.5,.3,.95),vec3(1.,.62,.36),lit)*.3*lit*exp(-(sqrt(rad*rad-h)-rad)/(.10*rad));
 }
+// Las cintas son las del suelo, apoyadas sobre la esfera desde el punto que queda bajo la cámara.
+// Cerca de ese punto el dibujo es idéntico al del suelo plano visto desde arriba.
+vec3 sea(World w,vec3 ro,vec3 rd,float reach,float t,float jitter){
+    vec3 at=ro+rd*reach-w.c-w.axis,grad=w.curl*at+w.axis;
+    vec3 n=normalize(grad);
+    vec2 g=w.ground+rot(-w.turn)*(KAPPA*vec2(dot(at,w.east),dot(at,w.north))/length(grad));
+    vec3 light=field(g,t,jitter);
+    vec3 col=vec3(.012,.009,.016)+vec3(.008,.006,.020)*vn(1.6*g+vec2(.04*t,SEED));
+    // Mientras todavía es casi plano no tiene borde ni brillo de esfera.
+    col+=light*(.75+.25*max(dot(n,-rd),0.))+gloss(n,rd)*smoothstep(.1,.9,w.curl);
+    // De cerca conserva su polvo.
+    return col+dust(g,t,dot(light,vec3(.3,.5,.2)))*smoothstep(4.5,2.,length(ro-w.c));
+}
 
-// La red, el mundo del mar en su cruce y la franja que lo une con su vecina.
-vec3 cosmos(vec3 ro,vec3 rd,float t,float px,float jitter){
+// La red, y en dos de sus cruces los mundos con mar.
+vec3 cosmos(vec3 ro,vec3 rd,float t,float jitter){
     // Fondo: casi negro, con una nube bordó y la estrella.
     vec2 dome=vec2(atan(rd.x,-rd.z+1e-5),asin(clamp(rd.y,-1.,1.)));
     float sun=max(dot(rd,STAR),0.);
     vec3 back=vec3(.012,.009,.02)+vec3(.07,.02,.045)*vn(2.2*dome+SEED)*vn(5.*dome.yx+3.);
     back+=vec3(1.,.42,.28)*.3*pow(sun,8.)+vec3(1.,.78,.42)*1.6*pow(sun,90.);
     vec3 col=back+vec3(1.,.95,.85)*6.*pow(sun,1500.)+.7*dust(1.1*dome,t,.3);
-    // De lejos la red entera es una esfera más, con su propio resplandor.
-    col+=1.1*aura(ro,rd,BALL*GRID);
-    // La bruma se adapta a la distancia: de cerca da profundidad, de lejos deja ver la red completa.
-    float haze=.085*min(1.,8./span);
 
-    // El mundo del mar pasa por axis0 y tiene curvatura curl: con 0 es el plano del suelo y con 1 una
-    // esfera de radio uno centrada en el origen. Escrito así el cruce no pierde precisión cuando es casi plano.
-    float reach=48.+2.4*span;
-    bool home=false;
-    vec3 o=ro-axis0;
-    float qa=.5*curl,qb=curl*dot(o,rd)+dot(rd,axis0),qc=.5*curl*dot(o,o)+dot(o,axis0),qd=qb*qb-4.*qa*qc;
-    if(qd>0.&&qb<0.){ reach=2.*qc/(-qb+sqrt(qd)); home=true; }
-    else if(curl>.2) col+=aura(ro-axis0*(1.-1./curl),rd,1./curl);
+    float ha=cross_(wa,ro,rd),hb=cross_(wb,ro,rd),reach=60.;
+    int home=0;
+    if(ha>0.){ reach=ha; home=1; }
+    if(hb>0.&&hb<reach){ reach=hb; home=2; }
+    if(ha<0.) col+=aura(wa,ro,rd);
+    if(hb<0.) col+=aura(wb,ro,rd);
 
     // Rayo por la red. De paso junta el resplandor de los hilos que roza.
     float d=.4*jitter,glow=0.;
@@ -422,8 +437,8 @@ vec3 cosmos(vec3 ro,vec3 rd,float t,float px,float jitter){
             else{ d+=max(.65*gap,.12); continue; }
         }
         if(gap<.0015*d+.001){ struck=true; break; }
-        float step_=min(.65*gap,1.4+.06*d);
-        glow+=exp(-7.*max(nearTube,0.))*min(step_,1.4)*exp(-haze*d);
+        float step_=min(.65*gap,1.4);
+        glow+=exp(-7.*max(nearTube,0.))*step_*exp(-HAZE*d);
         d+=step_;
     }
     if(struck){
@@ -444,62 +459,24 @@ vec3 cosmos(vec3 ro,vec3 rd,float t,float px,float jitter){
             float k=17.*h3(what.yzw+what.x);
             lit=band(1.2*dot(n,normalize(cross(axis,rd))),1.,dot(pos,axis),k,t,step(.72,h1(vec2(k,3.))),jitter);
         }
-        // La distancia se funde con el fondo: lo lejano queda como un polvo de luces.
-        col=mix(back,lit,exp(-haze*d));
-        reach=d;
-    }else if(home){
-        // Las cintas son las del suelo, apoyadas sobre la esfera desde el punto que quedó bajo la cámara.
-        // Cerca de ese punto el dibujo es idéntico al del mar visto desde arriba.
-        vec3 at=ro+rd*reach-axis0,grad=curl*at+axis0;
-        vec3 n=normalize(grad);
-        vec2 g=ground0+rot(-turn0)*(KAPPA*vec2(dot(at,east0),dot(at,north0))/length(grad));
-        vec3 light=field(g,t,jitter);
-        col=vec3(.012,.009,.016)+vec3(.008,.006,.020)*vn(1.6*g+vec2(.04*t,SEED));
-        col+=light*(.75+.25*max(dot(n,-rd),0.))+gloss(n,rd)*rounded();
-        // De cerca el mundo del mar conserva su polvo.
-        col+=dust(g,t,dot(light,vec3(.3,.5,.2)))*smoothstep(3.5,1.4,span);
-        col=mix(back,col,exp(-haze*max(reach-3.,0.)));
+        col=mix(back,lit,exp(-HAZE*d));
+    }else if(home>0){
+        vec3 lit=home==1?sea(wa,ro,rd,reach,t,jitter):sea(wb,ro,rd,reach,t,jitter);
+        col=mix(back,lit,exp(-HAZE*max(reach-3.,0.)));
     }
-    col+=vec3(1.,.6,.4)*.16*glow;
-
-    // La franja ondula con curve(), la misma curva de la cinta plana, sobre el plano en el que termina la caída.
-    // Por eso al llegar el hilo y la cinta coinciden.
-    if(strand>0.){
-        float best=1e9,side=0.,depth=0.,run=0.,x0=-.5*GRID;
-        vec3 p0=MID+x0*ALONG+curve(x0,t,0.)*ACROSS;
-        for(int j=1;j<=CUTS;j++){
-            float x1=(float(j)/float(CUTS)-.5)*GRID;
-            vec3 p1=MID+x1*ALONG+curve(x1,t,0.)*ACROSS;
-            // Punto del tramo más cercano al rayo.
-            vec3 d2=p1-p0,r=ro-p0;
-            float ee=dot(d2,d2),f=dot(d2,r),cc=dot(rd,r),bb=dot(rd,d2);
-            float s=(bb*f-cc*ee)/max(ee-bb*bb,1e-6);
-            float u=clamp((f+bb*max(s,0.))/ee,0.,1.);
-            s=max(u*bb-cc,0.);
-            vec3 dv=ro+rd*s-(p0+u*d2);
-            float gap=length(dv);
-            if(gap<best){ best=gap; side=dot(dv,cross(d2,rd)); depth=s; run=mix(x0,x1,u); }
-            p0=p1; x0=x1;
-        }
-        if(depth<reach){
-            // De lejos nunca baja de un píxel y medio.
-            float w=max(.10*SHAPE.x,1.5*depth*px);
-            if(best<9.*w) col+=strand*band((side<0.?-1.:1.)*best,w,run,0.,t,0.,jitter)*exp(-haze*max(depth-3.,0.));
-        }
-    }
-    return col;
+    return col+vec3(1.,.6,.4)*.16*glow;
 }
 
 void mainImage(out vec4 fragColor,in vec2 fragCoord){
     vec2 res=iResolution.xy;
     float unit=min(res.x,res.y);
     vec2 p=(fragCoord-.5*res)/unit;
-    // La primera pasada va de 0 a LOOP. Las siguientes arrancan en HOME, con la franja ya abierta.
+    // La primera pasada va de 0 a LOOP. Las siguientes arrancan en HOME, con las cintas ya abiertas.
     float clock=iTime*PACE;
     bool again=clock>=LOOP;
     float T=again?HOME+mod(clock-HOME,LOOP-HOME):clock;
-    // Al dejar el mar, su imagen queda quieta mientras se funde con la esfera. Después el plano de las
-    // cintas se dibuja como en HOME: es adonde se cae.
+    // Al dejar el mar, su imagen queda quieta mientras se funde con la esfera. Al llegar a la otra esfera
+    // el plano de las cintas se dibuja como en HOME: es la imagen en la que termina el zoom.
     float S=T>OUT+BLEND?HOME:min(T,OUT);
     now=S;
     thread=again||T>OUT?0.:INTRO;
@@ -539,50 +516,40 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     float roll=-.95*smoothstep(1.25,.65,res.x/res.y)*(1.-tilt)-.7*tilt*(heading(tau+.25)-heading(tau-.25))/.5;
     vec2 q=rot(roll)*p;
 
-    // Órbita. La cámara se aleja del mundo del mar hasta ver el conjunto y cae sobre el primer hilo.
+    // Órbita. La cámara sale de un mundo y llega a otro con el mismo zoom, de ida y de vuelta.
     // Arranca exactamente donde quedó la del mar: sobre el mismo punto, a la misma altura y con el mismo giro.
-    // El final también es exacto: queda a una unidad del hilo, mirándolo de frente, con el hilo en el
-    // ángulo de la franja plana. Ahí el plano de las cintas reemplaza a la escena.
-    float land=0.;
-    // Al volver a empezar la red sigue un rato detrás de la franja, quieta, y se apaga sola.
-    float veil=again&&T<HOME+VEIL?1.-ease(HOME,HOME+VEIL,T):0.;
+    // Termina igual de exacta sobre el otro mundo, mirando su suelo plano como en el segundo HOME.
+    float span=LOOP-OUT,u=span-s;
     bool orbit=T>OUT;
-    if(veil>0.) s=LOOP-OUT;
     vec3 from=vec3(0),look=vec3(0,0,-1),side=vec3(1,0,0),over=vec3(0,1,0);
-    if(orbit||veil>0.){
-        vec3 nor=cross(ALONG,ACROSS);
-        vec3 ey=-sin(FLOW)*ALONG+cos(FLOW)*ACROSS;
-        float dive=ease(15.,22.,s);
-        vec3 focus=mix(vec3(0),MID,dive);
-        // La deriva de la cámara arranca de a poco, para que el fundido con el mar sea entre dos imágenes quietas.
-        vec3 sway0=vec3(.75*sin(-.9),.3*sin(1.),0.),sway=vec3(.75*sin(.16*s-.9),.3*sin(.13*s+1.),0.);
-        vec3 drift=normalize(VIEW+mix(sway0,sway,ease(.5,5.,s)));
-        vec3 dir=normalize(mix(drift,nor,dive));
-        // Sale despacio, se aleja ZOOM veces hasta ver la red entera y vuelve. Ida y vuelta van en escala
-        // logarítmica: cada segundo multiplica la distancia, así el tamaño se siente.
-        float gap=(1.+1./KAPPA+2.6*ease(.3,6.,s))*pow(ZOOM,ease(6.,14.,s));
-        gap=exp(log(gap)*(1.-smoothstep(14.,26.5,s)));
+    if(orbit){
+        vec3 up=vec3(0,1,0);
+        wa.c=vec3(0); wa.axis=AXIS_A;
+        wa.east=normalize(cross(-AXIS_A,up)); wa.north=cross(wa.east,-AXIS_A);
+        wa.ground=path(FLY-9.75); wa.turn=heading(FLY-9.75);
+        wb.c=GRID*NEXT; wb.axis=AXIS_B;
+        wb.east=normalize(cross(-AXIS_B,up)); wb.north=cross(wb.east,-AXIS_B);
+        wb.ground=vec2(0); wb.turn=0.;
+        // Cada mundo es plano mientras el zoom lo recorre de cerca y esfera el resto del tiempo.
+        wa.curl=ease(4.,7.5,s);
+        wb.curl=ease(4.,7.5,u);
+        // Distancia al mundo que se mira. Primero el zoom fuerte sobre el suelo plano, en escala logarítmica:
+        // de 1/KAPPA a TALL. Después, ya esfera, hasta FAR. La llegada es la misma curva al revés.
+        float low=1./KAPPA;
+        float gapA=(1.+low*pow(TALL/low,ease(.3,5.,s)))*pow(FAR/(1.+TALL),ease(4.5,9.5,s));
+        float gapB=(1.+low*pow(TALL/low,ease(.3,5.,u)))*pow(FAR/(1.+TALL),ease(4.5,9.5,u));
+        float gap=s<.5*span?gapA:gapB;
+        vec3 focus=mix(wa.c,wb.c,ease(8.5,14.5,s));
+        // Lejos, la cámara deriva alrededor. Sobre cada mundo queda quieta en su eje.
+        vec3 roam=normalize(VIEW+vec3(.5*sin(.2*s-1.),.25*sin(.17*s+.6),0.));
+        vec3 dir=normalize(mix(mix(AXIS_A,roam,ease(4.5,9.,s)),AXIS_B,ease(9.5,16.,s)));
         from=focus+gap*dir;
         look=-dir;
-        side=normalize(cross(look,normalize(mix(vec3(0,1,0),ey,dive))));
+        side=normalize(cross(look,up));
         over=cross(side,look);
-        // El mundo del mar: plano al principio, esfera a los cuatro segundos.
-        axis0=normalize(VIEW+sway0);
-        east0=normalize(cross(-axis0,vec3(0,1,0)));
-        north0=cross(east0,-axis0);
-        ground0=path(FLY-9.75);
-        turn0=heading(FLY-9.75);
-        curl=ease(.4,4.,s);
-        span=gap;
-        // A toda velocidad la cámara se abre paso: nada de la red queda a menos de esta distancia.
-        wide=mix(.45,1.7,smoothstep(3.,9.,gap));
+        // En el viaje la cámara se abre paso: nada de la red queda a menos de esta distancia.
+        wide=mix(.45,1.2,smoothstep(3.,7.,gap));
         tick=t;
-        // Recién en la caída: al principio la cámara también está cerca, pero del mundo del mar.
-        if(orbit&&s>15.){
-            land=1.-smoothstep(1.25,2.4,gap);
-            // El plano de las cintas se ve desde la misma distancia. La franja ya está donde va la cinta.
-            alt=gap;
-        }
     }
     float cp=cos(pitch),sp=sin(pitch);
     vec3 rd=normalize(vec3(q.x,q.y*cp+sp,cp-q.y*sp));
@@ -592,7 +559,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
 
     // Rayo contra el relieve. Si las olas todavía no subieron, alcanza con el plano.
     vec3 col=vec3(0);
-    if(T<=OUT+BLEND||land>0.){
+    if(T<=OUT+BLEND||u<BLEND){
     float far=rd.y<-1e-4?-ro.y/rd.y:-1.,dist=far;
     if(far>0.&&relief>.001){
         // El primer paso arranca corrido al azar, así los escalones del horizonte pasan a ser grano.
@@ -644,14 +611,12 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
         col=sky(rd)+.35*dust(1.6*q,t,0.);
     }
     }
-    if(orbit||veil>0.){
+    if(orbit){
         // Sobre las esferas las cintas van abiertas y separadas, con todas las calles a la vista.
         part=1.; prism=1.; now=20.;
-        strand=veil>0.?0.:1.-land;
-        vec3 space=cosmos(from,normalize(q.x*side+q.y*over+look),t,1./unit,jitter);
-        // Al caer, la cinta plana ocupa el lugar de la franja y la red queda detrás, sin fundirse.
-        if(veil>0.) col+=veil*space;
-        else col=s<BLEND?mix(col,space,smoothstep(0.,BLEND,s)):space+land*col;
+        vec3 space=cosmos(from,normalize(q.x*side+q.y*over+look),t,jitter);
+        // En las dos puntas la escena y el suelo plano muestran lo mismo: el paso de una a otro no se ve.
+        col=mix(col,space,smoothstep(0.,BLEND,min(s,u)));
     }
     col*=mix(1.,smoothstep(0.,.5,T),INTRO);
 
@@ -705,8 +670,8 @@ const u={};
 for(const name of ['iResolution','iTime','iSeed','iPace','iGrade','iShape','iIntro'])u[name]=gl.getUniformLocation(program,name);
 
 // Guion. Mismos tiempos que el shader. El ritmo sale de la dirección, con ?ritmo=.
-const LOOP=57,HOME=3.5;
-// Segundo del guion: la primera pasada va de 0 a LOOP y las siguientes arrancan en HOME.
+const LOOP=51.5,HOME=12;
+// Segundo del guion: la primera pasada va de 0 a LOOP y las siguientes arrancan en HOME, con las cintas ya abiertas.
 const script=x=>x<LOOP?x:HOME+(x-HOME)%(LOOP-HOME);
 // Parámetros de la dirección. Valen como ?nombre= y también después del número de formas, como en #7&tono=120.
 const query=new URLSearchParams(location.search),extra=new URLSearchParams(location.hash.replace(/^#\d*&?/,''));
@@ -727,7 +692,7 @@ const grade=(()=>{
 const shape=[param('ancho',1,.3,2.5),param('onda',1,0,2.5),param('vel',1,0,4),param('polvo',1,0,4)];
 // intro=0 saltea la chispa y el hilo.
 const INTRO=param('intro',1,0,1)>=.5?1:0;
-const acts=[0,1.5,3.5,12,17,26,30.5,36.5,45];   // hilo, pliegue, colores, inclinación, olas, frenada, esfera, red, caída
+const acts=[0,1.5,3.5,12,17,26,30.5,35,40,44];   // hilo, pliegue, colores, inclinación, olas, frenada, zoom plano, esfera, vecinas, otra esfera
 const ramp=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const beats=T=>{const tau=Math.min(52,Math.max(0,T-4)),s=tau/52;return 1.2*tau+27.73*s*s*s};
 
@@ -745,7 +710,8 @@ let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let seconds=0,last=0,scale=1,cost=0,frames=0,before=0;
 
 // Sonido. Un bordón en mi, un acorde cuando las cintas se separan y un pulso rápido que trepa.
-// Al frenar el pulso se apaga y queda un acorde suspendido con notas sueltas. La caída termina en la nota del principio.
+// Al frenar el pulso se apaga y queda un acorde suspendido con notas sueltas. Al llegar a la otra esfera vuelven
+// las voces del principio del vuelo, y el ciclo empalma sin salto.
 let audio=null,muted=false;
 const notes=[164.81,196,220,246.94,293.66,329.63,392,440,493.88,587.33,659.25,783.99,880];
 function sound(){
@@ -784,14 +750,13 @@ function mix(T){
   for(const [g,level] of audio.high)set(g.gain,level*body*climb);
   set(audio.tone.frequency,260+2600*open*open+3200*climb);
  }else{
-  // Sin golpe final: las voces del vuelo se funden con las del conjunto mientras la cámara sube, y al caer
-  // se acomodan en los niveles del segundo HOME, así el ciclo empalma sin salto.
-  const sea=1-ramp(26,32,T),far=(1-sea)*(1-ramp(51,56.5,T)),land=ramp(52,56.5,T),swell=ramp(38,44.5,T);
-  const openH=INTRO?ramp(1.5,4,HOME-.5):1,partH=INTRO?0:1;
-  for(const [g,level] of audio.one)set(g.gain,level*(sea+.5*far+(.55+.45*openH)*land));
-  for(const [g,level] of audio.many)set(g.gain,level*(sea+.75*far+partH*land));
+  // Las voces del vuelo se funden con las del conjunto mientras la cámara sube. Al llegar a la otra esfera
+  // vuelven a los niveles del segundo HOME, así el ciclo empalma sin salto.
+  const sea=1-ramp(26,32,T),land=ramp(46,51.5,T),far=(1-sea)*(1-land),swell=ramp(35,40.5,T);
+  for(const [g,level] of audio.one)set(g.gain,level*(sea+.5*far+land));
+  for(const [g,level] of audio.many)set(g.gain,level*(sea+.75*far+land));
   for(const [g,level] of audio.high)set(g.gain,level*(sea*climb+.5*far*(1+.8*swell)));
-  set(audio.tone.frequency,260+sea*(2600+3200*climb)+1640*far+2600*openH*openH*land);
+  set(audio.tone.frequency,260+sea*(2600+3200*climb)+1640*far+2600*land);
  }
  set(audio.out.gain,paused||muted?0:.9,.08);
  if(INTRO&&before<.3&&T>=.3)pluck(659.25,.05);
@@ -803,11 +768,10 @@ function mix(T){
   if(n>64)pluck(2*notes[step],.025*calm);
  }
  // Notas sueltas entre las esferas, y la nota del principio al llegar a la franja.
- if(T>36&&T<53&&T>before){
+ if(T>36&&T<48&&T>before){
   const n=Math.floor((T-36)/1.6);
   if(n>Math.floor((before-36)/1.6))pluck(notes[[9,6,7,4,8,5,6,3,7,4,5,2,4][n%13]],.035);
  }
- if(before<55.3&&T>=55.3&&T-before<1){pluck(659.25,.05);pluck(329.63,.04,.03)}
 }
 
 function fit(){
