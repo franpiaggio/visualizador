@@ -15,7 +15,7 @@ En todas, `?ritmo=1.5` acelera el guion y un número en el hash, como `#7`, fija
 
 ## Variantes
 
-[Recorrer las diez](https://franpiaggio.github.io/visualizador/tornasol/variantes/)
+[Recorrer las diez](https://franpiaggio.github.io/visualizador/tornasol/variantes/) · [Doce más, sin intro](https://franpiaggio.github.io/visualizador/tornasol/variantes/sin-intro/)
 
 Cada pieza acepta parámetros en la dirección, como `?nombre=valor` o después del número de formas, como en `#7&tono=120&ancho=.6`. Sin parámetros se ve igual que siempre.
 
@@ -29,8 +29,11 @@ Cada pieza acepta parámetros en la dirección, como `?nombre=valor` o después 
 | `vel` | Velocidad propia de las cintas. | 1 |
 | `polvo` | Cantidad de polvo. | 1 |
 | `ritmo` | Velocidad del guion. | 1 |
+| `intro` | Con 0 saltea la chispa y el hilo: la pieza arranca con las cintas ya abiertas y el final empalma con el principio. En Hilo, además, no hay guion: queda el degradado, que se puede tocar. | 1 |
 
-[`variantes/`](variantes/) junta diez combinaciones y las recorre con dos botones: Neón y Plata sobre Hilo, Aurora, Brasa y Hielo sobre Estallido, Luna, Lava y Laguna sobre Oleaje, y Orquídea y Diamante sobre Escarcha. Para sumar una, agregá una línea a la lista `variants` de esa página.
+[`variantes/`](variantes/) junta diez combinaciones y las recorre con dos botones: Neón y Plata sobre Hilo, Aurora, Brasa y Hielo sobre Estallido, Luna, Lava y Laguna sobre Oleaje, y Orquídea y Diamante sobre Escarcha. [`variantes/sin-intro/`](variantes/sin-intro/) suma otras doce que arrancan con las cintas ya abiertas: Coral, Ácido, Bruma y Hebras sobre Hilo, Pastel, Fucsia y Ceniza sobre Estallido, Jade, Zafiro y Ámbar sobre Oleaje, y Rubí y Glaciar sobre Escarcha.
+
+Las dos páginas comparten [`variantes/visor.js`](variantes/visor.js). Para sumar una variante, agregá una línea a la lista `variants` de la página.
 
 ## La receta
 

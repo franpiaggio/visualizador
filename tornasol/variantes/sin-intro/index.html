@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b10">
+<title>Variantes sin intro · Tornasol</title>
+<meta name="description" content="Doce variantes de las piezas de Tornasol que arrancan con las cintas ya abiertas, sin la chispa ni el hilo del comienzo.">
+</head>
+<body>
+<script>
+// Todas llevan intro en 0: arrancan con las cintas abiertas y el final empalma con el principio.
+const ROOT='../../';
+const variants=[
+ {name:'Coral',   piece:'hilo',      formas:7,   intro:0, tono:-30, sat:1.15},
+ {name:'Ácido',   piece:'hilo',      formas:33,  intro:0, tono:60, ancho:.5, onda:1.8, vel:2},
+ {name:'Bruma',   piece:'hilo',      formas:118, intro:0, tono:180, sat:.6, ancho:2.2, vel:.5, polvo:.5},
+ {name:'Hebras',  piece:'hilo',      formas:256, intro:0, tono:-120, ancho:.35, onda:2.2, vel:1.3, polvo:3},
+ {name:'Pastel',  piece:'estallido', formas:7,   intro:0, tono:30, sat:.55},
+ {name:'Fucsia',  piece:'estallido', formas:61,  intro:0, tono:-60, ancho:.7, ritmo:1.3},
+ {name:'Ceniza',  piece:'estallido', formas:402, intro:0, sat:0, polvo:2.5},
+ {name:'Jade',    piece:'oleaje',    formas:7,   intro:0, tono:120},
+ {name:'Zafiro',  piece:'oleaje',    formas:90,  intro:0, tono:-150, sat:1.1, onda:1.4},
+ {name:'Ámbar',   piece:'oleaje',    formas:300, intro:0, brasa:.6, sat:1.1},
+ {name:'Rubí',    piece:'escarcha',  formas:7,   brasa:1, sat:1.1},
+ {name:'Glaciar', piece:'escarcha',  formas:64,  tono:180, sat:.8, polvo:1.6}
+];
+</script>
+<script src="../visor.js"></script>
+</body>
+</html>
