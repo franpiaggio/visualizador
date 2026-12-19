@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050508">
+<title>Láminas · Tornasol</title>
+<meta name="description" content="Cincuenta estudios de luz en shader 2D, en ocho familias: pliegues con brasa adentro, cintas tornasoladas, trazos de película, tramas de puntos, estelas, sedas, brumas y destellos sobre olas oscuras. Se mueven apenas.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:#050508;color:#e9e6df;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;scroll-behavior:smooth}
+body{min-height:100vh;padding:28px 18px 60px;max-width:1280px;margin:0 auto}
+h1{font-size:28px;font-weight:600;letter-spacing:-.01em}
+header p{color:#a39f97;max-width:60ch;margin-top:6px}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:8px;overflow-x:auto;padding:14px 0;margin:10px 0 4px;background:linear-gradient(#050508 70%,transparent);scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:none;padding:7px 13px;border:1px solid #2b2a30;border-radius:999px;color:#d8d4cc;text-decoration:none;font-size:13px;white-space:nowrap}
+nav a:hover,nav a:focus-visible{border-color:#8d8a84;outline:none}
+section{margin-top:26px;scroll-margin-top:64px}
+h2{font-size:17px;font-weight:600}
+h2 small{font-weight:400;color:#8f8b84;font-size:13px;margin-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}}
+.card{position:relative;display:block;border:0;background:#0c0b10;border-radius:8px;overflow:hidden;cursor:pointer;color:inherit;font:inherit;text-align:left}
+.card canvas{display:block;width:100%;aspect-ratio:16/9}
+.card span{position:absolute;left:8px;bottom:6px;font-size:12px;color:#fff;text-shadow:0 1px 6px #000,0 0 2px #000}
+.card:hover,.card:focus-visible{outline:2px solid #d8d4cc;outline-offset:2px}
+#stage{position:fixed;inset:0;z-index:5;background:#000;display:none;touch-action:none}
+#stage.on{display:block}
+#stage canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));opacity:1;transition:opacity .5s;background:linear-gradient(transparent,#000a)}
+#hud.off{opacity:0;pointer-events:none}
+#hud button{width:44px;height:44px;border-radius:999px;border:1px solid #ffffff40;background:#0008;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+#hud button:focus-visible{outline:2px solid #fff}
+#hud output{min-width:150px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 6px #000}
+#fail{display:none;margin-top:20px;color:#f0b9a8}
+footer{margin-top:40px;color:#7f7b75;font-size:13px}
+footer a{color:#bdb9b1}
+</style>
+</head>
+<body>
+<header>
+<h1>Láminas</h1>
+<p>Cincuenta estudios de luz en shader 2D, en ocho familias. Tocá una para verla a pantalla completa. Se mueven apenas: respiran, no cambian.</p>
+</header>
+<nav id="nav" aria-label="Familias"></nav>
+<p id="fail">WebGL 2 no está disponible en este navegador.</p>
+<main id="main"></main>
+<footer>Flechas o deslizar para pasar de una a otra. Escape o atrás para volver. · <a href="../">Tornasol</a></footer>
+<div id="stage" aria-hidden="true">
+<canvas id="gl" aria-label="Lámina a pantalla completa"></canvas>
+<div id="hud"><button id="prev" aria-label="Anterior">‹</button><output id="label"></output><button id="next" aria-label="Siguiente">›</button><button id="close" aria-label="Volver al índice">×</button></div>
+</div>
+<script id="scene" type="x-shader/x-fragment">
+// Láminas · Tornasol · Francisco Piaggio
+// Ocho familias de estudios de luz en 2D. Cada lámina es una familia (iKind) más una paleta
+// (iA, iB, iC), dos juegos de parámetros (iP, iQ), un grano (iG) y una semilla (iSeed).
+// El tiempo solo entra como un vaivén chico: las láminas respiran, no cambian de composición.
+const float PI=3.141592654,TAU=6.283185307;
+#define S iSeed
+
+mat2 rot(float a){ float s=sin(a),c=cos(a); return mat2(c,s,-s,c); }
+float h1(vec2 p){
+    vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33);
+    return fract((q.x+q.y)*q.z);
+}
+vec2 h2(vec2 p){
+    vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33);
+    return fract((q.xx+q.yz)*q.zy);
+}
+float vn(vec2 p){
+    vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1)),f.x),f.y);
+}
+float fbm(vec2 p){
+    float a=.5,s=0.;
+    for(int i=0;i<4;i++){ s+=a*vn(p); p=rot(.6)*p*2.03+7.1; a*=.5; }
+    return s;
+}
+// Grano: un entero por celda y por cuadro, sin patrón visible.
+float grain(vec2 p,float frame){
+    uvec2 q=uvec2(p);
+    uint k=q.x*0x9E3779B1u+q.y*0x85EBCA77u+uint(frame)*0xC2B2AE3Du;
+    k=(k^(k>>16u))*0x7FEB352Du;
+    k=(k^(k>>15u))*0x846CA68Bu;
+    return float(k^(k>>16u))*2.328306437e-10;
+}
+float bell(float x){ return exp(-x*x); }
+// Arco iris para los bordes tornasolados.
+vec3 pal(float h){ return .5+.5*cos(TAU*(h+vec3(0.,.33,.67))); }
+// Vaivén lento. Es todo el movimiento que hay.
+float sw(float rate,float phase){ return sin(iTime*rate+phase); }
+
+// Polvo de colores: puntos y rayitas que titilan.
+vec3 specks(vec2 p,float amount,float dash){
+    vec3 acc=vec3(0);
+    for(int l=0;l<2;l++){
+        float fl=float(l),sc=70.+55.*fl;
+        vec2 q=p*sc+vec2(13.*fl,3.*S+7.*fl),id=floor(q);
+        if(h1(1.7*id+11.*fl)<1.-.16*amount) continue;
+        vec2 r=h2(id+91.*fl),d=fract(q)-.5-.7*(r-.5);
+        d=rot(TAU*h1(id+3.3)*dash)*d;
+        d.x/=mix(1.,5.,dash*pow(h1(id+5.3),3.));
+        float tw=.65+.35*sin(iTime*(.6+2.*r.x)+TAU*r.y);
+        acc+=mix(vec3(1),pal(h1(id+2.2)),.75)*bell(length(d)/(.06+.07*h1(id+9.1)))*tw;
+    }
+    return acc;
+}
+// Destello de cuatro puntas.
+float flare(vec2 d,float s){
+    return 1.2*exp(-length(d)/(.35*s))
+          +.8*exp(-abs(d.y)/(.03*s)-abs(d.x)/(1.2*s))
+          +.8*exp(-abs(d.x)/(.03*s)-abs(d.y)/(1.2*s));
+}
+// Mancha alargada, con algo de curva.
+float blob(vec2 d,vec2 s,float curve){
+    d.y-=curve*d.x*d.x;
+    return exp(-d.x*d.x/(s.x*s.x)-d.y*d.y/(s.y*s.y));
+}
+
+// 0 · Brasa. Lomas blandas en capas con una luz adentro, entre ellas: las de atrás quedan encendidas
+// y las de adelante son siluetas con el borde tibio.
+// iP: sesgo, desenfoque, radio de la luz, frecuencia de las lomas. iQ: luz x, luz y, altura de las lomas.
+float loma(float x,float fi){
+    float ph=1.9*S+2.7*fi+.06*sw(.07,fi),fr=iP.w*(2.6-.22*fi);
+    return iQ.y+.20-.115*fi+(.05+.022*fi)*iQ.z*(sin(fr*x+ph)+.55*sin(2.1*fr*x-1.3*ph)+.3*sin(.5*fr*x+2.*ph));
+}
+vec3 brasa(vec2 p){
+    vec3 col=vec3(0);
+    float x=p.x+iP.x*p.y;
+    vec2 d=(p-iQ.xy-.012*vec2(sw(.09,0.),sw(.11,2.)))*vec2(1.,1.5);
+    // La luz cae despacio con la distancia.
+    float glow=(1.+.05*sw(.2,S))/pow(1.+dot(d,d)/(2.*iP.z*iP.z),1.25);
+    // De qué lado de la luz queda el punto, sin escalón.
+    float lado=d.x/sqrt(d.x*d.x+.03);
+    for(int i=0;i<6;i++){
+        float fi=float(i),k=fi/5.;
+        float dy=loma(x,fi)-p.y,soft=(.010+.03*k)*iP.y;
+        float slope=(loma(x+.01,fi)-loma(x-.01,fi))/.02;
+        // Hasta la tercera capa la luz les da de lleno. A las de adelante solo les roza el filo.
+        float face=i<3?1.25*glow*(.5+.5*clamp(.5-slope*lado,0.,1.))*(.55+.45*exp(-max(dy,0.)/.30))
+                      :.85*glow*exp(-max(dy,0.)/(.03+.04*k))+.05*glow;
+        vec3 c=1.5*iA*face+1.3*iB*face*face+.6*iC*pow(face,5.);
+        col=mix(col,c,smoothstep(-soft,soft,dy));
+        // La luz misma, entre la tercera capa y la cuarta.
+        if(i==2) col+=(.5*iB+.5*iC)*.55*exp(-dot(d,d)/(.10*iP.z*iP.z));
+    }
+    return col;
+}
+
+// 1 · Prisma. Hojas de luz que se abren en arco iris, con estrías finas y un destello.
+// iP: giro, cantidad de hojas, separación, onda. iQ: tono, estrías, brillo, x del destello.
+vec3 prisma(vec2 p){
+    vec2 q=rot(iP.x)*p;
+    float t=S+.12*sw(.08,0.);
+    vec3 col=iA*(.25+.5*fbm(1.3*q+S));
+    int n=int(iP.y);
+    vec2 glint=vec2(iQ.w,0.);
+    for(int i=0;i<6;i++){
+        if(i>=n) break;
+        float fi=float(i),c=(fi-.5*float(n-1))*iP.z;
+        float y=q.y-c-iP.w*sin((1.5+.25*fi)*q.x+t+1.7*fi)-.10*sin(3.4*q.x-fi+2.*t);
+        if(i==n/2) glint.y=c+iP.w*sin((1.5+.25*fi)*glint.x+t+1.7*fi)+.10*sin(3.4*glint.x-fi+2.*t);
+        float w=.09+.15*vn(vec2(1.1*q.x+3.*fi,S+fi)),s=y/w;
+        float along=.30+.70*vn(vec2(.9*q.x+2.*fi,1.3*S+fi));
+        float lines=.88+.12*sin(iQ.y*s+5.*vn(vec2(2.2*q.x,fi+S)));
+        vec3 hue=mix(pal(iQ.x+.20*s+.10*sin(1.2*q.x+fi+S)),iB,.38);
+        col+=.62*iQ.z*hue*exp(-pow(abs(s),1.9))*lines*along;
+        col+=.30*iB*exp(-7.*s*s)*along*along;
+        // Donde la hoja se curva queda una mancha cálida, fuera de foco.
+        col+=.55*vec3(1.,.55,.18)*blob(vec2(q.x-1.3*sin(2.1*fi+S),s+.8),vec2(.34,.55),0.)*along;
+    }
+    vec2 g=q-glint;
+    col+=iB*(.55*flare(g,.10)*(.8+.2*sw(.7,S))+.5*exp(-dot(g,g)/.05));
+    return col+.6*specks(p,1.6,.6);
+}
+
+// 2 · Aurora. Trazos largos y borrosos, fríos de un lado y cálidos del otro, sobre negro de película.
+// iP: giro, curva, corrimiento del color, tamaño. iQ: trazos sueltos, sombra teñida.
+vec3 aurora(vec2 p){
+    vec2 q=rot(iP.x)*p+.01*vec2(sw(.1,S),sw(.13,S+2.));
+    float cv=iP.y,sz=iP.w;
+    vec3 col=iC*iQ.y*(.10+.25*fbm(1.1*q+S));
+    col+=.9*iA*blob(q-vec2(-.30*sz,.04),vec2(.62,.085)*sz,cv);
+    col+=1.1*vec3(1.,.98,.94)*blob(q-vec2(-.02*sz,0.),vec2(.30,.06)*sz,cv);
+    col+=1.25*iB*blob(q-vec2(.22*sz+iP.z,-.07*sz),vec2(.34,.11)*sz,.6*cv);
+    col+=.22*iA*blob(q-vec2(-.1,.16*sz),vec2(.9,.22)*sz,cv);
+    col+=.16*iB*blob(q-vec2(.25,-.2*sz),vec2(.8,.16)*sz,cv);
+    int n=int(iQ.x);
+    for(int i=0;i<8;i++){
+        if(i>=n) break;
+        float fi=float(i);
+        vec2 r=h2(7.3*vec2(fi,S)+1.),c=vec2(mix(-.75,.85,r.x),mix(-.34,.30,r.y));
+        vec3 tint=h1(vec2(fi+9.,S))>.5?iB:iA;
+        col+=.55*tint*blob(q-c,vec2(.10+.2*h1(vec2(fi,S+4.)),.022+.02*r.x),2.*cv)*(.75+.25*sw(.3,fi));
+    }
+    return col+.6*mix(iA,iB,.5)*specks(p,1.6,1.).g+.25*specks(p+3.,1.,1.);
+}
+
+// 3 · Trama. Un volumen de luz dibujado con puntos: gruesos en el centro, polvo en el borde.
+// iP: giro, puntos por unidad, corrimiento de color, panal. iQ: ondas, ancho, punteado.
+vec3 trama(vec2 p){
+    vec2 q=rot(iP.x)*p;
+    float s0=S+.08*sw(.09,0.);
+    float y=q.y-.16*sin(2.1*iQ.x*q.x+s0)-.07*sin(4.7*q.x+2.*s0);
+    float w=iQ.y*(.75+.35*sin(2.9*iQ.x*q.x+1.3*s0)),side=y/w;
+    float ends=smoothstep(1.35,.45,abs(q.x));
+    float L=exp(-pow(abs(side),2.4))*ends,halo=exp(-pow(.62*abs(side),2.))*ends;
+    vec3 tint=mix(iB,iA,smoothstep(-.7,.7,side));
+    tint=mix(tint,iC,exp(-2.5*side*side));
+    // La trama se apoya sobre el volumen: hacia los bordes los puntos se juntan.
+    vec2 g=vec2(q.x,1.9*w*asin(clamp(.6*side,-1.,1.)))*iP.y;
+    vec3 col=vec3(0);
+    for(int k=0;k<3;k++){
+        vec2 gg=g+.5*iP.z*vec2(float(k-1),float(1-k));
+        if(iP.w>.5) gg.x+=.5*mod(floor(gg.y),2.);
+        float r=.46*sqrt(L)*(.55+.45*h1(floor(gg)));
+        col[k]=tint[k]*smoothstep(r,r-.14,length(fract(gg)-.5))*(1.2+1.2*L);
+    }
+    float dot_=step(1.-halo*iQ.z,h1(floor(gl_FragCoord.xy/1.5)+S));
+    return col+.75*tint*dot_*(1.-L)+.12*tint*L;
+}
+
+// 4 · Cometa. Una estela blanca con panza cálida y filas de discos desenfocados que se abren por arriba.
+// iP: giro, curva, discos por unidad, alcance de los discos. iQ: ancho, corrimiento de color, polvo.
+vec3 cometa(vec2 p){
+    vec2 q=rot(iP.x)*p;
+    float s0=S+.06*sw(.1,0.);
+    float y=q.y-iP.y*q.x*q.x-.04*sin(3.*q.x+s0);
+    float head=.35+.65*smoothstep(-.9,.6,q.x),w=iQ.x*(.6+.9*smoothstep(-.8,.9,q.x));
+    vec3 col=1.6*vec3(1.,.98,.96)*bell(y/w)*head;
+    col+=1.1*iA*bell((y+1.25*w)/(1.1*w))*head;
+    col+=.35*iB*bell((y-1.6*w)/(1.6*w))*head;
+    vec2 g=vec2((q.x+.9*y)*iP.z,6.*pow(max(y,0.)/iP.w,.75)),id=floor(g),cell=fract(g)-.5;
+    if(y>0.&&id.y<6.){
+        float fade=exp(-.55*id.y)*head*step(.25,h1(id+S))*(.6+.4*h1(id+3.1))*(.85+.15*sw(.4,id.x));
+        float rad=.34-.035*id.y;
+        for(int k=0;k<3;k++) col[k]+=.9*fade*smoothstep(rad,rad-.12,length(cell+vec2(0.,iQ.y*float(k-1))));
+    }
+    float near=bell(y/(3.5*w))*head;
+    col+=vec3(.9,.95,1.)*near*step(.988-.02*iQ.z*near,h1(floor(gl_FragCoord.xy/1.3)+S));
+    return col+.35*specks(p,1.,.2);
+}
+
+// 5 · Seda. Cintas anchas y lustrosas de color pleno, con pliegues oscuros y un filo tornasolado.
+// iP: giro, pliegues, deformación, filo. iQ: corrimiento de la paleta, lustre, chispas.
+vec3 seda(vec2 p){
+    vec2 q=rot(iP.x)*p;
+    float s0=S+.10*sw(.07,0.);
+    q+=iP.z*vec2(sin(2.1*q.y+s0),sin(1.6*q.x+2.*s0));
+    float u=q.y+.30*sin(1.4*q.x+s0)+.10*sin(3.1*q.x+2.*s0);
+    float f=sin(iP.y*u+.9*sin(.8*q.x+s0)+.6*vn(1.3*q+S));
+    float along=clamp(.5+.42*q.x+.25*u+iQ.x,0.,1.);
+    vec3 ramp=along<.5?mix(iA,iB,2.*along):mix(iB,iC,2.*along-1.);
+    // El cuerpo no es parejo: la luz recorre la cinta y la deja en sombra de a tramos.
+    float lit=.35+.85*vn(1.1*q+S+3.)*(.6+.4*sin(1.3*q.x+2.*u+S));
+    vec3 col=mix(vec3(.03,.03,.10)*(.6+.8*smoothstep(-1.,-.2,f)),ramp*(.30+.75*f*f)*lit*1.5,smoothstep(-.22,.55,f));
+    col+=.55*iP.w*pal(.55+.25*along+.2*q.x)*bell((f-.02)/.07);
+    col+=iQ.y*vec3(.9,.8,1.)*bell((f-.93)/.09)*(.4+.6*vn(vec2(2.*q.x,S)));
+    vec2 gc=floor(3.*q+S),d=(fract(3.*q+S)-.5-.6*(h2(gc)-.5))/3.;
+    if(h1(gc+7.)>1.-.12*iQ.z) col+=1.5*vec3(1.,.95,.9)*exp(-length(d*vec2(1.,4.))/.012)*bell((f-.05)/.25)*(.7+.3*sw(.6,gc.x));
+    return col+.3*specks(p,1.,.5);
+}
+
+// 6 · Bruma. Barridos anchos de un solo color, con un borde neto y un acento cálido donde más brilla.
+// iP: giro, curva, ancho, x del foco. iQ: acento, segunda banda.
+vec3 bruma(vec2 p){
+    vec2 q=rot(iP.x)*p;
+    float s0=S+.08*sw(.06,0.);
+    float y1=q.y+.26-iP.y*sin(1.25*q.x+s0)-.05*sin(2.9*q.x+2.*s0);
+    float L1=(y1>0.?bell(y1/(.07*iP.z)):bell(y1/(.55*iP.z)))*(.45+.55*bell((q.x-iP.w+.25)/.75));
+    float y2=q.y-.30-.6*iP.y*sin(1.05*q.x+s0+1.9);
+    float L2=.55*iQ.y*(y2<0.?bell(y2/(.08*iP.z)):bell(y2/(.30*iP.z)));
+    vec3 col=iA*(.06+.95*(L1+L2))+1.25*iC*pow(L1,2.6)*bell((q.x-iP.w+.3)/.5);
+    col+=1.3*iB*iQ.x*bell((q.x-iP.w)/.16)*bell((y1+.02)/.10);
+    col+=.5*iB*iQ.x*iQ.y*bell((q.x-.8)/.5)*bell((y2+.01)/.035);
+    return col;
+}
+
+// 7 · Destello. Lomas oscuras y lustrosas en capas hasta el horizonte, con filos de luz y destellos.
+// iP: horizonte, altura de las lomas, sesgo, filo. iQ: destellos, término cálido, lustre.
+// Altura de la cresta de la capa i en x. Las capas van de lejos (0) a cerca (6).
+float crest(float x,float fi){
+    float k=fi/6.,ph=1.7*S+2.3*fi+.05*sw(.07,fi),fr=5.5-3.6*k;
+    return iP.x-.02-.62*k*k+(.02+.10*k)*iP.y*(sin(fr*x+ph)+.5*sin(2.3*fr*x-1.7*ph)+.35*sin(.6*fr*x+3.*ph));
+}
+vec3 destello(vec2 p){
+    vec3 col=vec3(.004,.005,.010)+.05*iA*bell((p.y-iP.x)/.05);
+    float x=p.x+iP.z*p.y;
+    for(int i=0;i<7;i++){
+        float fi=float(i),k=fi/6.;
+        float dy=crest(x,fi)-p.y;
+        if(dy<0.) continue;
+        float slope=(crest(x+.01,fi)-crest(x-.01,fi))/.02;
+        // La cara que sube hacia la derecha mira a la luz. La que baja queda con un resto cálido.
+        float face=smoothstep(-.25,.9,slope/(.4+.5*k)),sheen=exp(-dy/(.04+.15*k));
+        col=vec3(.004,.005,.012)*(1.+k);
+        col+=iA*iQ.z*sheen*face*(.35+.75*k)*(.7+.3*vn(vec2(9.*x,7.*fi+S)));
+        col+=.8*iB*iQ.y*sheen*sheen*bell((slope/(.4+.5*k)+.55)/.3)*(.3+.7*k);
+        col+=1.3*vec3(1.,.97,.92)*exp(-dy/(.0018+.0035*k))*face*(.4+.6*vn(vec2(5.*x+S,fi)));
+    }
+    int n=int(iQ.x);
+    for(int i=0;i<7;i++){
+        if(i>=n) break;
+        float fi=float(i),layer=1.+floor(5.99*h1(vec2(fi,S)+.7));
+        float gx=mix(-.75,.75,h1(vec2(S,fi)+3.1)),gy=crest(gx,layer);
+        col+=.9*vec3(1.,.96,.9)*flare(p-vec2(gx-iP.z*gy,gy),.03+.02*layer)*(.55+.45*sw(.5,2.*fi));
+    }
+    return col;
+}
+
+void main(){
+    vec2 res=iResolution.xy,frag=gl_FragCoord.xy;
+    vec2 v=(frag-.5*res)/min(res.x,res.y),p=v;
+    // En vertical la composición gira para usar el lado largo, salvo las que tienen horizonte.
+    if(res.x<res.y&&iKind!=0&&iKind!=7) p=vec2(v.y,-v.x);
+    // Las que tienen horizonte se quedan derechas y se acercan un poco para llenar el alto.
+    else if(res.x<res.y) p=v*.62;
+    vec3 col;
+    if(iKind==0) col=brasa(p);
+    else if(iKind==1) col=prisma(p);
+    else if(iKind==2) col=aurora(p);
+    else if(iKind==3) col=trama(p);
+    else if(iKind==4) col=cometa(p);
+    else if(iKind==5) col=seda(p);
+    else if(iKind==6) col=bruma(p);
+    else col=destello(p);
+    col=1.-exp(-1.5*col);
+    col=mix(vec3(dot(col,vec3(.3,.5,.2))),col,1.15);
+    col*=1.-.38*dot(v,v);
+    // Grano de película: más fuerte donde hay luz, con algo de color.
+    float frame=floor(iTime*12.),lum=dot(col,vec3(.333));
+    vec2 cell=floor(frag/iG.y);
+    col+=(grain(cell,frame)-.5)*iG.x*(.03+.22*lum);
+    col+=(vec3(grain(cell,frame+11.),grain(cell,frame+23.),grain(cell,frame+37.))-.5)*iG.x*.07*(.25+lum);
+    pixelColor=vec4(max(col,0.),1.);
+}
+</script>
+<script>
+'use strict';
+(()=>{
+// Familias. El orden es el del shader.
+const families=[
+ ['brasa','Brasa','pliegues con la luz adentro'],
+ ['prisma','Prisma','hojas que se abren en arco iris'],
+ ['aurora','Aurora','trazos de película'],
+ ['trama','Trama','luz dibujada con puntos'],
+ ['cometa','Cometa','estela y discos desenfocados'],
+ ['seda','Seda','cintas lustrosas de color pleno'],
+ ['bruma','Bruma','barridos de un solo color'],
+ ['destello','Destello','olas oscuras con filos de luz']
+];
+// Láminas: familia, semilla, tres colores, iP, iQ y grano (cantidad, tamaño en píxeles).
+const plates=[
+ [0, 1.3,'7a2a08','ff8a1e','ffe6c8',[ .10,1.0,.34,1.0],[ .04,-.02,1.0,0],[1.0,1.3]],
+ [0, 4.1,'6b1230','ff4f7a','ffe0f0',[-.20,1.3,.30,1.2],[-.22, .02,1.2,0],[1.0,1.3]],
+ [0, 7.7,'063b3f','19c8b0','e8fff6',[ .30, .8,.38, .8],[ .24,-.06, .9,0],[1.0,1.4]],
+ [0,11.2,'2a1466','8f5bff','f0e6ff',[-.05,1.1,.28,1.4],[ .00, .05,1.3,0],[1.0,1.3]],
+ [0,15.9,'3d3205','e6c51e','fffbe0',[ .40,1.5,.36, .9],[-.30,-.08,1.1,0],[1.1,1.4]],
+ [0,19.4,'0a2460','3d8bff','eaf4ff',[-.35,1.0,.32,1.1],[ .30, .04,1.4,0],[1.0,1.3]],
+
+ [1, 2.2,'080c24','dfe8ff','000000',[ .35,4,.30,.20],[ .00,34,1.0,-.05],[ .7,1.2]],
+ [1, 5.6,'0a0820','ffe9f4','000000',[-.20,3,.38,.26],[ .18,26,1.1, .20],[ .7,1.2]],
+ [1, 9.1,'04121c','e2fff6','000000',[ .80,5,.24,.16],[ .34,44, .9,-.30],[ .7,1.2]],
+ [1,12.8,'120a06','fff0da','000000',[ .05,4,.32,.30],[ .52,30,1.0, .10],[ .8,1.3]],
+ [1,16.3,'0c0618','f0e2ff','000000',[-.60,3,.42,.22],[ .68,22,1.2, .35],[ .7,1.2]],
+ [1,20.5,'060d18','e0f4ff','000000',[1.20,5,.22,.24],[ .84,50, .9,-.15],[ .7,1.2]],
+ [1,24.9,'100610','ffe6ee','000000',[ .55,2,.50,.34],[ .10,18,1.3, .00],[ .8,1.4]],
+
+ [2, 3.4,'22c9a4','ff3b20','0c2a1c',[ .12, .30,.10,1.0],[5,1.0],[1.7,1.4]],
+ [2, 6.9,'2d7dff','ff9a1f','0a1230',[-.18,-.25,.14,1.1],[4,1.0],[1.7,1.4]],
+ [2,10.2,'ff3ad0','b6ff2a','220a26',[ .30, .40,.08, .9],[6,1.0],[1.7,1.4]],
+ [2,13.7,'1fd6ff','ff2a6d','061c24',[-.40, .15,.16,1.2],[3,1.1],[1.7,1.4]],
+ [2,17.1,'8a5bff','ffd21e','140a2c',[ .05,-.40,.12,1.0],[5,1.0],[1.7,1.4]],
+ [2,21.8,'d6e4ff','ff2030','0a0a0c',[ .50, .22,.18, .9],[2, .6],[1.7,1.4]],
+
+ [3, 2.9,'2f6bff','ff8a2a','ffffff',[ .35,46,.30,1],[1.0,.24,1.0],[1.3,1.0]],
+ [3, 6.2,'ff3ad0','1fd6ff','ffffff',[-.30,38,.36,0],[1.3,.20,1.0],[1.3,1.0]],
+ [3, 9.8,'3be07a','ffe02a','ffffff',[ .10,56,.26,1],[ .8,.28, .9],[1.3,1.0]],
+ [3,13.3,'8a5bff','ff3b3b','fff4ea',[ .70,42,.40,1],[1.5,.18,1.1],[1.4,1.0]],
+ [3,17.6,'19c8b0','ff7ab8','ffffff',[-.60,34,.30,0],[1.1,.26,1.0],[1.3,1.0]],
+ [3,22.4,'c8d4e6','8f8a84','ffffff',[ .25,64,.18,1],[ .9,.22,1.2],[1.5,1.0]],
+
+ [4, 3.1,'ff5a1e','3b7bff','000000',[-.35,-.10,7.0,.36],[.060,.10,1.0],[ .9,1.2]],
+ [4, 6.6,'ff2ea6','1fd6ff','000000',[ .30, .12,6.0,.40],[.050,.12,1.0],[ .9,1.2]],
+ [4,10.4,'ffc21e','8a5bff','000000',[-.10,-.18,8.5,.32],[.070,.08,1.2],[ .9,1.2]],
+ [4,14.0,'19c8b0','ff3b3b','000000',[ .55, .06,5.5,.44],[.045,.14, .8],[1.0,1.3]],
+ [4,18.5,'b6ff2a','2d5bff','000000',[-.60,-.06,9.5,.30],[.055,.09,1.3],[ .9,1.2]],
+ [4,23.2,'ff2030','ffb03a','000000',[ .15, .20,6.5,.38],[.065,.11,1.0],[ .9,1.2]],
+
+ [5, 2.5,'ff4f5e','ff962a','ffd62a',[ .45,4.6,.14,1.0],[ .00,1.0,1.0],[ .9,1.2]],
+ [5, 5.9,'6a3bff','ff3ad0','ffb0d8',[-.30,3.8,.18,1.0],[ .05,1.0,1.0],[ .9,1.2]],
+ [5, 9.3,'0a8f9a','1fd6ff','d8f6ff',[ .15,5.4,.10,1.2],[-.05, .9,1.2],[ .9,1.2]],
+ [5,12.6,'5fd62a','ffe02a','ff8a2a',[ .80,4.2,.16, .9],[ .10,1.1, .8],[ .9,1.2]],
+ [5,16.8,'c81e3a','ff6a8a','ffd0b0',[-.60,3.4,.20,1.0],[ .00,1.2,1.0],[1.0,1.3]],
+ [5,20.2,'2a2ad6','2d8bff','8ae6ff',[ .30,6.0,.12,1.3],[ .08, .9,1.3],[ .9,1.2]],
+ [5,24.4,'ffb01e','ff3b20','7a1e5a',[-.10,4.8,.15,1.0],[-.08,1.0,1.0],[ .9,1.2]],
+
+ [6, 3.6,'1f5bff','ff6a4a','ffffff',[ .08,.20,1.0, .10],[1.0,1.0],[2.0,1.6]],
+ [6, 7.3,'0fae6e','ffc23a','f4fff0',[-.12,.26,1.1,-.20],[ .9,1.0],[2.0,1.6]],
+ [6,11.6,'7a3bff','2ad6ff','ffffff',[ .25,.16, .9, .30],[1.0, .8],[2.0,1.6]],
+ [6,15.2,'d61e3a','ffb03a','fff0e6',[-.30,.22,1.2, .00],[ .8,1.2],[2.0,1.6]],
+ [6,19.7,'e69a1e','19c8b0','fffbe6',[ .40,.18,1.0,-.35],[ .9,1.0],[2.0,1.6]],
+ [6,23.9,'8f9aae','ff3b3b','ffffff',[-.05,.28,1.3, .20],[ .7,1.1],[2.0,1.6]],
+
+ [7, 2.7,'2c5cff','ff7a2a','000000',[ .30,1.0, .25,0],[5,0.80,0.70],[1.3,1.3]],
+ [7, 6.1,'19c8b0','ff3ad0','000000',[ .34,1.3,-.20,0],[4,0.80,0.70],[1.3,1.3]],
+ [7, 9.9,'c8d4e6','ffc23a','000000',[ .26, .8, .40,0],[6,0.64,0.63],[1.4,1.3]],
+ [7,13.5,'8a5bff','b6ff2a','000000',[ .32,1.5,-.35,0],[3,0.88,0.77],[1.3,1.3]],
+ [7,17.9,'d61e3a','1fd6ff','000000',[ .28,1.1, .10,0],[5,0.72,0.70],[1.3,1.3]],
+ [7,22.6,'3be07a','ff7ab8','000000',[ .36, .9, .50,0],[4,0.80,0.84],[1.4,1.4]]
+];
+const count=plates.length;
+const numeral=n=>['I','II','III','IV','V','VI','VII','VIII'][n];
+const order=plates.map((p,i)=>plates.slice(0,i).filter(q=>q[0]===p[0]).length);
+const title=i=>families[plates[i][0]][1]+' '+numeral(order[i]);
+const rgb=hex=>[0,2,4].map(k=>Math.pow(parseInt(hex.slice(k,k+2),16)/255,2.2));
+
+// Índice: una sección por familia, con sus miniaturas.
+const main=document.getElementById('main'),nav=document.getElementById('nav'),thumbs=[];
+families.forEach(([id,name,note],k)=>{
+ const chip=document.createElement('a');chip.href='#'+id;chip.textContent=name;nav.append(chip);
+ const section=document.createElement('section');section.id=id;
+ section.innerHTML=`<h2>${name}<small>${note}</small></h2>`;
+ const grid=document.createElement('div');grid.className='grid';section.append(grid);main.append(section);
+ plates.forEach((p,i)=>{
+  if(p[0]!==k)return;
+  const card=document.createElement('button');card.className='card';card.type='button';
+  card.setAttribute('aria-label',title(i));
+  const c=document.createElement('canvas');c.width=480;c.height=270;
+  const s=document.createElement('span');s.textContent=(i+1)+' · '+title(i);
+  card.append(c,s);card.addEventListener('click',()=>{location.hash='#'+(i+1)});
+  grid.append(card);thumbs[i]=c;
+ });
+});
+
+const canvas=document.getElementById('gl'),stage=document.getElementById('stage'),hud=document.getElementById('hud'),label=document.getElementById('label');
+const gl=canvas.getContext('webgl2',{alpha:false,depth:false,stencil:false,antialias:false});
+if(!gl){document.getElementById('fail').style.display='block';return}
+const vertex=`#version 300 es
+void main(){
+ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+ gl_Position=vec4(2.*p-1.,0.,1.);
+}`;
+const fragment=`#version 300 es
+precision highp float;
+out vec4 pixelColor;
+uniform vec3 iResolution,iA,iB,iC;
+uniform float iTime,iSeed;
+uniform int iKind;
+uniform vec4 iP,iQ;
+uniform vec2 iG;
+#line 1
+`+document.getElementById('scene').textContent;
+function shader(kind,code){
+ const s=gl.createShader(kind);gl.shaderSource(s,code);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+ return s;
+}
+const program=gl.createProgram();
+gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));
+gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));
+gl.linkProgram(program);
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+const u={};
+for(const name of ['iResolution','iTime','iSeed','iKind','iA','iB','iC','iP','iQ','iG'])u[name]=gl.getUniformLocation(program,name);
+const pad=a=>[a[0]||0,a[1]||0,a[2]||0,a[3]||0];
+function draw(i,w,h,time,size){
+ const [kind,seed,a,b,c,p,q,g]=plates[i];
+ gl.viewport(0,0,w,h);
+ gl.uniform3f(u.iResolution,w,h,1);
+ gl.uniform1f(u.iTime,time);gl.uniform1f(u.iSeed,seed);gl.uniform1i(u.iKind,kind);
+ gl.uniform3fv(u.iA,rgb(a));gl.uniform3fv(u.iB,rgb(b));gl.uniform3fv(u.iC,rgb(c));
+ gl.uniform4fv(u.iP,pad(p));gl.uniform4fv(u.iQ,pad(q));
+ gl.uniform2f(u.iG,g[0],g[1]*size);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+
+// Miniaturas: se dibujan una vez, de a pocas por cuadro, y quedan quietas.
+let pending=0,current=-1,seconds=0,last=0,scale=1,cost=0,frames=0;
+function paint(){
+ if(current>=0)return;
+ canvas.width=480;canvas.height=270;
+ for(let k=0;k<4&&pending<count;k++,pending++){
+  draw(pending,480,270,20,.6);
+  thumbs[pending].getContext('2d').drawImage(canvas,0,0);
+ }
+ if(pending<count)requestAnimationFrame(paint);
+}
+
+// Vista a pantalla completa. El número de lámina va en la dirección, así el botón atrás vuelve al índice.
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let hide=0;
+function wake(){hud.classList.remove('off');clearTimeout(hide);hide=setTimeout(()=>hud.classList.add('off'),2600)}
+function frame(ms){
+ if(current<0)return;
+ requestAnimationFrame(frame);
+ const dt=Math.min(.1,(ms-last)/1000||0);last=ms;
+ if(!still)seconds+=dt;
+ // Si el equipo no llega a 40 cuadros por segundo, baja la resolución interna.
+ cost+=(dt-cost)*.08;
+ if(++frames>45&&cost>.025&&scale>.4){scale*=.84;frames=0}
+ const r=Math.min(2,devicePixelRatio||1)*scale;
+ const w=Math.max(2,Math.round(canvas.clientWidth*r)),h=Math.max(2,Math.round(canvas.clientHeight*r));
+ if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h}
+ draw(current,w,h,20+seconds,r);
+}
+function route(){
+ const m=/^#(\d+)$/.exec(location.hash),n=m?parseInt(m[1],10):0;
+ if(n>=1&&n<=count){
+  const opening=current<0;
+  current=n-1;label.textContent=n+' / '+count+' · '+title(current);
+  stage.classList.add('on');stage.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+  cost=0;frames=0;wake();
+  if(opening){last=0;requestAnimationFrame(frame)}
+ }else if(current>=0){
+  const back=thumbs[current];
+  current=-1;stage.classList.remove('on');stage.setAttribute('aria-hidden','true');document.body.style.overflow='';
+  if(pending<count)requestAnimationFrame(paint);
+  if(back)back.parentElement.focus({preventScroll:false});
+ }
+}
+const go=step=>{location.replace('#'+((current+step+count)%count+1))};
+const leave=()=>{if(history.length>1)history.back();else location.hash=''};
+document.getElementById('prev').addEventListener('click',()=>go(-1));
+document.getElementById('next').addEventListener('click',()=>go(1));
+document.getElementById('close').addEventListener('click',leave);
+addEventListener('keydown',e=>{
+ if(current<0)return;
+ if(e.key==='ArrowRight')go(1);
+ if(e.key==='ArrowLeft')go(-1);
+ if(e.key==='Escape')leave();
+ wake();
+});
+// Deslizar pasa de lámina. Un toque muestra los controles.
+let startX=0,startY=0;
+canvas.addEventListener('pointerdown',e=>{startX=e.clientX;startY=e.clientY});
+canvas.addEventListener('pointerup',e=>{
+ const dx=e.clientX-startX,dy=e.clientY-startY;
+ if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy))go(dx<0?1:-1);
+ wake();
+});
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')wake()});
+addEventListener('hashchange',route);
+requestAnimationFrame(paint);
+route();
+})();
+</script>
+</body>
+</html>
