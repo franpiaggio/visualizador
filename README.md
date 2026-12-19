@@ -39,6 +39,7 @@ Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo
 | [Hilo](https://franpiaggio.github.io/visualizador/tornasol/hilo/) | Un hilo se abre en colores y vuelve a trenzarse. Mantené y arrastrá para tirar de la luz: al soltar vibra como una cuerda. | [`tornasol/hilo/`](tornasol/hilo/) |
 | [Estallido](https://franpiaggio.github.io/visualizador/tornasol/estallido/) | Corre sola. La imagen se pliega en espejo, después en ocho gajos, se vuelve túnel y estalla. | [`tornasol/estallido/`](tornasol/estallido/) |
 | [Oleaje](https://franpiaggio.github.io/visualizador/tornasol/oleaje/) | Corre sola. Las cintas empiezan planas, la cámara se inclina y el plano se vuelve un mar con relieve. Vuelo rasante hacia el sol. | [`tornasol/oleaje/`](tornasol/oleaje/) |
+| [Escarcha](https://franpiaggio.github.io/visualizador/tornasol/escarcha/) | Corre sola. El degradado se congela en un cristal de facetas que giran y destellan, y después se quiebra. | [`tornasol/escarcha/`](tornasol/escarcha/) |
 
 ## Siete formas de escuchar la misma pieza
 
