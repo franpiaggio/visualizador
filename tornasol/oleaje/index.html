@@ -40,7 +40,7 @@ const float LANE=1.15;   // separación entre calles
 const vec3 SUN=vec3(0.,.0995,.995);
 
 float now,front;                 // segundo del guion y punta del hilo
-float part,prism,kick;           // cintas separadas, espectro extra, golpe del pulso
+float part,prism,kick;           // cintas separadas, espectro extra, latido del pulso
 float relief,tilt,night,rise;    // altura de las olas, cámara inclinada, tramo azul, subida final
 
 mat2 rot(float a){ float s=sin(a),c=cos(a); return mat2(c,s,-s,c); }
@@ -91,10 +91,9 @@ vec2 path(float tau){
 
 // Forma de una cinta: cuánto se desvía del eje de su calle, y su torsión.
 // Las usan el dibujo de la cinta y el relieve, así la ola queda justo debajo de la luz.
-float curve(float x,float t,float k,float id){
+float curve(float x,float t,float k){
     return .20*sin(1.25*x+.29*t+k*2.1+SEED)
-          +.09*sin(2.7*x-.21*t+k*4.3+1.6*sin(.8*x+.13*t+k))
-          +.035*kick*sin(9.*x+2.094*id+3.*t);
+          +.09*sin(2.7*x-.21*t+k*4.3+1.6*sin(.8*x+.13*t+k));
 }
 float torsion(float x,float t,float k,float bend){
     return 1.+.45*sin(1.7*x+.19*t+k*3.3+1.3*SEED+2.2*bend);
@@ -103,7 +102,7 @@ float torsion(float x,float t,float k,float bend){
 // Una hoja de luz es el conjunto de nivel cero de este campo.
 // x: valor del campo. y: torsión. z: posición a lo largo.
 vec3 sheet(vec2 l,float t,float k,float id){
-    float bend=curve(l.x,t,k,id),twist=torsion(l.x,t,k,bend);
+    float bend=curve(l.x,t,k),twist=torsion(l.x,t,k,bend);
     float n=vn(vec2(1.4*l.x+7.*k+.06*t,1.2*l.y-.05*t+SEED))-.5;
     return vec3((l.y-bend)*twist+.10*n,twist,l.x);
 }
@@ -191,7 +190,7 @@ vec3 field(vec2 g,float t,float jitter){
 float height(vec2 g,float t){
     vec2 L=rot(FLOW)*g;
     float lane=floor(L.y/LANE+.5),k=2.37*lane;
-    float bend=curve(L.x,t,k,0.);
+    float bend=curve(L.x,t,k);
     float u=(L.y-lane*LANE-bend)*torsion(L.x,t,k,bend)/.17;
     return relief*bell(u)*(.72+.28*sin(1.3*L.x-.7*t+lane));
 }
@@ -240,7 +239,8 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     vec2 pulse=beat(T);
     kick=step(4.,T)*step(T,56.)*exp(-5.*pulse.y);
     tilt=smoothstep(12.,17.,T);
-    relief=.15*smoothstep(16.,23.,T)*(1.+.35*smoothstep(28.,40.,T))*(1.+.15*kick);
+    // El pulso solo late en el brillo. No mueve las cintas, las olas ni la cámara.
+    relief=.15*smoothstep(16.,23.,T)*(1.+.35*smoothstep(28.,40.,T));
     night=.6*smoothstep(27.,30.,T)*(1.-smoothstep(34.,38.,T));
     rise=smoothstep(50.,56.,T);
     float after=max(T-56.,0.);
@@ -255,16 +255,16 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     float tau=max(T-12.,0.);
     vec2 at=path(tau),ahead=path(tau+.15)-path(tau-.15);
     float yaw=tau>0.?atan(ahead.x,ahead.y):0.;
-    float pitch=mix(-.5*PI,-.21,tilt)+.05*tilt*sin(.43*tau)+.33*rise;
-    float alt=mix(1.,.3,smoothstep(13.5,19.5,T))+.10*tilt*sin(.31*tau+1.)+.25*rise;
+    float pitch=mix(-.5*PI,-.21,tilt)+.03*tilt*sin(.43*tau)+.33*rise;
+    // Vuela parejo, siempre por encima de la cresta más alta.
+    float alt=mix(1.,.15+relief,smoothstep(13.5,19.5,T))+.04*tilt*sin(.31*tau+1.)+.25*rise;
     // En vertical la imagen plana gira para recorrer el lado largo. Al inclinarse, el horizonte se endereza.
-    float roll=-.95*smoothstep(1.25,.65,res.x/res.y)*(1.-tilt)+.3*tilt*sin(.3*tau);
+    float roll=-.95*smoothstep(1.25,.65,res.x/res.y)*(1.-tilt)+.2*tilt*sin(.3*tau);
     vec2 q=rot(roll)*p;
     float cp=cos(pitch),sp=sin(pitch);
     vec3 rd=normalize(vec3(q.x,q.y*cp+sp,cp-q.y*sp));
     rd.xz=rot(-yaw)*rd.xz;
-    // La cámara sube y baja con la ola que tiene debajo, así nunca queda dentro del agua.
-    vec3 ro=vec3(at.x,alt+height(at,t),at.y);
+    vec3 ro=vec3(at.x,alt,at.y);
 
     // Rayo contra el relieve. Si las olas todavía no subieron, alcanza con el plano.
     float far=rd.y<-1e-4?-ro.y/rd.y:-1.,dist=far;
@@ -294,7 +294,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     if(dist>0.){
         vec3 pos=ro+rd*dist;
         vec2 g=pos.xz;
-        vec3 light=field(g,t,jitter)*(1.+.3*kick);
+        vec3 light=field(g,t,jitter)*(1.+.12*kick);
         col=vec3(.012,.009,.016);
         col+=vec3(.036,.012,.015)*smoothstep(-.3,.95,dot(p,vec2(.86,.5)))*(1.-tilt);
         col+=vec3(.008,.006,.020)*vn(1.6*g+vec2(.04*t,SEED));
