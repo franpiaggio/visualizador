@@ -207,18 +207,31 @@ vec3 field(vec2 g,float t,float jitter){
     light+=ribbon(l,vec2(-.05,.23),t,1.2,1.,shift,.045,.80,.85,.75,jitter);
     light+=ribbon(l,vec2(0),t,1.,0.,shift,.10,.84,cooler,1.,jitter);
     // Las costuras entre calles quedan a oscuras. Las vecinas aparecen antes de inclinar la cámara.
-    light*=smoothstep(.5*LANE,.5*LANE-.14,abs(l.y));
+    light*=smoothstep(.5*LANE,.5*LANE-.3,abs(l.y));
     return light*(lane==0.?1.:max(1.-INTRO,smoothstep(9.,12.,now)));
 }
 
-// Relieve: una loma bajo la cinta principal de cada calle. Con un ancho mayor da el oleaje
-// suavizado que sigue la cámara.
+// Relieve: una loma bajo la cinta principal de cada calle.
 float height(vec2 g,float t,float wide){
     vec2 L=rot(FLOW)*g;
     float lane=floor(L.y/LANE+.5),k=2.37*lane;
     float bend=curve(L.x,t,k);
     float u=(L.y-lane*LANE-bend)*torsion(L.x,t,k,bend)/wide;
-    return relief*bell(u)*(.72+.28*sin(1.3*L.x-.7*t+lane));
+    // La loma se apaga en la costura entre calles: sin esto queda un escalón fino, como una pared.
+    float seam=smoothstep(.5*LANE,.5*LANE-.15,abs(L.y-lane*LANE));
+    return relief*bell(u)*(.72+.28*sin(1.3*L.x-.7*t+lane))*seam;
+}
+
+// Oleaje suavizado que sigue la cámara: la suma de las lomas de las tres calles más cercanas,
+// ensanchadas y sin torsión. A diferencia de height(), no salta al pasar de una calle a otra.
+float swell(vec2 g,float t){
+    vec2 L=rot(FLOW)*g;
+    float base=floor(L.y/LANE+.5),sum=0.;
+    for(int j=-1;j<=1;j++){
+        float lane=base+float(j);
+        sum+=bell((L.y-lane*LANE-curve(L.x,t,2.37*lane))/.42);
+    }
+    return min(sum,1.);
 }
 
 // Polvo en tres planos. Lo ilumina lo que tenga cerca.
@@ -283,7 +296,9 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     float yaw=heading(tau);
     float pitch=mix(-.5*PI,-.21,tilt)+.33*rise;
     // Planea: sube de a poco al cruzar una ola y baja en el valle, siempre por encima de la cresta.
-    float alt=mix(1.,.10+.55*relief+.6*height(at,t,.5),ease(13.5,20.,T))+.25*rise;
+    // A medida que el vuelo acelera deja de seguir las olas y queda a altura pareja.
+    float follow=1.-smoothstep(24.,34.,T);
+    float alt=mix(1.,.10+relief*(.55+.6*mix(1.,swell(at,t),follow)),ease(13.5,20.,T))+.25*rise;
     // En vertical la imagen plana gira para recorrer el lado largo. Al inclinarse, el horizonte se endereza.
     // En las curvas la cámara se ladea hacia el lado del giro.
     float roll=-.95*smoothstep(1.25,.65,res.x/res.y)*(1.-tilt)-.7*tilt*(heading(tau+.25)-heading(tau-.25))/.5;

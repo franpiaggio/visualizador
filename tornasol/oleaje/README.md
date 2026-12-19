@@ -37,7 +37,7 @@ No hay corte ni fundido. Desde el primer cuadro hay una cámara en perspectiva a
 2. **Relieve.** `height()` levanta una loma bajo la cinta principal de cada calle. Usa las mismas `curve()` y `torsion()` que el dibujo, así la ola queda justo debajo de la luz.
 3. **Rayo.** `mainImage` avanza el rayo contra el relieve hasta 56 pasos, con pasos más largos a medida que se aleja, y afina el contacto con cinco bisecciones. Si no toca ninguna ola, usa el plano.
 4. **Agua.** La normal sale de `height()`. El suelo refleja el cielo y el sol con Fresnel y suma un velo tornasolado en los bordes. La distancia se funde con el horizonte.
-5. **Cámara.** `path()` da la posición: avanza a lo largo de las calles, cada vez más rápido, y las cruza en diagonal con un vaivén lento. `heading()` saca el rumbo de ese recorrido y la cámara se ladea en las curvas. La altura sigue una versión ensanchada del relieve: sube de a poco al cruzar una ola y baja en el valle, sin rebotes y siempre por encima de la cresta. Todas las transiciones usan `ease()`, que arranca y frena sin quiebres.
+5. **Cámara.** `path()` da la posición: avanza a lo largo de las calles, cada vez más rápido, y las cruza en diagonal con un vaivén lento. `heading()` saca el rumbo de ese recorrido y la cámara se ladea en las curvas. La altura sigue a `swell()`, una versión ensanchada y continua del relieve: sube de a poco al cruzar una ola y baja en el valle, siempre por encima de la cresta. Entre los segundos 24 y 34 deja de seguirla, y en la carrera final vuela a altura pareja. Todas las transiciones usan `ease()`, que arranca y frena sin quiebres.
 
 El lado rojo del espectro cae del lado de la cámara. Sin eso, la cara visible de cada ola sería siempre la azul.
 
