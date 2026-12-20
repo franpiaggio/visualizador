@@ -746,7 +746,11 @@ function physics(dt){
  if(finger.a<1e-3&&!want)finger.a=0;
  finger.flash*=Math.exp(-dt/.30);tap.age+=dt;
  fingerData.set([finger.x,finger.y,finger.a,finger.flash]);tapData.set([tap.x,tap.y,tap.age,0]);
- trail.forEach((t,k)=>{t.s*=Math.exp(-dt/.9);trailData.set([t.x,t.y,t.s<1e-3?0:t.s,0],4*k)});
+ // El rastro entra y sale de a poco: la miga más nueva aparece a medida que el dedo se aleja de ella y la
+ // más vieja se apaga al mismo paso, así nada se prende ni se corta de golpe.
+ if(!finger.down&&!finger.hover)edge+=(1-edge)*(1-Math.exp(-12*dt));
+ const e=edge*edge*(3-2*edge),newest=(slot+7)%8,oldest=slot%8;
+ trail.forEach((t,k)=>{t.s*=Math.exp(-dt/.9);const s=t.s*(k===newest?e:k===oldest?1-e:1);trailData.set([t.x,t.y,s<1e-3?0:s,0],4*k)});
  for(let n=Math.max(1,Math.ceil(dt*120)),h=dt/n;n--&&h>0;){
   for(const p of pulls){
    if(p.id>=0){
@@ -836,13 +840,16 @@ addEventListener('keydown',e=>{
 });
 // El dedo juega con la lámina. Un toque corto, además, muestra los controles.
 const taps=new Map();
-let crumb=[9,9],slot=0;
+let crumb=[9,9],slot=0,edge=1;
 function follow(x,y){
  finger.tx=x;finger.ty=y;
  // Si venía de lejos y ya no pesaba, arranca desde donde se apoya en lugar de cruzar la lámina.
  if(finger.a<.08){finger.x=x;finger.y=y}
  // Deja una miga cada tanto, para lo que queda prendido por donde pasó.
- if((finger.down>0||finger.hover)&&Math.hypot(x-crumb[0],y-crumb[1])>.045){const t=trail[slot++%8];t.x=x;t.y=y;t.s=1;crumb=[x,y]}
+ if(finger.down>0||finger.hover){
+  const d=Math.hypot(x-crumb[0],y-crumb[1]);
+  if(d>.045){const t=trail[slot++%8];t.x=x;t.y=y;t.s=1;crumb=[x,y];edge=0}else edge=d/.045;
+ }
 }
 canvas.addEventListener('pointerdown',e=>{
  const [x,y]=spot(e);
