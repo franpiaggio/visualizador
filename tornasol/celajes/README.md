@@ -2,20 +2,19 @@
 
 [Ver los celajes](https://franpiaggio.github.io/visualizador/tornasol/celajes/) · [Volver a Tornasol](../)
 
-Veinticuatro cielos de aerógrafo en un solo fragment shader 2D, en WebGL 2, sin texturas y sin sonido. Son seis familias de cuatro plantillas, y cada plantilla puede llevar cualquiera de ocho colores. Se mueven apenas: las nubes respiran, las cortinas se mecen y la brillantina titila, pero la composición no cambia.
+Veintidós cielos de aerógrafo en WebGL 2, sin texturas de imagen y sin sonido. Son cinco familias, y cada lámina puede llevar cualquiera de ocho colores. Se mueven apenas: las nubes respiran, las hebras de lluvia bajan despacio y la brillantina titila, pero la composición no cambia.
 
-Las composiciones son propias. Lo que tienen en común es el oficio: tinta lisa, bordes que se rompen en puntos, grano de papel y brillantina.
+Las composiciones son propias. Lo que tienen en común es el oficio: formas blandas, bordes que se deshacen en puntos, grano de papel y brillantina.
 
 ## Familias
 
 | Familia | Qué es | Láminas |
 | --- | --- | --- |
-| Nimbo | Nubes de copos con la base recta. La luz les da de un lado y el horizonte les tiñe la panza. | 1 a 4 |
-| Arco | Arcos iris de compás: rojo afuera, violeta adentro, un segundo arco tenue y niebla al pie. | 5 a 8 |
-| Boreal | Cortinas de rayos que cuelgan de un punto de fuga lejano. | 9 a 12 |
-| Vía | Una banda de polvo claro cruza la noche, con vetas oscuras. | 13 a 16 |
-| Rayos | Un abanico de luz sale de un foco escondido: bajo el horizonte, fuera de cuadro o detrás de una nube. | 17 a 20 |
-| Sierras | Lomas en capas que se aclaran con la distancia y se pierden en la bruma de su valle. | 21 a 24 |
+| Nimbo | Nubes pintadas como volumen, con la luz de costado o de atrás, y rocío debajo. | 1 a 6 |
+| Iris | Nubes con un velo de arco iris ancho y blando que pasa por detrás. | 7 a 10 |
+| Lluvia | Nubes que sueltan hebras de luz: un trazo tenue con cuentas que bajan y algún destello. | 11 a 14 |
+| Velo | Ondas anchas de luz sobre la noche, con los colores del arco iris lavados por tramos. | 15 a 18 |
+| Fulgor | Sin formas: una banda clara y un resplandor cálido sobre un degradado. | 19 a 22 |
 
 ## Colores
 
@@ -34,30 +33,31 @@ Ocho, cada uno con tres tintas. El número es el que va en la dirección.
 
 ## Cómo se recorre
 
-- El índice muestra las veinticuatro miniaturas por familia. Tocar una la abre a pantalla completa.
-- A los costados, con las flechas, deslizando o con los botones, cambia la plantilla. Cada paso cambia también de familia, y la plantilla entra con su color propio.
+- El índice muestra las miniaturas por familia. Tocar una la abre a pantalla completa.
+- A los costados, con las flechas, deslizando o con los botones, cambia la plantilla, que entra con su color propio.
 - Los círculos de abajo, o arriba y abajo, cambian el color sin tocar la composición.
 - La dirección guarda la lámina y el color: `#7` es la lámina 7 con su color propio y `#7-3` es la misma con el color 3.
 - Escape, el botón de cerrar o atrás vuelven al índice.
 
 ## Cómo está hecho
 
+El mismo shader se compila dos veces y cada lámina se pinta en dos pasadas.
+
+- **Primera pasada: la luz de las nubes.** Con `SOFT` definido, el shader recorre cada nube como un volumen: 28 pasos por píxel, y en cada uno mide cuánta nube hay hacia el sol. No guarda color sino luz, en una textura de un tercio del tamaño: sol en el rojo, ambiente en el verde, opacidad en el azul y rocío en el alfa. Agrandada queda blanda, que es lo que se busca.
+- **Las nubes.** Cada una es un cuerpo ancho y bajo más tres torres, con la base recta, y un ruido de copos (bultos redondos con el pliegue marcado) le come el borde. La sombra propia se mide solo con la forma grande, para que la luz quede lisa.
+- **Segunda pasada: la lámina.** Pinta el cielo, le pone color a la luz de las nubes con una rampa (sombra lavanda, medio tono rosado, filo cálido, luz casi blanca) y suma el arco, la lluvia, la brillantina, las estrellas y el grano, a tamaño completo.
+- **Bordes que se deshacen.** La textura de las nubes se lee con un temblor al azar de menos del 1 % del lado corto: donde hay borde, se rompe en puntos; donde no, no se nota. Otra lectura, con un temblor más grande, da el halo.
 - **Tinta, no luz.** Los colores entran en gamma y se mezclan así, como pigmento. No hay curva de película.
-- **Aerógrafo.** `spray()` rompe cada mezcla en puntos justo donde va por la mitad, con el grano del píxel. Los bordes de las nubes y de las sierras son eso. En los degradados anchos del cielo va a media fuerza, con `veil()`.
-- **Grano de papel.** Es quieto: sale de la posición del píxel, en dos tamaños, y no cambia con el tiempo. Aclara y oscurece la tinta y deja motas de color hasta en lo oscuro.
-- **Brillantina.** `glitter()` siembra puntos blancos y de color en tres tamaños. Cada familia decide dónde se juntan: bajo las nubes, sobre el arco, en la banda de polvo.
-- **Estrellas.** Unas pocas, con destello en cruz, en lugares que salen de la semilla.
-- **Nubes.** Cada nube son diez esferas en tres pisos, unidas con una unión suave. El relieve es el de la esfera que queda adelante en cada punto, más un rizo de ruido.
+- **Grano de papel.** Es quieto: sale de la posición del píxel, en dos tamaños, y no cambia con el tiempo.
+- **Brillantina y estrellas.** `glitter()` siembra puntos blancos y de color, más juntos alrededor de las nubes, del arco y de las hebras. Las estrellas son pocas, con destello en cruz.
 
-Cada lámina es una fila de datos: familia, semilla, color propio, `iP`, `iQ` y terminación (grano, brillantina).
+Cada lámina es una fila de datos: familia, semilla, color propio, `iP`, `iQ`, `iR`, `iU` y terminación (grano, brillantina).
 
-| Familia | `iP` | `iQ` |
-| --- | --- | --- |
-| Nimbo | x, y de la base, medio ancho, alto | ángulo de la luz, nubes de más, altura del medio del cielo, bruma |
-| Arco | x, y de la cima, radio, ancho de la banda | altura del medio del cielo, noche, franjas de adentro, niebla al pie |
-| Boreal | x, y de la fuga, cuánto baja la orilla, largo de los rayos | amplitud del pliegue, pliegues, cortinas, resplandor del horizonte |
-| Vía | ángulo, curvatura, ancho, corrimiento | vetas, centro, estrellas, resplandor del horizonte |
-| Rayos | x, y del foco, dirección, apertura | altura del medio del cielo, cantidad de rayos, nube tapando el foco, bruma |
-| Sierras | altura de la loma lejana, aspereza, frecuencia, capas | altura del medio del cielo, bruma, noche, x del resplandor |
+| Uniforme | Qué lleva |
+| --- | --- |
+| `iP` | Nubes: x, y de la base, medio ancho, alto. Velo: ángulo, amplitud, frecuencia, cantidad de ondas. Fulgor: ángulo, corrimiento, ancho y curvatura de la banda. |
+| `iQ` | Nubes: ángulo de la luz, cuánto viene de atrás, nubes de más, largo del rocío. Velo: separación, largo del cuerpo, ancho de la franja de color, corrimiento. Fulgor: x, y del resplandor, radio, estiramiento. |
+| `iR` | Cielo: altura del medio, bruma, noche, cantidad de estrellas. |
+| `iU` | Iris: x, y de la cima del arco, radio, ancho. Lluvia: inclinación, largo, hebras, destellos. Fulgor: ángulo del fondo, fuerza de la banda, ángulo del resplandor. |
 
-Si el equipo no llega a 40 cuadros por segundo, la página baja sola la resolución interna. Con `prefers-reduced-motion` las láminas quedan quietas.
+La textura de las nubes se pinta uno de cada tres cuadros, porque cambian despacio. Si el equipo no llega a 40 cuadros por segundo, la página achica primero esa textura y después la lámina. Con `prefers-reduced-motion` las láminas quedan quietas.

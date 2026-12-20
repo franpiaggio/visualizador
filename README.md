@@ -43,7 +43,7 @@ Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo
 | [Órbita](https://franpiaggio.github.io/visualizador/tornasol/orbita/) | Corre sola. Oleaje sigue de largo: la cámara sube, el mar resulta ser una esfera unida a otras por bandas de luz, y el mismo zoom sobre una vecina cierra el ciclo. | [`tornasol/orbita/`](tornasol/orbita/) |
 | [Atlas](https://franpiaggio.github.io/visualizador/tornasol/atlas/) | Corre sola. El recorrido de Órbita con otro dibujo: curvas de nivel en lugar de cintas, con el color según la altura. El mapa se inclina, resulta ser un relieve y después un mundo entre otros. | [`tornasol/atlas/`](tornasol/atlas/) |
 | [Láminas](https://franpiaggio.github.io/visualizador/tornasol/laminas/) | Cincuenta estudios de luz en 2D, casi quietos y sin sonido, en ocho familias. A los costados cambia la plantilla y los círculos le cambian el color. | [`tornasol/laminas/`](tornasol/laminas/) |
-| [Celajes](https://franpiaggio.github.io/visualizador/tornasol/celajes/) | Veinticuatro cielos de aerógrafo en 2D, casi quietos y sin sonido, en seis familias: nubes, arcos iris, cortinas boreales, la Vía Láctea, rayos y sierras. Cada uno puede llevar cualquiera de ocho colores. | [`tornasol/celajes/`](tornasol/celajes/) |
+| [Celajes](https://franpiaggio.github.io/visualizador/tornasol/celajes/) | Veintidós cielos de aerógrafo, casi quietos y sin sonido, en cinco familias: nubes pintadas como volumen, velos de arco iris, lluvia de luz, ondas sobre la noche y resplandores. Cada uno puede llevar cualquiera de ocho colores. | [`tornasol/celajes/`](tornasol/celajes/) |
 
 ## Siete formas de escuchar la misma pieza
 
