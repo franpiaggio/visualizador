@@ -32,7 +32,7 @@ El recorrido empieza entre pólipos bioluminiscentes y termina al borde de un ag
 
 [Ver las piezas](https://franpiaggio.github.io/visualizador/tornasol/) · [Diez variantes](https://franpiaggio.github.io/visualizador/tornasol/variantes/) · [Receta y código](tornasol/)
 
-Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo y grano. Cada pieza es un fragment shader con su propio recorrido y su sonido.
+Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo y grano. Cada pieza es un fragment shader con su propio recorrido y su sonido, salvo Láminas, que no tiene ninguno de los dos.
 
 | Pieza | Qué mirar | Guía y código |
 | --- | --- | --- |
@@ -40,6 +40,8 @@ Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo
 | [Estallido](https://franpiaggio.github.io/visualizador/tornasol/estallido/) | Corre sola. La imagen se pliega en espejo, después en ocho gajos, se vuelve túnel y estalla. | [`tornasol/estallido/`](tornasol/estallido/) |
 | [Oleaje](https://franpiaggio.github.io/visualizador/tornasol/oleaje/) | Corre sola. Las cintas empiezan planas, la cámara se inclina y el plano se vuelve un mar con relieve. Vuelo rasante hacia el sol. | [`tornasol/oleaje/`](tornasol/oleaje/) |
 | [Escarcha](https://franpiaggio.github.io/visualizador/tornasol/escarcha/) | Corre sola. El degradado se congela en un cristal de facetas que giran y destellan, y después se quiebra. | [`tornasol/escarcha/`](tornasol/escarcha/) |
+| [Órbita](https://franpiaggio.github.io/visualizador/tornasol/orbita/) | Corre sola. Oleaje sigue de largo: la cámara sube, el mar resulta ser una esfera unida a otras por bandas de luz, y el mismo zoom sobre una vecina cierra el ciclo. | [`tornasol/orbita/`](tornasol/orbita/) |
+| [Láminas](https://franpiaggio.github.io/visualizador/tornasol/laminas/) | Cincuenta estudios de luz en 2D, casi quietos y sin sonido, en ocho familias. A los costados cambia la plantilla y los círculos le cambian el color. | [`tornasol/laminas/`](tornasol/laminas/) |
 
 ## Siete formas de escuchar la misma pieza
 
