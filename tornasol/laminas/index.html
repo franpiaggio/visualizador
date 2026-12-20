@@ -28,11 +28,17 @@ h2 small{font-weight:400;color:#8f8b84;font-size:13px;margin-left:8px}
 #stage{position:fixed;inset:0;z-index:5;background:#000;display:none;touch-action:none}
 #stage.on{display:block}
 #stage canvas{display:block;width:100%;height:100%}
-#hud{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));opacity:1;transition:opacity .5s;background:linear-gradient(transparent,#000a)}
+#hud{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 14px calc(14px + env(safe-area-inset-bottom));opacity:1;transition:opacity .5s;background:linear-gradient(transparent,#000b)}
 #hud.off{opacity:0;pointer-events:none}
-#hud button{width:44px;height:44px;border-radius:999px;border:1px solid #ffffff40;background:#0008;color:#fff;font-size:20px;line-height:1;cursor:pointer}
-#hud button:focus-visible{outline:2px solid #fff}
+#tones{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+#tones button{position:relative;width:30px;height:30px;border-radius:999px;border:1px solid #ffffff66;padding:0;cursor:pointer}
+#tones button::after{content:"";position:absolute;inset:-7px}
+#tones button[aria-pressed=true]{outline:2px solid #fff;outline-offset:3px}
+#bar{display:flex;align-items:center;justify-content:center;gap:6px}
+#bar button{width:44px;height:44px;border-radius:999px;border:1px solid #ffffff40;background:#0008;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+#hud button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #hud output{min-width:150px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 6px #000}
+#hud output small{display:block;font-size:12px;color:#ffffffb3}
 #fail{display:none;margin-top:20px;color:#f0b9a8}
 footer{margin-top:40px;color:#7f7b75;font-size:13px}
 footer a{color:#bdb9b1}
@@ -41,15 +47,15 @@ footer a{color:#bdb9b1}
 <body>
 <header>
 <h1>Láminas</h1>
-<p>Cincuenta estudios de luz en shader 2D, en ocho familias. Tocá una para verla a pantalla completa. Se mueven apenas: respiran, no cambian.</p>
+<p>Cincuenta plantillas de luz en shader 2D, en ocho familias. Tocá una para verla a pantalla completa: a los costados cambia la plantilla y los círculos de abajo le cambian el color. Se mueven apenas: respiran, no cambian.</p>
 </header>
 <nav id="nav" aria-label="Familias"></nav>
 <p id="fail">WebGL 2 no está disponible en este navegador.</p>
 <main id="main"></main>
-<footer>Flechas o deslizar para pasar de una a otra. Escape o atrás para volver. · <a href="../">Tornasol</a></footer>
+<footer>A los costados, con las flechas o deslizando, cambia la plantilla. Los círculos, o arriba y abajo, le cambian el color. Escape o atrás para volver. · <a href="../">Tornasol</a></footer>
 <div id="stage" aria-hidden="true">
 <canvas id="gl" aria-label="Lámina a pantalla completa"></canvas>
-<div id="hud"><button id="prev" aria-label="Anterior">‹</button><output id="label"></output><button id="next" aria-label="Siguiente">›</button><button id="close" aria-label="Volver al índice">×</button></div>
+<div id="hud"><div id="tones" role="group" aria-label="Color"></div><div id="bar"><button id="prev" aria-label="Plantilla anterior">‹</button><output id="label"></output><button id="next" aria-label="Plantilla siguiente">›</button><button id="close" aria-label="Volver al índice">×</button></div></div>
 </div>
 <script id="scene" type="x-shader/x-fragment">
 // Láminas · Tornasol · Francisco Piaggio
@@ -282,40 +288,42 @@ vec3 trama(vec2 p){
     return col;
 }
 
-// 4 · Cometa. Una estela blanca con un flanco tibio; del otro lado se deshace en discos fuera de foco,
-// cada vez más chicos y más tenues.
-// iP: giro, curva, discos por unidad, alcance. iQ: ancho, corrimiento, chispas, lado de los discos.
+// 4 · Cometa. Una estela blanca con un flanco tibio. Del otro lado se le despegan unas hebras de luz
+// que se abren en abanico hacia la cola y se enfrían mientras se apagan.
+// iP: giro, curva, hebras, apertura del abanico. iQ: ancho, corrimiento, chispas, lado de las hebras.
+float ancho(float s){ return iQ.x*(.30+.95*smoothstep(-1.1,.95,s)); }
 vec3 cometa(vec2 p){
     p=rot(iP.x)*p;
     vec2 c=wave(p.x,0.,1.05)*.20*iP.y;
     float d=iQ.w*(p.y-c.x)*inversesqrt(1.+c.y*c.y),s=p.x;
-    float grow=smoothstep(-1.1,.95,s),w=iQ.x*(.30+.95*grow);
+    float grow=smoothstep(-1.1,.95,s),w=ancho(s);
     float core=bell(d/w)*(.12+1.9*grow*grow);
     // Flanco tibio, hacia abajo, ancho y blando.
     float below=max(-d,0.);
     float flank=smoothstep(.6*w,-.6*w,d)*exp(-below/(1.25*w))*(.08+1.1*grow);
     vec3 col=vec3(1.,.98,.96)*core*1.9+iA*flank*1.5+mix(iA,vec3(1),.5)*.5*bell((d+.5*w)/(.8*w))*grow;
-    // Discos: una trama al tresbolillo que sigue la estela.
-    float sp=1./iP.z;
-    vec2 g=vec2(s,d-.55*w)/sp;
-    float row=floor(g.y);
-    if(row>=0.){
-        g.x+=.5*mod(row,2.)+.37*S;
-        vec2 id=vec2(floor(g.x),row),q=vec2(fract(g.x)-.5,g.y-row-.5),jit=h2(id+S)-.5;
-        q-=.10*jit;
-        float r=.43*(1.-.065*row)*(.88+.24*jit.x),soft=.09+.035*row,ds=iQ.y*.09;
-        vec3 len=vec3(length(q+vec2(0,ds)),length(q),length(q-vec2(0,ds)));
-        vec3 disc=smoothstep(r,r-soft,len);
-        float fade=exp(-row/iP.w)*smoothstep(-.55,.25,s-.12*row)*(.55+.45*h1(id+S));
-        // Abajo queda el rojo, arriba el azul y en el medio el blanco.
-        col+=(vec3(1.,.97,.94)*disc+.35*iA*disc.r*(1.-disc.b)+.45*iB*disc.b*(1.-disc.r))*fade*1.15;
+    // Hebras: cada una sale de un punto de la estela y se aleja cada vez más rápido.
+    int n=int(iP.z);
+    for(int k=0;k<12;k++){
+        if(k>=n) break;
+        vec2 r=h2(vec2(float(k),S)+4.2),r2=h2(vec2(S,float(k))+1.7);
+        float t=max(mix(-.15,1.05,r.x)-s,0.),fan=.09*iP.w*(.22+r.y);
+        float dk=.42*w+fan*t*sqrt(t)+.010*sin(3.2*t+TAU*r2.x);
+        float slope=1.5*fan*sqrt(t)+.032*cos(3.2*t+TAU*r2.x);
+        float gap=(d-dk)*inversesqrt(1.+slope*slope);
+        float I=smoothstep(0.,.10,t)*exp(-t/(.45+.75*r2.y))*(.35+.65*r2.x);
+        // Algunas están en foco y otras no: las desenfocadas son más anchas y más tenues.
+        float want=.0017*(1.+5.*r.y*r.y*r2.y),lw=max(want,px),kk=.0017/lw;
+        // Cada color corre apenas corrido: el hilo queda irisado en los bordes.
+        vec3 line=kk*bell((gap+.0011*iQ.y*vec3(-1.,0.,1.))/lw)+.10*bell(gap/(7.*lw));
+        col+=mix(vec3(1.,.97,.93),mix(iB,vec3(1.),.35),smoothstep(0.,.9,t))*line*I*1.25;
     }
     // Chispas dentro de la estela, mínimas.
     vec2 f=vec2(s,d)*150.+7.*S,fi=floor(f);
     float pick=step(.80,h1(fi)),rad=max(.16,.9*px*150.);
-    col+=vec3(1.)*pick*bell(length(fract(f)-.5-.5*(h2(fi)-.5))/rad)*(.0256/(rad*rad))*iQ.z*1.2*bell(d/(1.9*w))*(.2+.8*grow);
-    // Velo azul del otro lado.
-    col+=iB*.05*smoothstep(0.,.3,d)*exp(-d/.45)*grow;
+    col+=vec3(1.)*pick*bell(length(fract(f)-.5-.5*(h2(fi)-.5))/rad)*(.0256/(rad*rad))*iQ.z*.45*bell(d/(1.6*w))*(.2+.8*grow);
+    // Velo frío del lado de las hebras.
+    col+=iB*.06*smoothstep(0.,.3,d)*exp(-d/.40)*grow;
     return col;
 }
 
@@ -478,12 +486,13 @@ const families=[
  ['prisma','Prisma','velos fríos con filo de arco iris'],
  ['aurora','Aurora','trazos de luz fuera de foco'],
  ['trama','Trama','luz dibujada con puntos'],
- ['cometa','Cometa','estela y discos desenfocados'],
+ ['cometa','Cometa','estela con hebras de luz'],
  ['seda','Seda','cintas de raso de color pleno'],
  ['bruma','Bruma','barridos de un solo color'],
  ['destello','Destello','olas oscuras con filos de luz']
 ];
-// Láminas: familia, semilla, tres colores, iP, iQ y terminación (grano, polvo).
+// Láminas: familia, semilla, tres colores, iP, iQ y terminación (grano, polvo). Cada una es una plantilla
+// con su color propio; a pantalla completa puede llevar cualquiera de los colores de su familia.
 const plates=[
  [0, 1.3,'5a1c06','ff8a1e','ffe2bf',[ .06,1.0,.30,1.0],[ .08,-.03,1.0],[1.3,.4]],
  [0, 4.1,'5c0f24','ff4f6e','ffe0ea',[-.15,1.0,.36, .8],[-.34, .03,1.3],[1.3,.4]],
@@ -548,8 +557,15 @@ const numeral=n=>['I','II','III','IV','V','VI','VII','VIII'][n];
 const order=plates.map((p,i)=>plates.slice(0,i).filter(q=>q[0]===p[0]).length);
 const title=i=>families[plates[i][0]][1]+' '+numeral(order[i]);
 const rgb=hex=>[0,2,4].map(k=>Math.pow(parseInt(hex.slice(k,k+2),16)/255,2.2));
+// Colores de cada familia: las ternas de sus láminas, en orden.
+const tones=families.map((f,k)=>plates.filter(p=>p[0]===k).map(p=>p.slice(2,5)));
+// Qué dos colores de la terna muestra el círculo de cada familia.
+const shown=[[1,0],[2,1],[0,1],[0,1],[0,1],[0,1],[0,1],[0,1]];
+// Recorrido a los costados: de familia en familia, así cada paso cambia de plantilla.
+const tour=plates.map((p,i)=>i).sort((a,b)=>order[a]-order[b]||plates[a][0]-plates[b][0]);
 
 // Índice: una sección por familia, con sus miniaturas.
+let fromIndex=false;
 const main=document.getElementById('main'),nav=document.getElementById('nav'),thumbs=[];
 families.forEach(([id,name,note],k)=>{
  const chip=document.createElement('a');chip.href='#'+id;chip.textContent=name;nav.append(chip);
@@ -562,12 +578,12 @@ families.forEach(([id,name,note],k)=>{
   card.setAttribute('aria-label',title(i));
   const c=document.createElement('canvas');c.width=480;c.height=270;
   const s=document.createElement('span');s.textContent=(i+1)+' · '+title(i);
-  card.append(c,s);card.addEventListener('click',()=>{location.hash='#'+(i+1)});
+  card.append(c,s);card.addEventListener('click',()=>{fromIndex=true;location.hash='#'+(i+1)});
   grid.append(card);thumbs[i]=c;
  });
 });
 
-const canvas=document.getElementById('gl'),stage=document.getElementById('stage'),hud=document.getElementById('hud'),label=document.getElementById('label');
+const canvas=document.getElementById('gl'),stage=document.getElementById('stage'),hud=document.getElementById('hud'),label=document.getElementById('label'),strip=document.getElementById('tones');
 const gl=canvas.getContext('webgl2',{alpha:false,depth:false,stencil:false,antialias:false});
 if(!gl){document.getElementById('fail').style.display='block';return}
 const vertex=`#version 300 es
@@ -599,8 +615,8 @@ gl.useProgram(program);
 const u={};
 for(const name of ['iResolution','iTime','iSeed','iKind','iA','iB','iC','iP','iQ','iG'])u[name]=gl.getUniformLocation(program,name);
 const pad=a=>[a[0]||0,a[1]||0,a[2]||0,a[3]||0];
-function draw(i,w,h,time,fine){
- const [kind,seed,a,b,c,p,q,g]=plates[i];
+function draw(i,w,h,time,fine,tone){
+ const [kind,seed,,,,p,q,g]=plates[i],[a,b,c]=tones[kind][tone];
  gl.viewport(0,0,w,h);
  gl.uniform3f(u.iResolution,w,h,1);
  gl.uniform1f(u.iTime,time);gl.uniform1f(u.iSeed,seed);gl.uniform1i(u.iKind,kind);
@@ -610,22 +626,34 @@ function draw(i,w,h,time,fine){
  gl.drawArrays(gl.TRIANGLES,0,3);
 }
 
-// Miniaturas: se dibujan una vez, de a pocas por cuadro, y quedan quietas. Llevan menos grano. Llevan menos grano. Llevan menos grano.
-let pending=0,current=-1,seconds=0,last=0,scale=1,cost=0,frames=0;
+// Miniaturas: se dibujan una vez, de a pocas por cuadro, y quedan quietas. Llevan menos grano y su color propio.
+let pending=0,current=-1,tone=0,seconds=0,last=0,scale=1,cost=0,frames=0;
 function paint(){
  if(current>=0)return;
  canvas.width=480;canvas.height=270;
  for(let k=0;k<4&&pending<count;k++,pending++){
-  draw(pending,480,270,20,.6);
+  draw(pending,480,270,20,.6,order[pending]);
   thumbs[pending].getContext('2d').drawImage(canvas,0,0);
  }
  if(pending<count)requestAnimationFrame(paint);
 }
 
-// Vista a pantalla completa. El número de lámina va en la dirección, así el botón atrás vuelve al índice.
+// Vista a pantalla completa. La lámina va en la dirección, así el botón atrás vuelve al índice.
+// Si lleva un color que no es el suyo, también: #27 o #27-3.
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let hide=0;
-function wake(){hud.classList.remove('off');clearTimeout(hide);hide=setTimeout(()=>hud.classList.add('off'),2600)}
+function wake(){hud.classList.remove('off');clearTimeout(hide);hide=setTimeout(()=>hud.classList.add('off'),4000)}
+// Un círculo por color de la familia, con el que está puesto marcado.
+function swatches(){
+ const kind=plates[current][0],[m,n]=shown[kind];
+ strip.replaceChildren(...tones[kind].map((t,k)=>{
+  const b=document.createElement('button');b.type='button';
+  b.style.background=`linear-gradient(135deg,#${t[m]} 50%,#${t[n]} 50%)`;
+  b.setAttribute('aria-label','Color '+(k+1));b.setAttribute('aria-pressed',k===tone);
+  b.addEventListener('click',()=>recolor(k));
+  return b;
+ }));
+}
 function frame(ms){
  if(current<0)return;
  requestAnimationFrame(frame);
@@ -637,25 +665,38 @@ function frame(ms){
  const r=Math.min(2,devicePixelRatio||1)*scale;
  const w=Math.max(2,Math.round(canvas.clientWidth*r)),h=Math.max(2,Math.round(canvas.clientHeight*r));
  if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h}
- draw(current,w,h,20+seconds,1);
+ draw(current,w,h,20+seconds,1,tone);
 }
 function route(){
- const m=/^#(\d+)$/.exec(location.hash),n=m?parseInt(m[1],10):0;
+ const m=/^#(\d+)(?:-(\d+))?$/.exec(location.hash),n=m?parseInt(m[1],10):0;
  if(n>=1&&n<=count){
   const opening=current<0;
-  current=n-1;label.textContent=n+' / '+count+' · '+title(current);
+  current=n-1;
+  const all=tones[plates[current][0]].length,k=m[2]?parseInt(m[2],10)-1:order[current];
+  tone=k>=0&&k<all?k:order[current];
+  label.innerHTML=`${title(current)}<small>color ${tone+1} de ${all}</small>`;
+  swatches();
   stage.classList.add('on');stage.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
   cost=0;frames=0;wake();
   if(opening){last=0;requestAnimationFrame(frame)}
  }else if(current>=0){
   const back=thumbs[current];
-  current=-1;stage.classList.remove('on');stage.setAttribute('aria-hidden','true');document.body.style.overflow='';
+  current=-1;fromIndex=false;stage.classList.remove('on');stage.setAttribute('aria-hidden','true');document.body.style.overflow='';
   if(pending<count)requestAnimationFrame(paint);
   if(back)back.parentElement.focus({preventScroll:false});
  }
 }
-const go=step=>{location.replace('#'+((current+step+count)%count+1))};
-const leave=()=>{if(history.length>1)history.back();else location.hash=''};
+// A los costados cambia la plantilla, que entra con su color propio.
+const go=step=>{location.replace('#'+(tour[(tour.indexOf(current)+step+count)%count]+1))};
+// El color cambia sin tocar la composición.
+function recolor(k){
+ const all=tones[plates[current][0]].length;
+ k=(k+all)%all;
+ location.replace('#'+(current+1)+(k===order[current]?'':'-'+(k+1)));
+ wake();
+}
+// Si se entró desde el índice, volver es ir atrás. Si se llegó por un enlace directo, se abre el índice.
+const leave=()=>{if(fromIndex)history.back();else location.hash=''};
 document.getElementById('prev').addEventListener('click',()=>go(-1));
 document.getElementById('next').addEventListener('click',()=>go(1));
 document.getElementById('close').addEventListener('click',leave);
@@ -663,15 +704,18 @@ addEventListener('keydown',e=>{
  if(current<0)return;
  if(e.key==='ArrowRight')go(1);
  if(e.key==='ArrowLeft')go(-1);
+ if(e.key==='ArrowUp'){recolor(tone+1);e.preventDefault()}
+ if(e.key==='ArrowDown'){recolor(tone-1);e.preventDefault()}
  if(e.key==='Escape')leave();
  wake();
 });
-// Deslizar pasa de lámina. Un toque muestra los controles.
+// Deslizar a los costados cambia la plantilla; hacia arriba o abajo, el color. Un toque muestra los controles.
 let startX=0,startY=0;
 canvas.addEventListener('pointerdown',e=>{startX=e.clientX;startY=e.clientY});
 canvas.addEventListener('pointerup',e=>{
  const dx=e.clientX-startX,dy=e.clientY-startY;
  if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy))go(dx<0?1:-1);
+ else if(Math.abs(dy)>50&&Math.abs(dy)>1.5*Math.abs(dx))recolor(tone+(dy<0?1:-1));
  wake();
 });
 canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')wake()});
