@@ -43,13 +43,14 @@ Ocho, cada uno con tres tintas. El número es el que va en la dirección.
 
 El mismo shader se compila dos veces y cada lámina se pinta en dos pasadas.
 
-- **Primera pasada: la luz de las nubes.** Con `SOFT` definido, el shader recorre cada nube como un volumen: 28 pasos por píxel, y en cada uno mide cuánta nube hay hacia el sol. No guarda color sino luz, en una textura de un tercio del tamaño: sol en el rojo, ambiente en el verde, opacidad en el azul y rocío en el alfa. Agrandada queda blanda, que es lo que se busca.
-- **Las nubes.** Cada una es un cuerpo ancho y bajo más tres torres, con la base recta, y un ruido de copos (bultos redondos con el pliegue marcado) le come el borde. La sombra propia se mide solo con la forma grande, para que la luz quede lisa.
-- **Segunda pasada: la lámina.** Pinta el cielo, le pone color a la luz de las nubes con una rampa (sombra lavanda, medio tono rosado, filo cálido, luz casi blanca) y suma el arco, la lluvia, la brillantina, las estrellas y el grano, a tamaño completo.
-- **Bordes que se deshacen.** La textura de las nubes se lee con un temblor al azar de menos del 1 % del lado corto: donde hay borde, se rompe en puntos; donde no, no se nota. Otra lectura, con un temblor más grande, da el halo.
+- **Primera pasada: la luz de las nubes.** Con `SOFT` definido, el shader recorre cada nube como un volumen: 40 pasos por píxel, y en cada uno mide cuánta nube hay hacia el sol. No guarda color sino luz, en una textura de dos tercios del tamaño de la lámina: sol en el rojo, ambiente en el verde, opacidad en el azul y rocío en el alfa.
+- **Las nubes.** Cada una es un cuerpo ancho y bajo más tres torres, con la base recta. Un ruido celular en tres escalas le come el borde y deja los copos: grandes, medianos y chicos. La sombra propia se mide de cerca con los copos medianos y de lejos con los grandes, y el ambiente baja en los pliegues entre copos.
+- **Borrador y franjas.** Al abrir una lámina, la textura de las nubes se pinta entera en borrador, con menos pasos, para que aparezca enseguida. Después se afina una franja por cuadro, de abajo hacia arriba, y sigue así: por eso las nubes respiran sin costar un cuadro entero.
+- **Segunda pasada: la lámina.** Pinta el cielo y le pone color a la luz de las nubes: el cuerpo va de un rosa claro arriba a un malva en la base y en los pliegues, y donde le da el sol pasa por un filo cálido y llega a una luz crema, no a blanco puro. Encima van el arco, la lluvia, la brillantina, las estrellas y el grano, a tamaño completo.
+- **Borde.** La textura de las nubes se lee con un temblor al azar muy chico, que le da al borde el punteado del aerógrafo sin desdibujarlo.
 - **Tinta, no luz.** Los colores entran en gamma y se mezclan así, como pigmento. No hay curva de película.
 - **Grano de papel.** Es quieto: sale de la posición del píxel, en dos tamaños, y no cambia con el tiempo.
-- **Brillantina y estrellas.** `glitter()` siembra puntos blancos y de color, más juntos alrededor de las nubes, del arco y de las hebras. Las estrellas son pocas, con destello en cruz.
+- **Brillantina y estrellas.** Pocas. `glitter()` siembra puntos finos, algo más juntos alrededor de las nubes, del arco y de las hebras, y cada lámina lleva de una a tres estrellas con destello en cruz.
 
 Cada lámina es una fila de datos: familia, semilla, color propio, `iP`, `iQ`, `iR`, `iU` y terminación (grano, brillantina).
 
@@ -60,4 +61,4 @@ Cada lámina es una fila de datos: familia, semilla, color propio, `iP`, `iQ`, `
 | `iR` | Cielo: altura del medio, bruma, noche, cantidad de estrellas. |
 | `iU` | Iris: x, y de la cima del arco, radio, ancho. Lluvia: inclinación, largo, hebras, destellos. Fulgor: ángulo del fondo, fuerza de la banda, ángulo del resplandor. |
 
-La textura de las nubes se pinta uno de cada tres cuadros, porque cambian despacio. Si el equipo no llega a 40 cuadros por segundo, la página achica primero esa textura y después la lámina. Con `prefers-reduced-motion` las láminas quedan quietas.
+Si el equipo no llega a 40 cuadros por segundo, la página afina franjas más angostas, después achica la textura de las nubes y recién al final, la lámina. Con `prefers-reduced-motion` las láminas quedan quietas.

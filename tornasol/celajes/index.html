@@ -113,24 +113,20 @@ Cloud cloudAt(int k){
 
 #ifdef SOFT
 // ---------------------------------------------------------------- primera pasada: la luz de las nubes
-float hash31(vec3 p){
-    p=fract(p*.1031); p+=dot(p,p.zyx+31.32);
-    return fract((p.x+p.y)*p.z);
+vec3 hash33(vec3 p){
+    p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33);
+    return fract((p.xxy+p.yxx)*p.zyx);
 }
-float vn3(vec3 p){
-    vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-    return mix(mix(mix(hash31(i),hash31(i+vec3(1.,0.,0.)),f.x),mix(hash31(i+vec3(0.,1.,0.)),hash31(i+vec3(1.,1.,0.)),f.x),f.y),
-               mix(mix(hash31(i+vec3(0.,0.,1.)),hash31(i+vec3(1.,0.,1.)),f.x),mix(hash31(i+vec3(0.,1.,1.)),hash31(i+1.),f.x),f.y),f.z);
-}
-// Ruido de copos: bultos redondos con el pliegue marcado entre uno y otro.
-float billow(vec3 p,int oct){
-    float a=.5,s=0.,n=0.;
-    for(int i=0;i<4;i++){
-        if(i>=oct) break;
-        s+=a*abs(2.*vn3(p)-1.); n+=a;
-        p=p*2.03+vec3(7.1,3.7,5.3); a*=.56;
+// Ruido celular dado vuelta: vale 1 en el centro de cada celda y cae hacia los bordes. Con él se come la
+// forma grande de la nube y quedan los copos: redondos, con el pliegue marcado entre uno y otro.
+float worley(vec3 p){
+    vec3 i=floor(p),f=fract(p);
+    float d=1.;
+    for(int z=-1;z<=1;z++) for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+        vec3 g=vec3(float(x),float(y),float(z)),r=g+hash33(i+g)-f;
+        d=min(d,dot(r,r));
     }
-    return s/n;
+    return 1.-sqrt(d);
 }
 float smax(float a,float b,float k){ return max(a,b)+log(1.+exp(-k*abs(a-b)))/k; }
 // La forma grande de una nube: un cuerpo ancho y bajo, tres torres y la base recta. Vale 1 en el centro,
@@ -147,22 +143,29 @@ float envelope(vec3 q,Cloud c){
         vec3 t=(d-vec3((1.5*r.x-.75)*W*(1.-s),(.48+.34*r.y)*H,(r.y-.5)*.5*Z))/vec3(1.15*s*W,(.38+.26*r.y)*H,1.4*s*Z);
         E=smax(E,1.-dot(t,t),5.);
     }
-    return E-2.5*smoothstep(.05*H,-.10*H,d.y);
+    return 1.12*E-2.5*smoothstep(.03*H,-.06*H,d.y);
 }
 int NC;
 Cloud CL[4];
-// Cuánta nube hay en un punto. `hgt` es la altura dentro de la nube, de 0 en la base a 1 arriba.
-float density(vec3 q,int oct,out float hgt){
+// Cuánta nube hay en un punto. Con `lod` 0 mide solo los copos grandes (alcanza para la sombra lejana); con
+// 1 suma los medianos y con 2, los chicos. `hgt` es la altura dentro de la nube, de 0 a 1, y `fold` vale
+// poco en los pliegues entre copos y mucho en el centro de cada uno.
+float density(vec3 q,int lod,out float hgt,out float fold){
     float E=-1e3,W=1.;
-    hgt=0.;
+    hgt=0.; fold=0.;
     for(int k=0;k<4;k++){
         if(k>=NC) break;
         float e=envelope(q,CL[k]);
         if(e>E){ E=e; W=CL[k].W; hgt=(q.y-CL[k].c.y)/CL[k].H; }
     }
-    if(E<-.70) return 0.;
-    float b=billow(q*(2.8/W)+vec3(3.1*S,1.3*S-.005*iTime,.7*S+.008*iTime),oct);
-    return clamp((.85*E+.80*(b-.32))*3.4,0.,1.);
+    if(E<0.) return 0.;
+    vec3 n=q*(3.0/W)+vec3(3.1*S,1.3*S-.004*iTime,.7*S+.006*iTime);
+    float w=worley(n);
+    if(lod==1) w=.64*w+.36*worley(2.03*n+7.3);
+    if(lod==2) w=.54*w+.30*worley(2.03*n+7.3)+.16*worley(4.1*n+13.1);
+    fold=w;
+    // La base se come menos: queda más pareja que la cima.
+    return clamp(7.*(1.15*E-.95*(1.-w)*mix(.40,1.,smoothstep(0.,.30,hgt))),0.,1.);
 }
 void main(){
     vec2 uv=gl_FragCoord.xy/iResolution.xy;
@@ -184,24 +187,29 @@ void main(){
         mist+=step(.01,iQ.w)*bell(d.x/(.58*W*(1.-.25*dy/len)))*fall*(.45+.55*fbm1(6.*d.x/W+3.*S+9.*float(k)));
     }
     mist=clamp(mist,0.,1.);
-    if(near<-.95){ pixelColor=vec4(0.,0.,0.,mist); return; }
+    if(near<-.30){ pixelColor=vec4(0.,0.,0.,mist); return; }
     vec3 L=normalize(vec3(cos(iQ.x),sin(iQ.x),iQ.y));
-    const int N=28;
-    float W0=CL[0].W,SIG=18./W0,dz=2.*Zm/float(N),T=1.,R=0.,A=0.;
-    for(int i=0;i<N;i++){
-        vec3 q=vec3(p,-Zm+(float(i)+.5)*dz);
-        float h,rho=density(q,4,h);
+    // El borrador recorre la nube con menos pasos y sin los copos chicos: se ve enseguida y después se afina.
+    int N=iDraft>.5?18:40,lod=iDraft>.5?1:2;
+    float W0=CL[0].W,SIG=22./W0,dz=2.*Zm/float(N),T=1.,R=0.,A=0.,jit=h1(gl_FragCoord.xy+S);
+    for(int i=0;i<40;i++){
+        if(i>=N) break;
+        vec3 q=vec3(p,-Zm+(float(i)+jit)*dz);
+        float h,fold,rho=density(q,lod,h,fold);
         if(rho<.004) continue;
-        // Cuánta nube hay entre este punto y el sol.
-        float tau=0.,t=0.,hh;
-        for(int k=0;k<4;k++){
-            float st=W0*(.07+.05*float(k));
+        // Cuánta nube hay entre este punto y el sol: de cerca con los copos medianos, de lejos con los grandes.
+        // En el borrador, tres muestras más largas y solo con los copos grandes.
+        float tau=0.,t=0.,hh,ff;
+        for(int k=0;k<5;k++){
+            if(iDraft>.5&&k>2) break;
+            float st=W0*(.030+.030*float(k))*(1.+.9*iDraft);
             t+=st;
-            tau+=density(q+L*t,1,hh)*st;
+            tau+=density(q+L*t,k<2&&iDraft<.5?1:0,hh,ff)*st;
         }
         float a=1.-exp(-rho*SIG*dz);
-        R+=T*a*exp(-.34*SIG*tau);
-        A+=T*a*clamp(.30+.75*h,0.,1.);
+        R+=T*a*exp(-.30*SIG*tau);
+        // El ambiente baja hacia la base y en los pliegues entre copos.
+        A+=T*a*clamp(.30+.75*h,0.,1.)*(.55+.45*smoothstep(.30,.80,fold));
         T*=1.-a;
         if(T<.03) break;
     }
@@ -292,16 +300,16 @@ vec3 glitter(vec2 p,float dens){
     }
     return acc;
 }
-// El color de la nube según la luz que le llega: sombra fría, medio tono rosado, filo cálido y luz casi blanca.
+// El color de la nube. El cuerpo va de un rosa claro arriba a un lavanda en la base y en los pliegues;
+// donde le da el sol pasa por un filo cálido y llega a una luz crema, no a blanco puro.
 vec3 nubeColor(float lit,float amb){
-    vec3 shadow=mix(mix(iB,vec3(.60,.56,.80),.55),vec3(1.),.22)*(.74+.26*amb);
-    vec3 mid=mix(mix(iC,vec3(1.,.62,.72),.45),vec3(1.),.42);
-    vec3 warm=mix(mix(iC,vec3(1.,.80,.30),.55),vec3(1.),.12);
-    vec3 c=mix(shadow,mid,smoothstep(.02,.30,lit));
-    c=mix(c,warm,.85*smoothstep(.14,.42,lit)*(1.-smoothstep(.44,.80,lit)));
-    c=mix(c,HI,smoothstep(.40,.82,lit));
-    // La panza de la nube queda un tono más abajo que la cima.
-    return mix(c,mix(mid,shadow,.35),.30*(1.-amb)*smoothstep(.36,.72,lit));
+    vec3 shadow=mix(mix(iB,vec3(.66,.56,.78),.68),vec3(1.),.16);
+    vec3 body=mix(mix(iC,vec3(1.,.70,.76),.50),vec3(1.),.46);
+    vec3 warm=mix(mix(iC,vec3(1.,.80,.36),.50),vec3(1.),.18);
+    vec3 c=mix(shadow,body,smoothstep(.18,.92,amb));
+    c=mix(c,warm,.72*smoothstep(.05,.40,lit)*(1.-smoothstep(.44,.88,lit)));
+    // Al sol, el centro de cada copo llega a crema y el pliegue se queda en el tono del cuerpo.
+    return mix(c,mix(body,mix(HI,warm,.08),smoothstep(.25,.85,amb)),smoothstep(.40,.92,lit));
 }
 
 // 1 · Iris. Un velo de arco iris pasa por detrás de la nube: ancho, blando y más claro por dentro.
@@ -315,10 +323,11 @@ vec3 iris(vec3 col,vec2 p){
     float gap=(.35+.65*smoothstep(.20,.75,fbm1(along*R*2.4+4.*S+.10*sw(.05,2.))))*up;
     vec3 bow=prism(.5+.40*x)*bell(x/1.35)+.22*prism(.5-.40*x2)*bell(x2/1.35);
     bow=mix(bow,vec3(dot(bow,vec3(.34))),.50*iR.z);
-    col=mix(col,HI,.16*up*smoothstep(.6,-3.5,x)*(1.-.5*iR.z));
-    col=mix(col,HI,.22*gap*bell(x/.8));
-    vec3 v=clamp(bow*gap*(1.05-.50*iR.z)*(1.+iG.x*1.2*(G-.5)),0.,1.);
-    DENS+=.55*dot(v,vec3(.34));
+    bow=mix(bow,vec3(dot(bow,vec3(.34))),.18);
+    col=mix(col,HI,.08*up*smoothstep(.6,-3.5,x)*(1.-.5*iR.z));
+    col=mix(col,HI,.10*gap*bell(x/.8));
+    vec3 v=clamp(bow*gap*(.74-.30*iR.z)*(1.+iG.x*1.2*(G-.5)),0.,1.);
+    DENS+=.25*dot(v,vec3(.34));
     return 1.-(1.-col)*(1.-v);
 }
 
@@ -337,18 +346,18 @@ vec3 lluvia(vec3 col,vec2 p,float a){
     float L=iU.y*2.*HALF.y*(.40+.60*r.y),v0=.06*L*r.x;
     float fade=smoothstep(0.,.08,v-v0)*(1.-smoothstep(.45*L,L,v));
     // El trazo: ancho y tenue. Las cuentas: puntos redondos que bajan.
-    float soft=.30*exp(-abs(f)/.0050)+.10*exp(-abs(f)/.016);
+    float soft=.22*exp(-abs(f)/.0050)+.07*exp(-abs(f)/.016);
     float k=22.*(.7+.6*r.x),ph=k*v+7.*r.y-.08*iTime*(.6+.8*r.y),bead=fract(ph)-.5;
     float size=.0030+.0030*h1(vec2(floor(ph),id+S));
     float dot_=exp(-(f*f+bead*bead/(k*k))/(size*size))*step(.35,h1(vec2(floor(ph)+3.,id)));
-    float I=(soft+.95*dot_)*fade,I2=0.;
+    float I=(soft+.75*dot_)*fade,I2=0.;
     for(int g=0;g<3;g++){
         if(float(g)>=iU.w) break;
         float fg=float(g),vg=v0+L*(.10+.62*h1(vec2(id+9.1*fg,S+3.)));
-        I2+=estrella(vec2(f,v-vg),.28+.50*h1(vec2(id+fg,S+8.)))*(.65+.35*sw(.6+.3*fg,id+2.*fg));
+        I2+=.8*estrella(vec2(f,v-vg),.22+.40*h1(vec2(id+fg,S+8.)))*(.65+.35*sw(.6+.3*fg,id+2.*fg));
     }
     vec3 tint=mix(HI,mix(iC,vec3(1.,.90,.60),.5),.30+.30*r.x);
-    DENS+=.55*fade*bell(f/(.40*cell));
+    DENS+=.25*fade*bell(f/(.40*cell));
     return mix(col,tint,.9*clamp(I,0.,1.)*(1.-a))+tint*I2*fade*(1.-a);
 }
 
@@ -378,10 +387,10 @@ vec3 velo(vec2 p,float y){
         float sdn=depth/band;
         float hue=bell((sdn-.55)/.50)*front*smoothstep(.30,.70,fbm1(.8*q.x+3.*fi+4.*S+11.));
         vec3 white=mix(mix(iB,HI,.70),HI,exp(-depth/(.25*body)));
-        vec3 light=white*(.62*B+.30*Gl)+.62*mix(prism(1.-.90*clamp(sdn,0.,1.1)),HI,.22)*hue;
+        vec3 light=white*(.50*B+.22*Gl)+.50*mix(prism(1.-.90*clamp(sdn,0.,1.1)),HI,.26)*hue;
         light*=strength*(1.+iG.x*.9*(G-.5));
         col=1.-(1.-col)*(1.-clamp(light,0.,1.));
-        DENS+=strength*(.45*B+.40*hue+.5*Gl);
+        DENS+=strength*(.20*B+.18*hue+.22*Gl);
     }
     col+=stars(p,int(iR.w+.5),.20,1.);
     return col;
@@ -398,12 +407,12 @@ vec3 fulgor(vec2 p){
     vec2 e=rot(iU.z)*(p-iQ.xy*HALF);
     e.x/=iQ.w;
     float glow=bell(length(e)/(iQ.z*(1.+.03*sw(.06,2.))));
-    col=mix(col,mix(HI,iB,.18),.88*iU.y*spray(band,.28));
+    col=mix(col,mix(HI,iB,.30),.74*iU.y*spray(band,.28));
     col=mix(col,iC,.92*spray(glow,.28));
     col=mix(col,mix(iC,HI,.50),.55*spray(glow*glow*glow,.28));
     // Donde la banda cruza el resplandor queda un rosa.
     col=mix(col,mix(iC,vec3(1.,.62,.76),.6),.30*band*glow*(1.-glow));
-    DENS=.07+.22*band+.18*glow;
+    DENS=.03+.10*band+.08*glow;
     col+=stars(p,int(iR.w+.5),.25,.8)*(1.-.8*max(band,glow));
     return col;
 }
@@ -416,7 +425,7 @@ void main(){
     // El grano no cambia con el tiempo: es el papel. Dos tamaños, para que no se vea digital.
     G=.62*grain(frag,0.)+.38*grain(floor(frag*.5),1.);
     HI=mix(vec3(1.),iC,.16);
-    DENS=.10;
+    DENS=.035;
     float y=uv.y,a=0.;
     vec3 col;
     if(iKind<3){
@@ -424,19 +433,19 @@ void main(){
         // La luz de las nubes se lee con un temblor chico, que rompe el borde en puntos, y con uno grande,
         // que da el halo. Los dos se miden contra el lado corto, así se ven igual en cualquier tamaño.
         vec2 j=(vec2(grain(frag,7.),grain(frag,9.))-.5)*min(res.x,res.y)/res;
-        vec4 s=texture(iSoft,uv+.008*j),wide=texture(iSoft,uv+.062*j.yx);
+        vec4 s=texture(iSoft,uv+.0022*j),wide=texture(iSoft,uv+.040*j.yx);
         a=s.b;
         if(iKind==1) col=iris(col,p);
         // Resplandor alrededor de lo que está al sol.
-        col=mix(col,mix(HI,iC,.25),.34*wide.r*(1.-a));
+        col=mix(col,mix(HI,iC,.25),.10*wide.r*(1.-a));
         col=mix(col,nubeColor(s.r/max(a,1e-3),s.g/max(a,1e-3)),a);
         // Rocío: una veladura clara y, encima, puntos.
         float m=s.a*(1.-a);
-        col=mix(col,HI,.18*m);
-        col=mix(col,HI,.85*step(1.-.42*m*sqrt(m),grain(frag,13.)));
-        DENS+=.50*wide.b+.6*m;
+        col=mix(col,HI,.14*m);
+        col=mix(col,HI,.80*step(1.-.26*m*sqrt(m),grain(frag,13.)));
+        DENS+=.22*wide.b+.6*m;
         if(iKind==2) col=lluvia(col,p,a);
-        col+=stars(p,int(iR.w+.5),.45,1.)*(1.-a);
+        col+=stars(p,int(iR.w+.5),.45,.85)*(1.-a);
     }
     else if(iKind==3) col=velo(p,y);
     else col=fulgor(p);
@@ -474,31 +483,31 @@ const tones=[
 ];
 // Láminas: familia, semilla, color propio, iP (nubes), iQ (luz), iR (cielo), iU (arco o velo) y terminación (grano, brillantina).
 const plates=[
- [0, 1.3,0,[-.15,-.35,.55,.75],[ 2.2,-.35,1,.6],[.55,.5,0,4],[0,0,0,0],[1,1]],
- [0, 4.1,2,[ .35,-.30,.42,.95],[  .9,-.30,1,.0],[.65,.3,0,3],[0,0,0,0],[1,1]],
- [0, 7.7,6,[ .00,-.05,.50,.60],[ .35,-.10,2,.7],[.50,.5,0,3],[0,0,0,0],[1,1]],
- [0,11.2,5,[-.10, .10,.40,.80],[ 2.6, .60,3,.4],[.45,.6,0,5],[0,0,0,0],[1,1]],
- [0,15.9,3,[-.42,-.55,.46,1.15],[ .6,-.25,2,.5],[.60,.4,0,4],[0,0,0,0],[1,1]],
- [0,19.4,1,[-.30,-.80,.50,.80],[ 2.8, .50,3,.0],[.50,.9,1,6],[0,0,0,0],[1,1]]
+ [0, 1.3,0,[-.15,-.35,.60,.75],[ 2.5, .25,1,.6],[.55,.5,0,2],[0,0,0,0],[1,1]],
+ [0, 4.1,2,[ .35,-.32,.46,.95],[  .7, .20,1,.0],[.65,.3,0,1],[0,0,0,0],[1,1]],
+ [0, 7.7,6,[ .00,-.05,.52,.60],[ .35, .30,2,.7],[.50,.5,0,1],[0,0,0,0],[1,1]],
+ [0,11.2,5,[-.10, .10,.40,.80],[ 2.6, .60,3,.4],[.45,.6,0,2],[0,0,0,0],[1,1]],
+ [0,15.9,3,[-.42,-.55,.48,1.15],[ .6, .15,2,.5],[.60,.4,0,2],[0,0,0,0],[1,1]],
+ [0,19.4,1,[-.30,-.80,.50,.80],[ 2.8, .50,3,.0],[.50,.9,1,3],[0,0,0,0],[1,1]]
 ,
- [1, 2.2,6,[ .38,-.45,.50,.75],[2.3,-.30,1,.3],[.55,.5,0,3],[-.25, .62,1.25,.16],[1,1]],
- [1, 5.6,0,[-.30,-.25,.46,.85],[ .8,-.30,1,.0],[.55,.4,0,4],[ .75,1.05,1.90,.15],[1,1]],
- [1, 9.1,1,[ .00,-.85,.55,.70],[2.7, .50,2,.0],[.50,.9,1,6],[ .10, .55,1.00,.14],[1,1]],
- [1,16.3,2,[-.45, .25,.34,.80],[ .5,-.20,1,.5],[.60,.4,0,3],[ .35, .05, .85,.14],[1,1]],
+ [1, 2.2,6,[ .38,-.45,.50,.75],[2.3,-.30,1,.3],[.55,.5,0,1],[-.25, .62,1.25,.16],[1,1]],
+ [1, 5.6,0,[-.30,-.25,.46,.85],[ .8,-.30,1,.0],[.55,.4,0,2],[ .75,1.05,1.90,.15],[1,1]],
+ [1, 9.1,1,[ .00,-.85,.55,.70],[2.7, .50,2,.0],[.50,.9,1,3],[ .10, .55,1.00,.14],[1,1]],
+ [1,16.3,2,[-.45, .25,.34,.80],[ .5,-.20,1,.5],[.60,.4,0,1],[ .35, .05, .85,.14],[1,1]],
 
- [2, 3.4,2,[ .00, .35,.62,.60],[2.4,-.20,0,.5],[.60,.4,0,3],[ .10,.55,13,2],[1,1]],
- [2, 6.8,3,[-.35, .30,.45,.80],[ .7,-.30,1,.3],[.60,.5,0,3],[-.35,.60,10,2],[1,1]],
- [2,12.5,5,[ .25, .50,.60,.60],[2.6,-.20,2,.4],[.50,.5,0,4],[ .20,.65,14,3],[1,1]],
- [2,20.2,4,[ .10, .10,.50,.70],[ .4,-.20,1,.4],[.50,.5,0,3],[ .00,.50,11,2],[1,1]],
+ [2, 3.4,2,[ .00, .35,.62,.60],[2.4,-.20,0,.5],[.60,.4,0,1],[.10,.55,13,1],[1,1]],
+ [2, 6.8,3,[-.35, .30,.45,.80],[ .7,-.30,1,.3],[.60,.5,0,1],[-.35,.60,10,1],[1,1]],
+ [2,12.5,5,[ .25, .50,.60,.60],[2.6,-.20,2,.4],[.50,.5,0,2],[.20,.65,14,2],[1,1]],
+ [2,20.2,4,[ .10, .10,.50,.70],[ .4,-.20,1,.4],[.50,.5,0,1],[.00,.50,11,1],[1,1]],
 
- [3, 1.9,1,[ .45,.16,2.2,2],[.50,.34,.30, .05],[0,.6,1,5],[0,0,0,0],[1,1]],
- [3, 8.3,5,[-.30,.12,2.8,3],[.40,.26,.24,-.02],[0,.5,1,5],[0,0,0,0],[1,1]],
- [3,13.1,7,[ .10,.20,1.6,2],[.60,.42,.34,-.10],[0,.7,1,6],[0,0,0,0],[1,1]],
- [3,17.6,0,[ .90,.14,2.4,2],[.52,.32,.28, .10],[0,.4,1,4],[0,0,0,0],[1,1]],
+ [3, 1.9,1,[ .45,.16,2.2,2],[.50,.34,.30, .05],[0,.6,1,3],[0,0,0,0],[1,1]],
+ [3, 8.3,5,[-.30,.12,2.8,3],[.40,.26,.24,-.02],[0,.5,1,3],[0,0,0,0],[1,1]],
+ [3,13.1,7,[ .10,.20,1.6,2],[.60,.42,.34,-.10],[0,.7,1,3],[0,0,0,0],[1,1]],
+ [3,17.6,0,[ .90,.14,2.4,2],[.52,.32,.28, .10],[0,.4,1,3],[0,0,0,0],[1,1]],
 
- [4, 2.7,2,[1.45,-.45,.20, .10],[ .60,-.70,.50,1.4],[0,0,0,2],[ .3,1.0, .4,0],[1,.6]],
+ [4, 2.7,2,[1.45,-.45,.20, .10],[ .60,-.70,.50,1.4],[0,0,0,1],[ .3,1.0, .4,0],[1,.6]],
  [4, 5.2,3,[ .05, .28,.17,-.12],[-.35,-.45,.50,1.6],[0,0,0,1],[-.2, .9, .0,0],[1,.6]],
- [4,10.4,5,[ .00,-.05,.16,-.90],[ .05,-.40,.34,1.3],[0,0,0,2],[ .0,1.0, .0,0],[1,.6]],
+ [4,10.4,5,[ .00,-.05,.16,-.90],[ .05,-.40,.34,1.3],[0,0,0,1],[ .0,1.0, .0,0],[1,.6]],
  [4,15.0,4,[ .80, .60,.30, .00],[-.45,-.35,.48,1.2],[0,0,0,1],[ .8, .0,-.5,0],[1,.6]]
 ];
 const count=plates.length;
@@ -546,7 +555,7 @@ ${soft?'#define SOFT':''}
 out vec4 pixelColor;
 uniform vec3 iResolution,iA,iB,iC;
 uniform vec2 iFull,iSoftRes,iG;
-uniform float iTime,iSeed;
+uniform float iTime,iSeed,iDraft;
 uniform int iKind;
 uniform vec4 iP,iQ,iR,iU;
 uniform sampler2D iSoft;
@@ -564,7 +573,7 @@ function build(soft){
  gl.linkProgram(p);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  const u={};
- for(const name of ['iResolution','iFull','iSoftRes','iTime','iSeed','iKind','iA','iB','iC','iP','iQ','iR','iU','iG','iSoft'])u[name]=gl.getUniformLocation(p,name);
+ for(const name of ['iResolution','iFull','iSoftRes','iTime','iSeed','iDraft','iKind','iA','iB','iC','iP','iQ','iR','iU','iG','iSoft'])u[name]=gl.getUniformLocation(p,name);
  return {p,u};
 }
 const soft=build(true),finish=build(false);
@@ -577,43 +586,51 @@ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0)
 gl.bindFramebuffer(gl.FRAMEBUFFER,null);
 let softW=0,softH=0;
 const pad=a=>[a[0]||0,a[1]||0,a[2]||0,a[3]||0];
-function uniforms(pass,tw,th,w,h,i,time,fine,tone){
+function uniforms(pass,tw,th,w,h,i,time,fine,tone,draft){
  const [kind,seed,,p,q,r,v,g]=plates[i],[a,b,c]=tones[tone],u=pass.u;
  gl.useProgram(pass.p);gl.viewport(0,0,tw,th);
  gl.uniform3f(u.iResolution,tw,th,1);gl.uniform2f(u.iFull,w,h);gl.uniform2f(u.iSoftRes,softW,softH);
- gl.uniform1f(u.iTime,time);gl.uniform1f(u.iSeed,seed);gl.uniform1i(u.iKind,kind);
+ gl.uniform1f(u.iTime,time);gl.uniform1f(u.iSeed,seed);gl.uniform1f(u.iDraft,draft);gl.uniform1i(u.iKind,kind);
  gl.uniform3fv(u.iA,rgb(a));gl.uniform3fv(u.iB,rgb(b));gl.uniform3fv(u.iC,rgb(c));
  gl.uniform4fv(u.iP,pad(p));gl.uniform4fv(u.iQ,pad(q));gl.uniform4fv(u.iR,pad(r));gl.uniform4fv(u.iU,pad(v));
  gl.uniform2f(u.iG,g[0]*fine,g[1]);gl.uniform1i(u.iSoft,0);
 }
-// `div` es cuánto más chica va la textura de las nubes, `fresh` pide pintarla de nuevo y `least` es su lado corto mínimo.
-function draw(i,w,h,time,fine,tone,div,fresh,least){
- // El lado corto tiene un mínimo, para que la nube no se vea en bloques.
+// La textura de las nubes es lo caro. `div` dice cuánto más chica va que la lámina y `least`, su lado corto
+// mínimo. `mode` 2 la pinta entera y bien (miniaturas); 1 la pinta entera en borrador, para que la lámina
+// aparezca enseguida; 0 afina una sola franja por cuadro, de abajo hacia arriba, y así también respira.
+let bands=12,band=0;
+function draw(i,w,h,time,fine,tone,div,mode,least){
  const k=Math.min(1,Math.max(1/div,least/Math.min(w,h))),tw=Math.max(2,Math.round(w*k)),th=Math.max(2,Math.round(h*k));
  if(tw!==softW||th!==softH){
-  softW=tw;softH=th;fresh=true;
+  softW=tw;softH=th;if(!mode)mode=1;
   gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,tw,th,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  }
- if(fresh){
-  gl.bindTexture(gl.TEXTURE_2D,null);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
-  if(families[plates[i][0]][3]){uniforms(soft,tw,th,w,h,i,time,fine,tone);gl.drawArrays(gl.TRIANGLES,0,3)}
-  else{gl.viewport(0,0,tw,th);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ gl.bindTexture(gl.TEXTURE_2D,null);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+ if(!families[plates[i][0]][3]){
+  if(mode){gl.viewport(0,0,tw,th);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
+ }else if(mode){
+  uniforms(soft,tw,th,w,h,i,time,fine,tone,mode===1?1:0);gl.drawArrays(gl.TRIANGLES,0,3);band=0;
+ }else{
+  const rows=Math.ceil(th/bands);
+  gl.enable(gl.SCISSOR_TEST);gl.scissor(0,(band++%bands)*rows,tw,rows);
+  uniforms(soft,tw,th,w,h,i,time,fine,tone,0);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.disable(gl.SCISSOR_TEST);
  }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
- uniforms(finish,w,h,w,h,i,time,fine,tone);
+ uniforms(finish,w,h,w,h,i,time,fine,tone,0);
  gl.drawArrays(gl.TRIANGLES,0,3);
 }
 
 // Miniaturas: se dibujan una vez, de a pocas por cuadro, y quedan quietas. Llevan menos grano y su color propio.
-let pending=0,current=-1,tone=0,seconds=0,last=0,scale=1,cost=0,frames=0,div=3,tick=0,stale=true;
+let pending=0,current=-1,tone=0,seconds=0,last=0,scale=1,cost=0,frames=0,div=1.5,stale=true;
 function paint(){
  if(current>=0)return;
  canvas.width=480;canvas.height=270;
  for(let k=0;k<4&&pending<count;k++,pending++){
-  draw(pending,480,270,20,.6,plates[pending][2],2,true,135);
+  draw(pending,480,270,20,.6,plates[pending][2],2,2,135);
   thumbs[pending].getContext('2d').drawImage(canvas,0,0);
  }
  if(pending<count)requestAnimationFrame(paint);
@@ -639,14 +656,14 @@ function frame(ms){
  requestAnimationFrame(frame);
  const dt=Math.min(.1,(ms-last)/1000||0);last=ms;
  if(!still)seconds+=dt;
- // Si el equipo no llega a 40 cuadros por segundo, primero achica la textura de las nubes y después la lámina.
+ // Si el equipo no llega a 40 cuadros por segundo, primero afina franjas más angostas, después achica la
+ // textura de las nubes y recién al final, la lámina.
  cost+=(dt-cost)*.08;
- if(++frames>45&&cost>.025){if(div<5)div++;else if(scale>.5)scale*=.84;frames=0}
+ if(++frames>45&&cost>.025){if(bands<48)bands*=2;else if(div<3)div+=.75;else if(scale>.5)scale*=.84;frames=0}
  const r=Math.min(2,devicePixelRatio||1)*scale;
  const w=Math.max(2,Math.round(canvas.clientWidth*r)),h=Math.max(2,Math.round(canvas.clientHeight*r));
  if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h}
- // Las nubes cambian despacio: su textura se pinta uno de cada tres cuadros.
- draw(current,w,h,20+seconds,1,tone,div,stale||tick++%3===0,240);stale=false;
+ draw(current,w,h,20+seconds,1,tone,div,stale?1:0,320);stale=false;
 }
 function route(){
  const m=/^#(\d+)(?:-(\d+))?$/.exec(location.hash),n=m?parseInt(m[1],10):0;
