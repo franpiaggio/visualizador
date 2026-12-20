@@ -313,6 +313,11 @@ float tick;       // tiempo de las cintas, para que los hilos ondulen con ellas
 // El hilo más cercano en la última consulta: distancia a su eje, de qué lado queda visto desde
 // la cámara, posición a lo largo y un número que lo distingue.
 float threadGap,threadSide,threadRun,threadKey;
+// Radio del resplandor de un hilo a la distancia del paso actual, y cuánto puede avanzar el rayo desde acá
+// sin meterse en el resplandor de ningún hilo.
+float glow,threadFree;
+// Del hilo más cercano: cuánto se acerca el rayo por unidad de avance, y cuánto avanza de costado y a lo largo.
+float threadB,threadA,threadAlong;
 
 // Cuán cerca está un cruce de los dos mundos: 0 si es uno de ellos.
 float kin(vec3 c){ return min(dot(c,c),dot(c-NEXT,c-NEXT)); }
@@ -321,28 +326,37 @@ float kin(vec3 c){ return min(dot(c,c),dot(c-NEXT,c-NEXT)); }
 // aparte. De paso anota el hilo más cercano: hay uno hacia cada vecina. Los hilos no son sólidos:
 // son luz, así que el rayo los atraviesa.
 float net(vec3 p){
-    p=warp(p);
+    // Lejos de los dos mundos la red se tuerce, y ahí el rayo avanza con más cuidado. Es la misma torsión de warp().
+    float bent=smoothstep(8.,17.,length(p)),slope=.12+.58*bent;
+    if(bent>0.) p+=.95*bent*vec3(sin(.37*p.y+.9)+sin(.23*p.z+2.),sin(.31*p.z+1.7)+sin(.27*p.x),sin(.29*p.x+.4)+sin(.33*p.y+3.));
     vec3 c=floor(p/GRID+.5),l=p-c*GRID;
     cell=c;
-    threadGap=1e9;
+    threadGap=1e9; threadFree=1e9;
+    // Un hilo ondula a menos de 0,65 de su eje recto, y cada vez menos hacia las esferas, donde llega derecho.
+    // Fuera de ese huso, más el resplandor, no hay nada que dibujar.
     for(int k=0;k<3;k++){
         vec3 e=vec3(float(k==0),float(k==1),float(k==2));
-        float on=dot(l,e);
+        float on=dot(l,e),along=dot(gaze,e);
+        vec3 off=l-e*on,v=gaze-e*along;
+        float a=length(off),x=fract(on/GRID),tube=glow+.02+.65*max(SHAPE.y,.01)*4.*x*(1.-x);
+        // Fuera del huso alcanza con saber cuánto falta para entrar. La distancia al eje recto no puede achicarse
+        // más rápido que ahora, así que el rayo que pasa de largo o se aleja avanza de un tranco en vez de frenarse.
+        float free=(a-tube)/min(max(-dot(off,v)/max(a,1e-4),0.)+.57*abs(along)+slope,1.67);
+        if(a>tube&&free>=min(threadFree,1.4)) continue;
         // Cada hilo se identifica por su extremo de coordenada menor.
         vec3 m=c-(on<0.?e:vec3(0)),far=m+e;
         // De cada mundo no sale el hilo que apunta a la cámara: asomaría del suelo mientras se lo mira de cerca.
         if(k==2&&kin(m)<.5) continue;
         // Faltan algunos, salvo alrededor de los dos mundos.
         if(h3(1.7*m+11.1*float(k)+3.)<.3&&kin(m)>1.5&&kin(far)>1.5) continue;
+        if(a>tube){ threadFree=min(threadFree,free); continue; }
         // Los hilos ondulan como las cintas del principio, con la misma curva, y llegan derechos a cada esfera.
         float run=on<0.?on+GRID:on,ph=17.*h3(m+float(k)+.5);
-        vec3 off=l-e*on;
-        float a=length(off);
-        // Lejos del eje alcanza con una cota: la onda nunca se aparta más de 0,65. Ahorra la mayor parte del cálculo.
-        if(a>1.5){ threadGap=min(threadGap,a-.65); continue; }
         off-=1.5*sin(PI*run/GRID)*(e.yzx*curve(run+ph,tick,ph)+e.zxy*curve(run-ph,tick,ph+3.));
         a=length(off);
-        if(a<threadGap){ threadGap=a; threadSide=dot(off,cross(e,gaze)); threadRun=run; threadKey=ph; }
+        if(a<threadGap){ threadGap=a; threadSide=dot(off,cross(e,gaze)); threadRun=run; threadKey=ph; threadB=dot(off,v); threadA=max(dot(v,v),1e-4); threadAlong=along; }
+        // Ya dentro del tubo el paso depende de hacia dónde va el rayo: si se aleja del hilo, sale de un tranco.
+        threadFree=min(threadFree,(a-glow)/min(max(-dot(off,v)/max(a,1e-4),0.)+abs(along)+slope,1.67));
     }
     return kin(c)<.5?1e9:length(l)-(.42+.5*h3(c+7.3));
 }
@@ -424,7 +438,7 @@ vec3 cosmos(vec3 ro,vec3 rd,float t,float px,float jitter){
     back+=vec3(1.,.42,.28)*.3*pow(sun,8.)+vec3(1.,.78,.42)*1.6*pow(sun,90.);
     vec3 col=back+vec3(1.,.95,.85)*6.*pow(sun,1500.)+.7*dust(1.1*dome,t,.3);
 
-    float ha=cross_(wa,ro,rd),hb=cross_(wb,ro,rd),reach=42.;
+    float ha=cross_(wa,ro,rd),hb=cross_(wb,ro,rd),reach=37.;
     int home=0;
     if(ha>0.&&ha<reach){ reach=ha; home=1; }
     if(hb>0.&&hb<reach){ reach=hb; home=2; }
@@ -439,6 +453,9 @@ vec3 cosmos(vec3 ro,vec3 rd,float t,float px,float jitter){
     bool struck=false,clear=false,inside=false;
     for(int i=0;i<MARCH;i++){
         if(d>reach) break;
+        // De lejos un hilo nunca baja de un píxel y medio de ancho, y su resplandor crece con él.
+        float w=max(.10*SHAPE.x,1.5*d*px),soft=3.*w;
+        glow=soft;
         float gap=net(ro+rd*d);
         // Lo que la cámara atraviesa no se dibuja: el rayo recién cuenta cuando sale de la zona libre.
         if(!clear){
@@ -446,23 +463,22 @@ vec3 cosmos(vec3 ro,vec3 rd,float t,float px,float jitter){
             else{ d+=max(.65*gap,.12); continue; }
         }
         if(gap<.0015*d+.001){ struck=true; break; }
-        // De lejos un hilo nunca baja de un píxel y medio de ancho, y su resplandor crece con él.
-        float w=max(.10*SHAPE.x,1.5*d*px),soft=3.*w;
         if(threadGap<soft){
             inside=true;
             if(threadGap<lo){ lo=threadGap; loSide=threadSide; loRun=threadRun; loKey=threadKey; loAt=d; }
         }else if(inside){
             float wl=max(.10*SHAPE.x,1.5*loAt*px);
             light+=band((loSide<0.?-1.:1.)*lo,wl,loRun,loKey,t,step(.72,h1(vec2(loKey,3.))),jitter)
-                  *exp(-HAZE*loAt)*smoothstep(wide,2.*wide,loAt);
+                  *exp(-HAZE*loAt)*smoothstep(wide,2.*wide,loAt)*smoothstep(37.,33.,loAt);
             inside=false; lo=1e9;
         }
-        d+=min(min(.65*gap,1.4),max(.6*(threadGap-soft),.045+.009*d));
+        float pace=.045+.009*d;
+        d+=min(min(.65*gap,1.4),max(threadFree,pace));
     }
     if(inside){
         float wl=max(.10*SHAPE.x,1.5*loAt*px);
         light+=band((loSide<0.?-1.:1.)*lo,wl,loRun,loKey,t,step(.72,h1(vec2(loKey,3.))),jitter)
-              *exp(-HAZE*loAt)*smoothstep(wide,2.*wide,loAt);
+              *exp(-HAZE*loAt)*smoothstep(wide,2.*wide,loAt)*smoothstep(37.,33.,loAt);
     }
     if(struck){
         // Esfera: las mismas cintas, proyectadas de frente con otro giro en cada una.
@@ -471,7 +487,7 @@ vec3 cosmos(vec3 ro,vec3 rd,float t,float px,float jitter){
         float id=h3(cell+2.9);
         vec2 g=rot(TAU*id)*(4.*vec2(dot(n,e1),dot(n,e2)))+60.*vec2(id,h3(cell+5.1));
         vec3 lit=vec3(.012,.009,.016)+field(g,t,jitter)*(.75+.25*max(dot(n,-rd),0.))+gloss(n,rd);
-        col=mix(back,lit,exp(-HAZE*d));
+        col=mix(back,lit,exp(-HAZE*d)*smoothstep(37.,33.,d));
     }else if(home>0){
         vec3 lit=home==1?sea(wa,ro,rd,reach,t,jitter):sea(wb,ro,rd,reach,t,jitter);
         col=mix(back,lit,exp(-HAZE*max(reach-3.,0.)));
@@ -718,7 +734,41 @@ readSeed();
 addEventListener('hashchange',readSeed);
 
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let seconds=0,last=0,scale=1,cost=0,frames=0,before=0;
+let seconds=0,last=0,scale=1,before=0;
+// Resolución interna. Con la red de esferas en pantalla cada píxel cuesta varias veces más que con las cintas,
+// así que la página baja la resolución antes de que ese tramo llegue y la devuelve cuando pasa. `power` es cuánto
+// rinde el equipo y `heavy` cuánto más le pesa la red. Los dos se corrigen solos: enseguida si los cuadros llegan
+// tarde y de a poco, probando, cuando sobra.
+let power=1.3,heavy=2,calm=0,wait=90,since=0,trial=0,stall=0;
+const lately=[];
+const crowd=T=>ramp(36.8,40.3,T)*(1-ramp(46,49,T));
+function tune(dt,T){
+ const net=crowd(T),deep=net>.5;
+ // Un cuadro largo suelto es un tropiezo (cambiar de pestaña, por ejemplo) y no cuenta. Tres seguidos, sí.
+ if(dt<.09)stall=0;
+ if(dt<.09||++stall>2){lately.push(dt);if(lately.length>5)lately.shift()}
+ since++;
+ if(lately.length===5&&since>5){
+  const sorted=[...lately].sort((a,b)=>a-b),mid=sorted[2];
+  if(mid>.0195){
+   // Llega tarde: recorta ya. Si venía de probar subir, la próxima prueba espera el doble.
+   const cut=mid>.045?.55:.78;
+   if(deep)heavy=Math.min(12,((1+heavy*net)/cut-1)/net);else power=Math.max(.1,power*cut);
+   if(trial>0)wait=Math.min(1200,2*wait);
+   since=0;calm=0;trial=0;lately.length=0;
+  }else if(sorted[4]<.0185){
+   calm++;
+   if(trial>0&&--trial===0)wait=Math.max(90,.75*wait);
+   if(calm>wait&&scale<1){
+    if(deep)heavy=Math.max(0,((1+heavy*net)/1.12-1)/net);else power=Math.min(1.6,1.12*power);
+    since=0;calm=0;trial=40;lately.length=0;
+   }
+  }else calm=0;
+ }
+ const want=Math.max(.35,Math.min(1,Math.sqrt(power/(1+heavy*net))));
+ // Cambia de a escalones, para no rearmar el lienzo en cada cuadro.
+ if(Math.abs(want-scale)>.04*scale||want===1||want===.35)scale=want;
+}
 
 // Sonido. Un bordón en mi, un acorde cuando las cintas se separan y un pulso rápido que trepa.
 // Al frenar el pulso se apaga y queda un acorde suspendido con notas sueltas. Al llegar a la otra esfera vuelven
@@ -795,14 +845,10 @@ function frame(ms){
  requestAnimationFrame(frame);
  const dt=Math.min(.1,(ms-last)/1000||0);last=ms;
  if(paused&&!dirty)return;
- if(!paused){
-  seconds+=dt;
-  // Si el equipo no llega a 40 cuadros por segundo, baja la resolución interna.
-  cost+=(dt-cost)*.08;
-  if(++frames>45&&cost>.025&&scale>.35){scale*=.84;frames=0}
- }
- fit();
+ if(!paused)seconds+=dt;
  const T=script(seconds*PACE);
+ if(!paused)tune(dt,T);
+ fit();
  mix(T);
  before=T;
  gl.uniform3f(u.iResolution,canvas.width,canvas.height,1);
@@ -815,7 +861,7 @@ function frame(ms){
  gl.drawArrays(gl.TRIANGLES,0,3);
  dirty=false;
 }
-function toggle(){paused=!paused;cost=0;frames=0;dirty=true;mix(before)}
+function toggle(){paused=!paused;lately.length=0;since=0;dirty=true;mix(before)}
 function jump(step){
  const T=script(seconds*PACE),n=acts.length;
  let i=n-1;
