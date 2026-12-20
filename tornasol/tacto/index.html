@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050508">
 <title>Tacto · Tornasol</title>
-<meta name="description" content="Las cincuenta láminas de luz, para tocar: arrastrar estira la luz desde donde se la agarra y al soltar vuelve sola; un toque suelta una onda. Shader 2D en WebGL 2, sin sonido.">
+<meta name="description" content="Las cincuenta láminas de luz, para tocar. Cada familia responde al dedo a su manera: la luz lo sigue, el arco iris se abre, los trazos entran en foco, los puntos se encienden, la estela se arquea, la seda se estira, el cauce se abre y el sol se mueve. Shader 2D en WebGL 2, sin sonido.">
 <meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/tacto/cover.jpg">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -48,19 +48,19 @@ footer a{color:#bdb9b1}
 <body>
 <header>
 <h1>Tacto</h1>
-<p>Las cincuenta láminas, para tocar. Abrí una y arrastrá: la luz se estira desde donde la agarrás y vuelve sola al soltar. Un toque suelta una onda. La plantilla se cambia con las flechas de abajo y el color, con los círculos.</p>
+<p>Las cincuenta láminas, para tocar. Abrí una y apoyá el dedo: cada familia responde a su manera, y al soltar todo vuelve solo a su lugar. La plantilla se cambia con las flechas de abajo y el color, con los círculos.</p>
 </header>
 <nav id="nav" aria-label="Familias"></nav>
 <p id="fail">WebGL 2 no está disponible en este navegador.</p>
 <main id="main"></main>
-<footer>Arrastrar estira la lámina; un toque suelta una onda y muestra los controles. Las flechas de abajo, o las del teclado, cambian la plantilla. Los círculos, o arriba y abajo, le cambian el color. Escape o atrás para volver. · <a href="../">Tornasol</a></footer>
+<footer>El dedo juega con la lámina; un toque corto muestra los controles. Las flechas de abajo, o las del teclado, cambian la plantilla. Los círculos, o arriba y abajo, le cambian el color. Escape o atrás para volver. · <a href="../">Tornasol</a></footer>
 <div id="stage" aria-hidden="true">
 <canvas id="gl" aria-label="Lámina para tocar, a pantalla completa"></canvas>
 <div id="hud"><div id="tones" role="group" aria-label="Color"></div><div id="bar"><button id="prev" aria-label="Plantilla anterior">‹</button><output id="label"></output><button id="next" aria-label="Plantilla siguiente">›</button><button id="close" aria-label="Volver al índice">×</button></div></div>
 </div>
 <script id="scene" type="x-shader/x-fragment">
 // Tacto · Tornasol · Francisco Piaggio
-// Son las láminas de Láminas con una cosa más: el dedo las estira (iPull) y un toque les suelta una onda (iRing).
+// Son las láminas de Láminas, y cada familia responde al dedo a su manera. Al soltar, todo vuelve a su lugar.
 // Ocho familias de estudios de luz en 2D. Cada lámina es una familia (iKind) más una paleta
 // (iA, iB, iC), dos juegos de parámetros (iP, iQ), grano y polvo (iG) y una semilla (iSeed).
 // Las formas salen de curvas suaves y caídas de luz: no hay ruido en ellas. El grano y el polvo
@@ -69,6 +69,11 @@ footer a{color:#bdb9b1}
 const float PI=3.141592654,TAU=6.283185307;
 #define S iSeed
 float px;   // un píxel, en unidades de la lámina
+// El dedo, ya en las coordenadas de la lámina: dónde está (F) y cuánto pesa (FA, de 0 a 1; sube al apoyarlo
+// y baja despacio al soltar). El último toque corto: dónde fue (TP), hace cuánto (TAGE) y su fogonazo (FLASH).
+vec2 F,TP;
+float FA,FLASH,TAGE;
+vec2 place(vec2 v,vec2 res);
 
 mat2 rot(float a){ float s=sin(a),c=cos(a); return mat2(c,s,-s,c); }
 float h1(vec2 p){
@@ -149,8 +154,9 @@ float loma(float x,float fi,out float sl){
     return iQ.y+.175-.088*fi+amp*c.x;
 }
 vec3 brasa(vec2 p){
-    vec2 L=vec2(iQ.x,iQ.y),e=(p-L)/vec2(1.45,1.);
-    float r0=iP.z,rr=dot(e,e)/(r0*r0),x=p.x+iP.x*p.y;
+    // La luz del valle va hacia el dedo, sin salirse mucho de su altura, y un toque la aviva.
+    vec2 L=mix(vec2(iQ.x,iQ.y),vec2(F.x,clamp(F.y,iQ.y-.10,iQ.y+.22)),FA),e=(p-L)/vec2(1.45,1.);
+    float r0=iP.z*(1.+.30*FLASH),rr=dot(e,e)/(r0*r0),x=p.x+iP.x*p.y;
     vec3 col=iA*.008/(1.+rr*rr);
     for(int i=0;i<7;i++){
         float fi=float(i),sl,c=loma(x,fi,sl),t=c-p.y;
@@ -175,7 +181,7 @@ vec3 brasa(vec2 p){
         col=mix(col,shade,cov);
     }
     // Velo de la lente por encima de todo.
-    return col+iB*.035/(1.+3.*rr)+iC*.07*exp(-5.*rr);
+    return (col+iB*.035/(1.+3.*rr)+iC*.07*exp(-5.*rr))*(1.+.5*FLASH);
 }
 
 // 1 · Prisma. Velos de luz fría que siguen un mismo flujo, anchos unos y casi hilos otros. Contra el borde
@@ -183,6 +189,9 @@ vec3 brasa(vec2 p){
 // iP: giro, velos, ancho, onda. iQ: hebras, arco iris, brillo, calidez.
 vec3 prisma(vec2 p){
     p=rot(iP.x)*p;
+    // Cerca del dedo los velos se encienden y el arco iris se abre.
+    vec2 fg=rot(iP.x)*F;
+    float g=FA*bell(length(p-fg)/.38);
     float n=iP.y;
     vec3 col=iA*.010;
     for(int i=0;i<6;i++){
@@ -196,12 +205,12 @@ vec3 prisma(vec2 p){
         float I=smoothstep(-e,e,u)*exp(-.9*max(u,0.));
         // A lo largo, el velo se enciende y se apaga.
         float ph=1.05*p.x+2.2*f.x+3.1*fi+1.7*S;
-        float along=.05+.95*smoothstep(.15,.9,.5+.5*sin(ph));
-        float rim=bell((u-.10)/.20);
-        vec3 rainbow=prism(clamp(.95-2.*(u+.12),0.,1.));
+        float along=mix(.05+.95*smoothstep(.15,.9,.5+.5*sin(ph)),1.,.75*g);
+        float rim=bell((u-.10)/(.20*(1.+2.6*g)));
+        vec3 rainbow=prism(clamp(.95-2.*(u+.12)/(1.+1.9*g),0.,1.));
         float hot=iQ.w*smoothstep(.55,1.,.5+.5*sin(.8*ph+TAU*r2.x));
         vec3 veil=mix(mix(iC,vec3(1.),.35*bell((u-.35)/.4)),1.3*iB,hot*bell((u-.5)/.9));
-        col+=(veil*(1.-.75*rim)*(.75+.9*bell((u-.30)/.35))+1.6*iQ.y*rainbow*rim)*I*along*iQ.z;
+        col+=(veil*(1.-.75*rim)*(.75+.9*bell((u-.30)/.35))+1.6*iQ.y*(1.+3.2*g)*rainbow*rim)*I*along*iQ.z;
         // Hebras.
         float lw=max(.0018,px),kk=.0018/lw;
         for(int j=0;j<3;j++){
@@ -211,23 +220,27 @@ vec3 prisma(vec2 p){
         col+=iC*.018*bell((f.x-lvl)/(3.5*w))*along;
     }
     // El foco: un punto de luz apoyado en una curva del flujo.
-    vec2 k=vec2(.45*sin(1.3*S),0.);
+    // El foco corre por su curva hasta quedar a la altura del dedo.
+    vec2 k=vec2(mix(.45*sin(1.3*S),fg.x,FA),0.);
     for(int i=0;i<3;i++){ vec3 f=campo(k,0.,iP.w); k.y-=(f.x-.04)/f.z; }
     k=p-k;
-    col+=iB*iQ.w*.5*bell(length(k/vec2(.26,.08)))+vec3(1.,.98,.96)*(.55*bell(length(k/vec2(.10,.028)))+.4*estrella(k,.7));
+    col+=(iB*iQ.w*.5*bell(length(k/vec2(.26,.08)))+vec3(1.,.98,.96)*(.55*bell(length(k/vec2(.10,.028)))+.4*estrella(k,.7)))*(1.+1.2*FLASH);
     return col;
 }
 
 // 2 · Aurora. Trazos de luz fuera de foco: un arco frío largo, una mancha caliente contra él
 // y unos ecos chicos alrededor.
 // iP: giro, curva, corrimiento, tamaño. iQ: ecos, x de la cabeza, velo.
+float FOC=1.;   // cuánto se afinan los trazos: 1 es como están, menos es más en foco
 float trazo(vec2 q,float len,float wid,float bow,float head){
     q.y-=bow*q.x*q.x;
     float a=q.x/len,s=a<0.?head:1.;
-    return exp(-a*a/(s*s))*bell(q.y/(wid*(1.+.7*smoothstep(-.4,1.,a))));
+    return exp(-a*a/(s*s))*bell(q.y/(FOC*wid*(1.+.7*smoothstep(-.4,1.,a))))/mix(1.,FOC,.75);
 }
 vec3 aurora(vec2 p){
     p=rot(iP.x)*p;
+    // Donde está el dedo, los trazos entran en foco: más finos y más encendidos.
+    FOC=1.-.62*FA*bell(length(p-rot(iP.x)*F)/.42);
     vec2 q=(p-vec2(iQ.y,-.03))/iP.w;
     float sep=iP.z;
     // El arco frío se corre un poco por canal: los bordes salen irisados.
@@ -250,7 +263,7 @@ vec3 aurora(vec2 p){
     }
     // Velo frío, ancho, hacia un lado.
     col+=iA*.030*iQ.z*bell((p.y-.34)/.30)*bell((p.x+.35)/.95);
-    return col;
+    return col*(1.+.7*FLASH*bell(length(p-rot(iP.x)*TP)/.45));
 }
 
 // 3 · Trama. Una franja de luz dibujada con puntos: gordos donde hay más luz, mínimos donde se apaga,
@@ -273,8 +286,12 @@ vec3 trama(vec2 p){
     vec2 id=vec2(floor(g.x-.5*odd),row),cen=vec2(id.x+.5+.5*odd,(row+.5)*.866);
     // Cada punto toma la luz de su centro, así queda redondo y parejo.
     float cx=cen.x/dens;
-    vec2 L=luz(vec2(cx,cen.y/dens+.75*franja(cx).x));
-    float I=L.x,u=L.y,foc=abs(cx-iQ.z);
+    vec2 C=vec2(cx,cen.y/dens+.75*franja(cx).x),L=luz(C);
+    // Los puntos se encienden bajo el dedo, quedan un rato prendidos por donde pasó y un toque suelta un aro.
+    mat2 R=rot(iP.x);
+    float lit=FA*bell(length(C-R*F)/.20)+exp(-TAGE/.7)*bell((length(C-R*TP)-.75*TAGE)/.06);
+    for(int i=0;i<8;i++) lit+=.85*iTrail[i].z*bell(length(C-R*place(iTrail[i].xy,iResolution.xy))/.15);
+    float I=min(L.x+.9*lit,1.15),u=L.y,foc=abs(cx-iQ.z)*(1.-min(lit,1.));
     float r=.40*sqrt(min(1.2*I,1.));
     float soft=.05+.30*smoothstep(.35,1.3,foc)+.8*px*dens;
     vec2 q=g-cen,dir=vec2(.5,.866);
@@ -297,6 +314,10 @@ float ancho(float s){ return iQ.x*(.30+.95*smoothstep(-1.1,.95,s)); }
 vec3 cometa(vec2 p){
     p=rot(iP.x)*p;
     vec2 c=wave(p.x,0.,1.05)*.20*iP.y;
+    // La estela se arquea para pasar por donde está el dedo.
+    vec2 fg=rot(iP.x)*F;
+    float bx=(p.x-fg.x)/.42,bend=FA*clamp(fg.y-wave(fg.x,0.,1.05).x*.20*iP.y,-.30,.30)*exp(-bx*bx);
+    c+=bend*vec2(1.,-2.*bx/.42);
     float d=iQ.w*(p.y-c.x)*inversesqrt(1.+c.y*c.y),s=p.x;
     float grow=smoothstep(-1.1,.95,s),w=ancho(s);
     float core=bell(d/w)*(.12+1.9*grow*grow);
@@ -323,7 +344,7 @@ vec3 cometa(vec2 p){
     // Chispas dentro de la estela, mínimas.
     vec2 f=vec2(s,d)*150.+7.*S,fi=floor(f);
     float pick=step(.80,h1(fi)),rad=max(.16,.9*px*150.);
-    col+=vec3(1.)*pick*bell(length(fract(f)-.5-.5*(h2(fi)-.5))/rad)*(.0256/(rad*rad))*iQ.z*.45*bell(d/(1.6*w))*(.2+.8*grow);
+    col+=vec3(1.)*pick*bell(length(fract(f)-.5-.5*(h2(fi)-.5))/rad)*(.0256/(rad*rad))*iQ.z*.45*(1.+4.*FLASH)*bell(d/(1.6*w))*(.2+.8*grow);
     // Velo frío del lado de las hebras.
     col+=iB*.06*smoothstep(0.,.3,d)*exp(-d/.40)*grow;
     return col;
@@ -336,7 +357,9 @@ vec3 seda(vec2 p){
     p=rot(iP.x)*p;
     vec3 col=iA*.005;
     int n=int(iQ.z);
-    vec2 H=vec2(cos(iQ.w+.5*PI),sin(iQ.w+.5*PI));
+    // El lustre gira con el dedo, como al mover una tela bajo la luz.
+    float ha=iQ.w+.5*PI+1.3*FA*(rot(iP.x)*F).x;
+    vec2 H=vec2(cos(ha),sin(ha));
     for(int j=0;j<3;j++){
         if(j>=n) break;
         float fj=float(j);
@@ -368,14 +391,16 @@ vec3 bruma(vec2 p){
     p=rot(iP.x)*p;
     vec2 c=wave(p.x,0.,1.25)*.17*iP.z;
     float d=(p.y-c.x)*inversesqrt(1.+c.y*c.y);
-    float w=iP.y*(.75+.25*sin(1.6*p.x+1.3*S)),x0=iP.w;
+    // El dedo abre el cauce y la luz corre por la orilla hasta él.
+    vec2 fg=rot(iP.x)*F;
+    float w=iP.y*(.75+.25*sin(1.6*p.x+1.3*S))*(1.+1.2*FA*bell((p.x-fg.x)/.34)),x0=mix(iP.w,fg.x,.85*FA);
     vec3 fr=.006*vec3(-1.,0.,1.);
     // Orilla de abajo: la luz se apoya en el cauce y cae despacio.
     vec3 t=-d-w+fr;
     vec3 low=smoothstep(-.03,.06,t)*exp(-max(t,0.)/.42);
     vec3 col=iA*low*(.20+.80*bell((p.x-x0)/.62))*1.5;
     float core=bell(length(vec2(p.x-x0,-d-w-.13)/vec2(.30,.115)));
-    col+=(1.2*iA+1.7*iC)*core*smoothstep(-.02,.07,t.g);
+    col+=(1.2*iA+1.7*iC)*core*smoothstep(-.02,.07,t.g)*(1.+1.2*FLASH);
     col+=iB*2.2*iQ.x*bell((-d-w-.035)/.045)*bell((p.x-x0-.25)/.085);
     // Orilla de arriba, más tenue y corrida hacia el otro lado.
     vec3 t2=d-w-fr;
@@ -396,9 +421,13 @@ float cresta(float x,float k,float fi,out vec2 w){
     return iP.x-.008-.76*pow(k,2.1)+(.005+.105*k*sqrt(k))*iP.y*w.x;
 }
 // Cuánta luz toma la ola: la misma onda, corrida hacia la ladera que mira a la luz.
+float TURN=.65;   // de qué lado viene la luz
 float toma(vec2 w,float turn){ float m=smoothstep(-.05,1.,cos(turn)*w.x+sin(turn)*iP.w*w.y); return m*m; }
 vec3 destello(vec2 p){
     float x=p.x+iP.z*(p.y-iP.x);
+    // El dedo mueve el sol: las laderas encendidas cambian de lado y los destellos se juntan cerca de él.
+    float fx=F.x+iP.z*(F.y-iP.x);
+    TURN=.65+1.1*FA*clamp(fx,-1.,1.);
     vec3 col=iA*.006*bell((p.y-iP.x)/.2);
     for(int i=0;i<OLAS;i++){
         float fi=float(i),k=(fi+.6)/float(OLAS);
@@ -408,7 +437,7 @@ vec3 destello(vec2 p){
         float cov=smoothstep(-blur,blur,t);
         if(cov<=0.) continue;
         t=max(t,0.);
-        float m=toma(w,.65)*(.12+.88*h1(vec2(fi,S)+4.4));
+        float m=toma(w,TURN)*(.12+.88*h1(vec2(fi,S)+4.4));
         // El paño es una medialuna: hondo donde la ola toma más luz y un hilo hacia las puntas.
         float tau=(.016+.13*k*k)*iQ.z*(.14+.86*m);
         float body=m*exp(-t/tau);
@@ -427,17 +456,18 @@ vec3 destello(vec2 p){
         float fi=float(i),layer=3.+floor(6.99*h1(vec2(fi,S)+.7)),k=(layer+.6)/float(OLAS);
         // Promedio pesado y no el máximo: así el destello se corre de a poco y nunca salta.
         float xs=mix(-.8,.8,h1(vec2(S,fi)+3.1)),sum=0.,bx=0.;
+        xs=mix(xs,fx+.30*(xs-fx),FA);
         vec2 w;
         for(int j=0;j<9;j++){
             float xc=xs+(float(j)-4.)*.06*(.4+k);
             cresta(xc,k,layer,w);
-            float e=exp(10.*toma(w,.65));
+            float e=exp(10.*toma(w,TURN));
             sum+=e; bx+=e*xc;
         }
         bx/=sum;
-        float by=cresta(bx,k,layer,w),best=toma(w,.65);
+        float by=cresta(bx,k,layer,w),best=toma(w,TURN);
         vec2 at=vec2(bx-iP.z*(by-iP.x),by);
-        col+=vec3(1.,.97,.92)*best*estrella(p-at,(.45+.85*k)*(.6+.6*h1(vec2(fi,S)+9.)))*(.6+.4*sw(.4,2.*fi));
+        col+=vec3(1.,.97,.92)*best*estrella(p-at,(.45+.85*k)*(.6+.6*h1(vec2(fi,S)+9.)))*(.6+.4*sw(.4,2.*fi))*(1.+1.5*FLASH);
     }
     return col;
 }
@@ -453,19 +483,22 @@ vec3 scene(vec2 p){
     return destello(p);
 }
 
-// Lo que hace el dedo. Cada agarre (iPull: dónde se agarró y cuánto se tiró) arrastra la lámina de ese
-// lugar, cada vez menos lejos de él, y mientras el dedo está apoyado (iPress) la hincha un poco ahí.
-// Cada toque (iRing: centro, radio y fuerza) es una onda que se abre.
+// Seda se estira. Cada agarre (iPull: dónde se agarró y cuánto se tiró) arrastra la lámina de ese lugar,
+// cada vez menos lejos de él, y mientras el dedo está apoyado (iPress) la hincha un poco ahí.
 // `lift` dice cuánto se movió este punto: ahí la luz sube un poco.
-vec2 touch(vec2 v,out float lift){
+vec2 estira(vec2 v,inout float lift){
     vec2 q=v;
-    lift=0.;
     for(int i=0;i<4;i++){
         vec2 d=iPull[i].zw,r=v-iPull[i].xy;
         float w=exp(-dot(r,r)/.09);
         q-=d*w+.16*iPress[i]*w*r;
         lift+=w*(length(d)+.05*iPress[i]);
     }
+    return q;
+}
+// Destello tiene agua: cada toque (iRing: centro, radio y fuerza) es una onda que se abre.
+vec2 onda(vec2 v,inout float lift){
+    vec2 q=v;
     for(int i=0;i<3;i++){
         vec2 r=v-iRing[i].xy;
         float l=length(r)+1e-5,x=(l-iRing[i].z)/.075,wv=iRing[i].w*x*exp(-x*x);
@@ -484,9 +517,13 @@ vec2 place(vec2 v,vec2 res){
 void main(){
     vec2 res=iResolution.xy,frag=gl_FragCoord.xy;
     px=1./min(res.x,res.y);
-    vec2 v=(frag-.5*res)*px,p=place(v,res);
-    float lift;
-    vec3 col=scene(place(touch(v,lift),res));
+    vec2 v=(frag-.5*res)*px,p=place(v,res),w=v;
+    F=place(iFinger.xy,res); FA=iFinger.z; FLASH=iFinger.w;
+    TP=place(iTap.xy,res); TAGE=iTap.z;
+    float lift=0.;
+    if(iKind==5) w=estira(v,lift);
+    if(iKind==7) w=onda(v,lift);
+    vec3 col=scene(place(w,res));
     // Donde la lámina se estira, la luz sube un poco.
     col*=1.+1.1*lift;
     // Polvo: se ve donde hay luz y casi nada en el negro.
@@ -511,14 +548,14 @@ void main(){
 (()=>{
 // Familias. El orden es el del shader.
 const families=[
- ['brasa','Brasa','pliegues con la luz adentro'],
- ['prisma','Prisma','velos fríos con filo de arco iris'],
- ['aurora','Aurora','trazos de luz fuera de foco'],
- ['trama','Trama','luz dibujada con puntos'],
- ['cometa','Cometa','estela con hebras de luz'],
- ['seda','Seda','cintas de raso de color pleno'],
- ['bruma','Bruma','barridos de un solo color'],
- ['destello','Destello','olas oscuras con filos de luz']
+ ['brasa','Brasa','la luz del valle sigue al dedo'],
+ ['prisma','Prisma','el arco iris se abre donde tocás y el foco va hasta ahí'],
+ ['aurora','Aurora','donde tocás, entra en foco'],
+ ['trama','Trama','los puntos se encienden bajo el dedo'],
+ ['cometa','Cometa','la estela se arquea hacia el dedo'],
+ ['seda','Seda','se estira y vuelve, y el lustre gira'],
+ ['bruma','Bruma','el dedo abre el cauce y lleva la luz'],
+ ['destello','Destello','el dedo mueve el sol; un toque suelta una onda']
 ];
 // Láminas: familia, semilla, tres colores, iP, iQ y terminación (grano, polvo). Cada una es una plantilla
 // con su color propio; a pantalla completa puede llevar cualquiera de los colores de su familia.
@@ -626,7 +663,7 @@ out vec4 pixelColor;
 uniform vec3 iResolution,iA,iB,iC;
 uniform float iTime,iSeed;
 uniform int iKind;
-uniform vec4 iP,iQ,iPull[4],iRing[3],iPress;
+uniform vec4 iP,iQ,iFinger,iTap,iTrail[8],iPull[4],iRing[3],iPress;
 uniform vec2 iG;
 #line 1
 `+document.getElementById('scene').textContent;
@@ -642,12 +679,15 @@ gl.linkProgram(program);
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
 gl.useProgram(program);
 const u={};
-for(const name of ['iResolution','iTime','iSeed','iKind','iA','iB','iC','iP','iQ','iG'])u[name]=gl.getUniformLocation(program,name);
-u.iPull=gl.getUniformLocation(program,'iPull[0]');u.iRing=gl.getUniformLocation(program,'iRing[0]');u.iPress=gl.getUniformLocation(program,'iPress');
+for(const name of ['iResolution','iTime','iSeed','iKind','iA','iB','iC','iP','iQ','iG','iFinger','iTap','iPress'])u[name]=gl.getUniformLocation(program,name);
+for(const name of ['iTrail','iPull','iRing'])u[name]=gl.getUniformLocation(program,name+'[0]');
 const pad=a=>[a[0]||0,a[1]||0,a[2]||0,a[3]||0];
-// El dedo. Hasta cuatro agarres a la vez (el que se suelta sigue hasta quedarse quieto) y tres ondas.
-const pulls=[0,1,2,3].map(()=>({id:-1,ax:0,ay:0,dx:0,dy:0,vx:0,vy:0,tx:0,ty:0,press:0})),rings=[0,1,2].map(()=>({x:0,y:0,age:9}));
-const pullData=new Float32Array(16),ringData=new Float32Array(12),pressData=new Float32Array(4),none=new Float32Array(16);
+// El dedo. `finger` es dónde está y cuánto pesa; `trail`, por dónde pasó; `pulls`, hasta cuatro agarres
+// (para la familia que se estira); `rings`, las ondas, y `tap`, el último toque corto.
+const finger={x:0,y:0,tx:0,ty:0,a:0,down:0,hover:false,flash:0},tap={x:0,y:0,age:9};
+const trail=Array.from({length:8},()=>({x:0,y:0,s:0})),rings=[0,1,2].map(()=>({x:0,y:0,age:9}));
+const pulls=[0,1,2,3].map(()=>({id:-1,ax:0,ay:0,dx:0,dy:0,vx:0,vy:0,tx:0,ty:0,press:0}));
+const fingerData=new Float32Array(4),tapData=new Float32Array(4),trailData=new Float32Array(32),pullData=new Float32Array(16),ringData=new Float32Array(12),pressData=new Float32Array(4),none=new Float32Array(32);
 function draw(i,w,h,time,fine,tone,live){
  const [kind,seed,,,,p,q,g]=plates[i],[a,b,c]=tones[kind][tone];
  gl.viewport(0,0,w,h);
@@ -656,7 +696,9 @@ function draw(i,w,h,time,fine,tone,live){
  gl.uniform3fv(u.iA,rgb(a));gl.uniform3fv(u.iB,rgb(b));gl.uniform3fv(u.iC,rgb(c));
  gl.uniform4fv(u.iP,pad(p));gl.uniform4fv(u.iQ,pad(q));
  gl.uniform2f(u.iG,g[0]*fine,g[1]);
- gl.uniform4fv(u.iPull,live?pullData:none);gl.uniform4fv(u.iRing,live?ringData:none.subarray(0,12));gl.uniform4fv(u.iPress,live?pressData:none.subarray(0,4));
+ gl.uniform4fv(u.iFinger,live?fingerData:none.subarray(0,4));gl.uniform4fv(u.iTap,live?tapData:[0,0,9,0]);
+ gl.uniform4fv(u.iTrail,live?trailData:none);gl.uniform4fv(u.iPull,live?pullData:none.subarray(0,16));
+ gl.uniform4fv(u.iRing,live?ringData:none.subarray(0,12));gl.uniform4fv(u.iPress,live?pressData:none.subarray(0,4));
  gl.drawArrays(gl.TRIANGLES,0,3);
 }
 
@@ -688,7 +730,7 @@ function swatches(){
   return b;
  }));
 }
-// Cuánto se deja estirar la lámina, en lados cortos. Más que eso se pliega sobre sí misma.
+// Cuánto se deja estirar la seda, en lados cortos. Más que eso se pliega sobre sí misma.
 const REACH=.24;
 // Dónde está el dedo, con el centro en cero y el lado corto midiendo uno, como en el shader.
 function spot(e){
@@ -696,6 +738,15 @@ function spot(e){
  return [(e.clientX-r.left-.5*r.width)/m,(.5*r.height-(e.clientY-r.top))/m];
 }
 function physics(dt){
+ // El dedo: la posición lo sigue sin saltar; el peso sube rápido al apoyarlo y baja despacio al soltar,
+ // así lo que movió vuelve solo y sin golpe.
+ const want=finger.down>0?1:finger.hover?.7:0;
+ finger.x+=(finger.tx-finger.x)*(1-Math.exp(-16*dt));finger.y+=(finger.ty-finger.y)*(1-Math.exp(-16*dt));
+ finger.a+=(want-finger.a)*(1-Math.exp(-dt*(want>finger.a?9:1.7)));
+ if(finger.a<1e-3&&!want)finger.a=0;
+ finger.flash*=Math.exp(-dt/.30);tap.age+=dt;
+ fingerData.set([finger.x,finger.y,finger.a,finger.flash]);tapData.set([tap.x,tap.y,tap.age,0]);
+ trail.forEach((t,k)=>{t.s*=Math.exp(-dt/.9);trailData.set([t.x,t.y,t.s<1e-3?0:t.s,0],4*k)});
  for(let n=Math.max(1,Math.ceil(dt*120)),h=dt/n;n--&&h>0;){
   for(const p of pulls){
    if(p.id>=0){
@@ -712,7 +763,7 @@ function physics(dt){
    }
   }
  }
- // El dedo apoyado hincha la lámina de a poco, y al levantarlo se desinfla.
+ // El dedo apoyado hincha la seda de a poco, y al levantarlo se desinfla.
  pulls.forEach((p,k)=>{
   p.press+=((p.id>=0?1:0)-p.press)*(1-Math.exp(-dt*(p.id>=0?7:5)));
   if(p.press<1e-3&&p.id<0)p.press=0;
@@ -740,7 +791,11 @@ function route(){
  if(n>=1&&n<=count){
   const opening=current<0;
   // Una lámina nueva entra quieta.
-  if(current!==n-1){for(const p of pulls){p.id=-1;p.dx=p.dy=p.vx=p.vy=p.press=0}for(const r of rings)r.age=9}
+  if(current!==n-1){
+   finger.a=finger.down=finger.flash=0;finger.hover=false;tap.age=9;
+   for(const t of trail)t.s=0;for(const r of rings)r.age=9;
+   for(const p of pulls){p.id=-1;p.dx=p.dy=p.vx=p.vy=p.press=0}
+  }
   current=n-1;
   const all=tones[plates[current][0]].length,k=m[2]?parseInt(m[2],10)-1:order[current];
   tone=k>=0&&k<all?k:order[current];
@@ -779,11 +834,20 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape')leave();
  wake();
 });
-// El dedo juega con la lámina: arrastrar la estira, y un toque suelta una onda y muestra los controles.
+// El dedo juega con la lámina. Un toque corto, además, muestra los controles.
 const taps=new Map();
+let crumb=[9,9],slot=0;
+function follow(x,y){
+ finger.tx=x;finger.ty=y;
+ // Si venía de lejos y ya no pesaba, arranca desde donde se apoya en lugar de cruzar la lámina.
+ if(finger.a<.08){finger.x=x;finger.y=y}
+ // Deja una miga cada tanto, para lo que queda prendido por donde pasó.
+ if((finger.down>0||finger.hover)&&Math.hypot(x-crumb[0],y-crumb[1])>.045){const t=trail[slot++%8];t.x=x;t.y=y;t.s=1;crumb=[x,y]}
+}
 canvas.addEventListener('pointerdown',e=>{
  const [x,y]=spot(e);
- // Toma el agarre más quieto de los que están sueltos.
+ finger.down++;crumb=[9,9];follow(x,y);
+ // Para la seda: toma el agarre más quieto de los que están sueltos.
  let best=null,rest=1e9;
  for(const p of pulls)if(p.id<0){const m=Math.hypot(p.dx,p.dy)+.05*Math.hypot(p.vx,p.vy)+.2*p.press;if(m<rest){rest=m;best=p}}
  if(best){best.id=e.pointerId;best.ax=x;best.ay=y;best.dx=best.dy=best.vx=best.vy=best.tx=best.ty=best.press=0}
@@ -791,19 +855,25 @@ canvas.addEventListener('pointerdown',e=>{
  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
 });
 canvas.addEventListener('pointermove',e=>{
- const p=pulls.find(p=>p.id===e.pointerId);
+ const [x,y]=spot(e),p=pulls.find(p=>p.id===e.pointerId);
  if(p){
-  // Cuanto más lejos va el dedo, menos cede la lámina.
-  const [x,y]=spot(e),dx=x-p.ax,dy=y-p.ay,m=Math.hypot(dx,dy)||1e-9,s=REACH*Math.tanh(m/REACH)/m;
+  // Cuanto más lejos va el dedo, menos cede la seda.
+  const dx=x-p.ax,dy=y-p.ay,m=Math.hypot(dx,dy)||1e-9,s=REACH*Math.tanh(m/REACH)/m;
   p.tx=dx*s;p.ty=dy*s;
- }else if(e.pointerType==='mouse')wake();
+ }
+ if(taps.has(e.pointerId))follow(x,y);
+ else if(e.pointerType==='mouse'){finger.hover=true;follow(x,y);wake()}
 });
 function release(e){
  const p=pulls.find(p=>p.id===e.pointerId);
  if(p)p.id=-1;
  const t=taps.get(e.pointerId);
+ if(!t)return;
  taps.delete(e.pointerId);
- if(t&&e.type==='pointerup'&&Math.hypot(e.clientX-t[0],e.clientY-t[1])<8&&performance.now()-t[2]<300){
+ finger.down=Math.max(0,finger.down-1);
+ if(e.type==='pointerup'&&Math.hypot(e.clientX-t[0],e.clientY-t[1])<8&&performance.now()-t[2]<300){
+  // Toque corto: fogonazo, aro de puntos u onda, según la familia.
+  finger.flash=1;tap.x=t[3];tap.y=t[4];tap.age=0;
   const r=rings.reduce((a,b)=>b.age>a.age?b:a);
   r.x=t[3];r.y=t[4];r.age=0;
   wake();
@@ -811,6 +881,7 @@ function release(e){
 }
 canvas.addEventListener('pointerup',release);
 canvas.addEventListener('pointercancel',release);
+canvas.addEventListener('pointerleave',()=>{finger.hover=false});
 addEventListener('hashchange',route);
 requestAnimationFrame(paint);
 route();
