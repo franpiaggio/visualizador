@@ -14,8 +14,9 @@ Demos con una misma estética: luz blanca que se abre en cintas de colores con b
 | [Atlas](https://franpiaggio.github.io/visualizador/tornasol/atlas/) | Corre sola. El recorrido de Órbita con otro dibujo: en lugar de cintas, las curvas de nivel de un terreno, con el color según la altura. El mapa emerge desde su cima, se inclina y resulta ser un relieve, y el relieve, un mundo entre otros. 55 segundos. | [`atlas/`](atlas/) |
 | [Láminas](https://franpiaggio.github.io/visualizador/tornasol/laminas/) | Cincuenta estudios de luz en shader 2D, en ocho familias, casi quietos y sin sonido. A pantalla completa, a los costados cambia la plantilla y los círculos le cambian el color. | [`laminas/`](laminas/) |
 | [Celajes](https://franpiaggio.github.io/visualizador/tornasol/celajes/) | Veintidós cielos de aerógrafo, en cinco familias, casi quietos y sin sonido: nubes pintadas como volumen, bordes que se deshacen en puntos, grano de papel y brillantina. A los costados cambia la plantilla y los círculos le cambian el color, entre ocho. | [`celajes/`](celajes/) |
+| [Tacto](https://franpiaggio.github.io/visualizador/tornasol/tacto/) | Las cincuenta láminas, para tocar, sin sonido. Cada familia responde al dedo a su manera: la luz lo sigue, el arco iris se abre, los puntos se encienden, la seda se estira y vuelve. Abajo, las flechas cambian la lámina y los círculos el color. | [`tacto/`](tacto/) |
 
-En las piezas con guion, `?ritmo=1.5` lo acelera y un número en el hash, como `#7`, fija las formas. Láminas y Celajes son la excepción: no tienen guion ni sonido, y su hash elige la lámina y el color. [Hilo a ritmo 1,5×](https://franpiaggio.github.io/visualizador/tornasol/hilo/?ritmo=1.5) dura 53 segundos.
+En las piezas con guion, `?ritmo=1.5` lo acelera y un número en el hash, como `#7`, fija las formas. Láminas, Celajes y Tacto son la excepción: no tienen guion ni sonido, y su hash elige la lámina y el color. [Hilo a ritmo 1,5×](https://franpiaggio.github.io/visualizador/tornasol/hilo/?ritmo=1.5) dura 53 segundos.
 
 ## Variantes
 

@@ -32,7 +32,7 @@ El recorrido empieza entre pólipos bioluminiscentes y termina al borde de un ag
 
 [Ver las piezas](https://franpiaggio.github.io/visualizador/tornasol/) · [Diez variantes](https://franpiaggio.github.io/visualizador/tornasol/variantes/) · [Receta y código](tornasol/)
 
-Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo y grano. Cada pieza es un fragment shader con su propio recorrido y su sonido, salvo Láminas y Celajes, que no tienen ninguno de los dos.
+Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo y grano. Cada pieza es un fragment shader con su propio recorrido y su sonido, salvo Láminas, Celajes y Tacto, que no tienen ninguno de los dos.
 
 | Pieza | Qué mirar | Guía y código |
 | --- | --- | --- |
@@ -44,6 +44,7 @@ Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo
 | [Atlas](https://franpiaggio.github.io/visualizador/tornasol/atlas/) | Corre sola. El recorrido de Órbita con otro dibujo: curvas de nivel en lugar de cintas, con el color según la altura. El mapa se inclina, resulta ser un relieve y después un mundo entre otros. | [`tornasol/atlas/`](tornasol/atlas/) |
 | [Láminas](https://franpiaggio.github.io/visualizador/tornasol/laminas/) | Cincuenta estudios de luz en 2D, casi quietos y sin sonido, en ocho familias. A los costados cambia la plantilla y los círculos le cambian el color. | [`tornasol/laminas/`](tornasol/laminas/) |
 | [Celajes](https://franpiaggio.github.io/visualizador/tornasol/celajes/) | Veintidós cielos de aerógrafo, casi quietos y sin sonido, en cinco familias: nubes pintadas como volumen, velos de arco iris, lluvia de luz, ondas sobre la noche y resplandores. Cada uno puede llevar cualquiera de ocho colores. | [`tornasol/celajes/`](tornasol/celajes/) |
+| [Tacto](https://franpiaggio.github.io/visualizador/tornasol/tacto/) | Las cincuenta láminas, para tocar. En cada una de las ocho familias el dedo hace algo distinto: la luz lo sigue, los puntos se encienden, la seda se estira. Al soltar, todo vuelve a su lugar. Sin sonido. | [`tornasol/tacto/`](tornasol/tacto/) |
 
 ## Siete formas de escuchar la misma pieza
 
