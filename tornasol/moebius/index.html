@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050508">
 <title>Möbius · Tornasol</title>
-<meta name="description" content="Un mar de luz resulta ser una cinta de Möbius. Una chispa recorre el único borde y vuelve al punto de partida después de dos vueltas. 55,5 segundos de imagen y sonido generados en el navegador.">
-<meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/moebius/cover.jpg">
+<meta name="description" content="Un mar de luz se curva sobre sí mismo. La cinta de Möbius se abre por el centro, forma un único lazo de dos vueltas y deja pasar la cámara. 64 segundos de luz y música en tiempo real.">
+<meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/moebius/cover.jpg?v=2">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;width:100%;background:#050508;overflow:hidden;overscroll-behavior:none}
@@ -21,8 +21,8 @@ a[hidden]{display:none}
 <script id="scene" type="x-shader/x-fragment">
 // Möbius · Tornasol · Francisco Piaggio
 // El vuelo de Órbita. Al tomar distancia se descubre que el mar ocupa una sola cara.
-// La chispa del principio vuelve a aparecer en el borde. Para volver a su lugar
-// tiene que rodear el centro dos veces. La cámara baja del otro lado del pliegue.
+// La cinta se abre a lo largo de su línea central. Las dos mitades quedan unidas
+// por la torsión. La cámara atraviesa el lazo y encuentra el mar en otro pliegue.
 // Una pasada, sin canales. Se puede pegar en la pestaña Image de Shadertoy. Ahí SEED vale cero.
 #ifndef SEED
 #define SEED 0.
@@ -45,7 +45,7 @@ a[hidden]{display:none}
 #endif
 
 const float PI=3.141592654,TAU=6.283185307;
-const float LOOP=55.5;   // duración del guion, en segundos de guion
+const float LOOP=64.;   // duración del guion, en segundos de guion
 const float HOME=12.;    // segundo al que vuelve el guion: las cintas planas vistas desde arriba, justo antes de inclinarse
 const float FLY=26.;     // hasta acá es Oleaje. Después el vuelo frena y la cámara sube
 const float OUT=30.5;    // la cámara ya mira el suelo desde arriba y empieza a alejarse
@@ -284,10 +284,6 @@ const float R=1.95,W=.775;
 const vec3 HONEY=vec3(1.,.37,.095), IRIS=vec3(.24,.22,1.);
 vec3 radial(float a){return vec3(cos(a),sin(a),0.);}
 const float TWIST=-.59, SADDLE=-.295;
-vec3 rimPoint(float a){
-    float h=.5*a+TWIST*sin(a);
-    return (R+W*cos(h))*radial(a)+vec3(0,0,W*sin(h)+SADDLE*sin(a)*sin(a));
-}
 
 // Coordenadas locales en la sección del anillo. Con medio ángulo se obtiene
 // la distancia a un segmento, sin calcular el ángulo en cada paso del rayo.
@@ -409,7 +405,52 @@ vec3 silk(float a,float v,float t,float px){
     return c;
 }
 
+vec3 palette(vec3 c){
+    float white=min(c.r,min(c.g,c.b));
+    vec3 ink=c-white;
+    vec3 rose=vec3(1.12,.014,.21), shell=vec3(1.07,.36,.085);
+    vec3 mint=vec3(.012,1.13,.58), deep=vec3(.014,.41,.96);
+    float warm=clamp(ink.g/(ink.r+.001),0.,1.);
+    float cold=clamp(ink.g/(ink.b+.001),0.,1.);
+    vec3 lamp=ink.r*mix(rose,shell,smoothstep(.05,.68,warm));
+    lamp+=ink.b*mix(deep,mint,.22+.78*smoothstep(.05,.56,cold));
+    lamp+=ink.g*vec3(.36,.67,.32);
+    return lamp+white*vec3(.90,.86,.90);
+}
+
+// El hueco que deja el corte es el eje del vuelo. Los siguientes pliegues
+// quedan separados a lo largo de Z. Cada paso rota la sección un poco más.
+const float PITCH=3.12, LAST=9.;
+float phaseAt(float layer){ return 1.22*layer+.22*sin(layer*2.1); }
+vec3 local(vec3 pos,float layer){
+    return vec3(rot(phaseAt(layer))*pos.xy,pos.z+layer*PITCH);
+}
+// Polvo con profundidad. Las motas se alargan según la velocidad de la cámara.
+vec3 flyingDust(vec2 p,float r,float t,float T,float run,float px){
+    float theta=atan(p.y,p.x+.00001)/TAU+.5;
+    vec3 total=vec3(0.);
+    for(int i=0;i<3;i++){
+        float l=float(i);
+        float bins=185.+73.*l;
+        float track=theta*bins;
+        float sector=floor(track);
+        vec2 key=vec2(sector,19.3*l+SEED);
+        vec2 rand=h2(key);
+        float fr=fract(track)-.15-.70*rand.y;
+        float drift=.34*run+.043*(T-48.);
+        float z=fract(rand.x-(.8+.26*l)*drift);
+        float radial=(.061+.093*l)/max(z,.015);
+        float x=TAU*fr*r/bins;
+        float y=r-radial;
+        float thick=max(px*.84,.0012*(.48+r));
+        float len=.002+.18*r*r*sin(PI*run)*(.35+.65*rand.x);
+        float shine=bell(x/thick)*bell(y/len)*smoothstep(.0,.03,z)*(1.-smoothstep(.71,1.,z));
+        total+=mix(vec3(1.,.69,.37),vec3(.45,.62,1.),rand.x)*shine*(.18+1.52*pow(rand.y,4.));
+    }
+    return total;
+}
 vec3 mobius(vec2 p,float s,float u,float t,float px,float jitter){
+    float T=s+OUT;
     float stepTime=min(s,u);
     float portrait=1.-smoothstep(.65,1.25,iResolution.x/iResolution.y);
     float outZoom=ease(2.4,8.9,s),inZoom=ease(3.8,9.0,u);
@@ -418,56 +459,88 @@ vec3 mobius(vec2 p,float s,float u,float t,float px,float jitter){
     float spread=smoothstep(.35,8.95,stepTime);
     float aspect=max(iResolution.x,iResolution.y)/min(iResolution.x,iResolution.y);
     float farView=5.25+.14*portrait+1.36*(1.-smoothstep(1.,1.55,aspect));
+    float tear=ease(40.5,46.4,T);
+    float turn=ease(43.,49.7,T);
+    float doors=ease(47.74,49.4,T);
+    float passage=ease(47.6,57.,T);
+    float arc=ease(48.,54.,T);
+    float home=ease(51.,58.5,T);
+    float surge=bell((T-48.5)/.62);
+    float clear=ease(54.4,59.,T);
+    float contact=1.-ease(55.,59.,T);
+    float travel=LAST*PITCH*passage;
+    float energy=doors*(1.-clear);
+    float open=tear*contact;
     float distanceToFilm=pow(farView*KAPPA,spread)/KAPPA;
-    float az=PI-.43*ease(3.,10.,s)-1.08*ease(6.,22.,s)-(PI-1.51)*ease(15.5,22.1,s);
-    float el=.50*ease(2.,9.,s)+.065*ease(8.,16.,s)+(PI*.5-.565)*ease(15.,22.,s);
+    distanceToFilm+=1.25*open+.52*turn*contact;
+    float az=(PI-.43*ease(3.,10.,s)-1.33*ease(6.,19.,s))*(1.-turn);
+    float el=.50*ease(2.,9.,s)+.065*ease(8.,16.,s)+(PI*.5-.565)*turn;
     vec3 dir=radial(az)*cos(el)+vec3(0,0,sin(el));
     vec3 right=vec3(-sin(az),cos(az),0.),up=cross(dir,right);
-    vec3 focus=vec3(R*(outZoom-inZoom)+.10*full,.07*full,(.5*SADDLE-.30)*full);
-    vec3 ro=focus+distanceToFilm*dir;
+    vec3 focus=vec3(R*(outZoom-inZoom)+.10*full,.07*full,(.5*SADDLE-.30-.26*tear)*full);
+    focus=mix(focus,vec3(0),turn);
+    focus+=vec3(rot(-phaseAt(LAST))*vec2(R*(1.-inZoom),0.),0.);
+    vec3 ro=focus+distanceToFilm*dir-vec3(0,0,travel);
     float bank=mix(FLOW-heading(FLY-9.75),FLOW,ease(8.,17.,s))-.95*portrait;
     bank=mix(bank,.055-.059*(s-12.)-1.53*portrait,full);
+    bank+=1.42*turn+.90*arc-(1.42+.90+phaseAt(LAST)-2.*TAU)*home;
     vec2 q=rot(bank)*p;
     vec3 rd=normalize(q.x*right+q.y*up-dir);
-    vec3 col=voidLight(ro,p,t,s);
-    float d=max(0.,-dot(ro,rd)-R-W-.24),gap=0.,nearEdge=5.,nearAt=0.;
+    vec3 bg=voidLight(ro,p,t,s);
+    float breath=ease(46.55,47.57,T)*(1.-ease(47.88,48.25,T));
+    float burst=ease(47.84,48.3,T)*(1.-ease(48.35,51.,T));
+    float ingress=ease(47.8,48.45,T)*(1.-ease(54.8,58.,T));
+    float speed=sin(PI*passage);
+    bg=mix(bg,vec3(.016,.008,.025),.85*ingress+.6*breath);
+    float farClip=distanceToFilm+2.*R+W+.5+doors*(PITCH*14.);
+    float d=max(0.,distanceToFilm-length(focus)-R-W-1.2-travel);
+    float nearEdge=5.,nearAt=0.,lateral=0.,layer=0.,closeID=0.;
+    float hole=.64*open;
+    float outer=W+.475*open;
+    float strip=outer-hole;
     bool hit=false;
-    float lateral=0.;
-    for(int it=0;it<88;it++){
+    for(int it=0;it<124;it++){
         vec3 point=ro+rd*d;
-        vec3 uv=section(point,rd);
-        float edge=abs(uv.x)-W;
+        layer=doors==0.?0.:clamp(floor(.5-point.z/PITCH),0.,LAST+6.);
+        vec3 obj=local(point,layer);
+        vec3 ray=vec3(rot(phaseAt(layer))*rd.xy,rd.z);
+        vec3 uv=section(obj,ray);
+        float border=abs(uv.x)-outer;
+        float inner=hole-abs(uv.x);
+        float edge=max(border,inner);
+        if(hole==0.)edge=border;
         float rim=length(vec2(edge,uv.y));
-        if(rim<nearEdge){nearEdge=rim;nearAt=d;}
-        gap=length(vec2(max(edge,0.),uv.y));
-        if(gap<max(.000004,.12*px*d)){hit=true;lateral=uv.x;break;}
-        // Un rayo rasante puede pasar mucho tiempo junto a la hoja.
-        // Su derivada normal permite avanzar hasta la primera raíz de
-        // una parábola que limita el cambio de altura a corta distancia.
+        if(rim<nearEdge){nearEdge=rim;nearAt=d;closeID=layer;}
+        float gap=length(vec2(max(edge,0.),uv.y));
+        if(gap<max(.000008,.16*px*d)){hit=true;lateral=uv.x;break;}
         float vel=sign(uv.y)*uv.z;
         float safe=(sqrt(vel*vel+14.*abs(uv.y))+vel)/7.;
-        float stride=gap<.30?min(.19,.94*safe):0.;
-        d+=max(.69*gap,stride);
-        if(d>distanceToFilm+R*2.+W+.3)break;
+        float stride=gap<.30?min(.17,.94*safe):0.;
+        float jump=max((.69-.16*open)*gap,stride);
+        if(doors>0.){
+            float wall=max(.0,abs(length(point.xy)-R)-outer);
+            float next=PITCH-abs(obj.z)-outer-abs(SADDLE);
+            if(layer>0.||obj.z<0.)jump=min(jump,max(wall,max(next,.085)));
+        }
+        d+=jump;
+        if(d>farClip)break;
     }
-    // La luz recorre el borde entre 39 y 47 s. En la primera vuelta
-    // a regresa al mismo meridiano con v invertido. En la segunda se cierra.
-    float flare=PI+.5*PI*clamp(s-8.5,0.,8.);
-    vec3 spark=rimPoint(flare);
-    float alive=smoothstep(7.9,8.5,s)*(1.-smoothstep(16.5,17.2,s));
+
+    vec3 col=bg;
     if(hit){
-        vec3 pt=ro+d*rd;
+        vec3 pt=local(ro+d*rd,layer);
+        vec3 view=vec3(rot(phaseAt(layer))*rd.xy,rd.z);
         float a=atan(pt.y,pt.x);
         float v=lateral;
         vec3 n=normalAt(a,v);
-        float face=min(1.,abs(dot(rd,n)));
-        if(dot(rd,n)>0.)n=-n;
+        float face=min(1.,abs(dot(view,n)));
+        if(dot(view,n)>0.)n=-n;
         float footprint=d*px/max(.13,face);
-        float heat=.5+.5*cos(a-.26*t);
+        float heat=.5+.5*cos(a-.26*t+1.47*layer);
         vec3 dye=mix(IRIS,HONEY,heat);
-        // Carta plana en los extremos del zoom, con los ejes del mar orientados
-        // sobre la tangente y el ancho de la cinta.
-        if(reveal<1.){
+        // La cámara sale y llega sobre dos parches con la escala del mar.
+        float localReveal=layer>LAST+.5?1.:reveal;
+        if(localReveal<1.){
             float da=a;
             if(s<u){da+=a<0.?PI:-PI;if(a<0.)v=-v;}
             else v=-v;
@@ -480,40 +553,55 @@ vec3 mobius(vec2 p,float s,float u,float t,float px,float jitter){
             col+=lit+dust(g,t,dot(lit,vec3(.3,.5,.2)))*(1.-reveal);
             v=lateral;
         }
-        if(reveal>0.){
-            float fres=pow(max(1.-face,0.),3.);
+        if(localReveal>0.){
+            float fres=pow(1.-face,3.);
             vec3 sun=normalize(vec3(.65,-.62,.45));
-            float shine=pow(max(dot(reflect(rd,n),sun),0.),46.);
+            float shine=pow(max(dot(reflect(view,n),sun),0.),46.);
             float light=.62+.52*max(dot(n,sun),0.);
-            vec3 lit=silk(a,v,t,footprint)*light;
+            float l=max(0.,abs(v)-hole);
+            float fabric=sign(v)*l*W/strip;
+            vec3 lit=silk(a,fabric,t+2.32*layer,footprint*W/strip)*light;
             lit+=dye*(.015+.32*fres)+vec3(1.,.82,.6)*shine*.56;
             lit+=vec3(.9,.72,1.)*.18*pow(max(1.-face,0.),7.);
-            float rim=W-abs(v);
+            float rim=min(outer-abs(v),l+(1.-smoothstep(0.,.05,hole)));
             float line=max(.009,min(footprint*.5,.023));
-            float phase=a+(v<0.?TAU:0.);
-            float tail=mod(flare-phase+TAU,2.*TAU)-TAU;
-            float fire=alive*exp(-max(tail,0.)*1.78)*smoothstep(-.09,.0,tail);
-            lit+=mix(dye,vec3(1.,.85,.65),.27+fire*.68)*
-                  ((.71+3.*fire)*bell(rim/line)+(.145+2.*fire)*exp(-max(rim,0.)/.065));
-            lit+=vec3(1.,.69,.34)*.25*fire*exp(-max(rim,0.)/.22);
+            lit+=mix(dye,vec3(1.,.85,.65),.27)*(.71*bell(rim/line)+.145*exp(-max(rim,0.)/.065));
             lit*=.62+.7*smoothstep(-2.5,2.,dot(pt,dir));
-            col=mix(col,lit,reveal);
+            float parting=smoothstep(39.8,41.7,T)*(1.-smoothstep(44.,47.1,T));
+            lit+=vec3(1.,.76,.63)*parting*(.65*bell(l/.030)+.19*exp(-l*8.));
+            float born=layer<.5?1.:doors;
+            float fade=exp(-.065*max(d-7.,0.));
+            if(layer>LAST+.5)fade*=1.-smoothstep(55.,59.,T);
+            vec3 prismatic=mix(vec3(1.,.32,.45),vec3(.18,.56,1.15),.5+.5*sin(1.71*layer+a-.4*T));
+            lit*=mix(vec3(1.),prismatic*1.45,.72*ingress);
+            lit+=prismatic*(.07+.20*fres)*ingress;
+            lit*=1.+.32*energy+.5*surge;
+            col=mix(col,mix(bg,lit,born*fade),localReveal);
         }
     }
-    vec3 point=ro+nearAt*rd;
+    vec3 point=local(ro+nearAt*rd,closeID);
     float angle=atan(point.y,point.x+1e-6);
-    vec3 halo=mix(IRIS,HONEY,.5+.5*cos(angle-.26*t));
-    col+=reveal*halo*(.20*exp(-nearEdge*20.)+.068*exp(-nearEdge*5.));
-    vec3 delta=spark-ro;
-    float z=dot(delta,rd);
-    if(alive>0. && z>0.){
-        vec3 offset=delta-rd*z;
-        float r=length(offset);
-        float show=hit?smoothstep(-.16,.0,d-z+.025):1.;
-        vec2 l=vec2(dot(offset,right),dot(offset,up));
-        float core=6.*bell(r/.044)+1.6*exp(-16.*r);
-        core+=1.2*exp(-abs(l.x)*3.)*bell(l.y/.009)+.7*exp(-abs(l.y)*10.)*bell(l.x/.008);
-        col+=show*alive*(vec3(1.,.95,.82)*core+HONEY*.59*exp(-4.*r));
+    vec3 halo=mix(IRIS,HONEY,.5+.5*cos(angle-.26*t+1.47*closeID));
+    col+=reveal*halo*(.20*exp(-nearEdge*20.)+.068*exp(-nearEdge*5.))*(closeID<.5?1.:doors);
+    col*=1.-.66*breath;
+    if(ingress>0.){
+        // Tras la pausa se abren las capas. La luz del fondo se dispersa
+        // en la profundidad y la cámara atraviesa las motas del primer plano.
+        float r=length(p),w=atan(p.y,p.x+.00001);
+        float a=w-.32*arc+1.25*log(1.+2.3*r);
+        vec2 coord=vec2(cos(a),sin(a));
+        float fine=vn(54.*coord+.26*T), f=vn(coord*12.-.37*T);
+        vec3 sun=mix(vec3(1.1,.45,.21),vec3(.34,.43,1.),.5+.5*sin(a*3.-.35*T));
+        vec3 corona=vec3(1.,.77,.45)*(3.1*bell(r/.051)+.82*exp(-r*11.));
+        corona+=sun*(.36+.49*f+fine*.3)*exp(-r*5.);
+        float streaks=pow(max(0.,.42*fine+.58*f),3.);
+        corona+=sun*(.14+2.5*streaks)*exp(-r*2.9);
+        corona+=vec3(1.,.82,.56)*bell(p.y/.0025)*exp(-4.*abs(p.x))*.58;
+        float depth=hit?smoothstep(.28,7.,d):1.;
+        col+=corona*ingress*(.23+.77*depth+1.75*surge);
+        col+=vec3(1.,.74,.51)*surge*.57*exp(-2.8*r);
+        col+=sun*burst*.67*bell((r+.015-.68*ease(47.91,49.07,T))/.07);
+        col+=flyingDust(p,r,t,T,passage,px)*(.55+1.75*speed+burst)*ingress;
     }
     return col;
 }
@@ -635,8 +723,11 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     }
     col*=mix(1.,smoothstep(0.,.5,T),INTRO);
 
-    col=1.-exp(-1.45*col);
-    col=mix(vec3(dot(col,vec3(.3,.5,.2))),col,1.3);
+    // Cada extremo del espectro se tiñe por separado para conservar la
+    // dispersión del hilo y la luz blanca en la zona de superposición.
+    col=palette(col);
+    col=1.-exp(-1.42*max(col,0.));
+    col=mix(vec3(dot(col,vec3(.3,.5,.2))),col,1.23);
     col=max(GRADE*col,0.);
     col*=1.-.42*dot(p,p);
     col+=(grain(fragCoord,frame)-.5)*(.02+.05*dot(col,vec3(.333)));
@@ -648,15 +739,14 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
 (()=>{
 const canvas=document.querySelector('canvas');
 // Guion. Mismos tiempos que el shader. El ritmo sale de la dirección, con ?ritmo=.
-const LOOP=55.5,HOME=12;
+const LOOP=64,HOME=12;
 // Segundo del guion: la primera pasada va de 0 a LOOP y las siguientes arrancan en HOME, con las cintas ya abiertas.
 const script=x=>x<LOOP?x:HOME+(x-HOME)%(LOOP-HOME);
 // Parámetros de la dirección. Valen como ?nombre= y también después del número de formas, como en #7&tono=120.
 const query=new URLSearchParams(location.search),extra=new URLSearchParams(location.hash.replace(/^#\d*&?/,''));
 const param=(name,fallback,low,high)=>{const v=parseFloat(query.get(name)??extra.get(name));return Math.min(high,Math.max(low,Number.isFinite(v)?v:fallback))};
 const PACE=param('ritmo',1,.25,3);
-const acts=[0,1.5,3.5,12,17,26,30.5,36,39,43,47,51]; // luz, vuelo, zoom, borde, dos vueltas, regreso
-
+const acts=[0,1.5,3.5,12,17,26,30.5,36,39,42,45,48,51,55,59];
 // Solo los navegadores sin WebGL 2 descargan la grabación de la semilla #7.
 function recording(){
  const film=document.createElement('video');
@@ -664,7 +754,7 @@ function recording(){
  film.setAttribute('aria-label','Möbius · recorrido en video. Tocá para activar el sonido.');
  film.playsInline=true;
  film.muted=true;
- film.poster='cover.jpg';
+ film.poster='cover.jpg?v=2';
  canvas.replaceWith(film);
  const play=()=>film.play().catch(()=>{film.controls=true});
  film.addEventListener('loadedmetadata',()=>{
@@ -692,7 +782,7 @@ function recording(){
    film.currentTime=acts[(i+(e.key==='ArrowLeft'?-1:1)+acts.length)%acts.length];
   }
  });
- film.src='recorrido.mp4';
+ film.src='recorrido.mp4?v=2';
 }
 
 const gl=canvas.getContext('webgl2',{alpha:false,depth:false,stencil:false,antialias:false});
@@ -750,7 +840,6 @@ const shape=[param('ancho',1,.3,2.5),param('onda',1,0,2.5),param('vel',1,0,4),pa
 // intro=0 saltea la chispa y el hilo.
 const INTRO=param('intro',1,0,1)>=.5?1:0;
 const ramp=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
-const beats=T=>{const tau=Math.min(52,Math.max(0,T-4)),s=tau/52;return 1.2*tau+27.73*s*s*s};
 
 // La semilla elige las formas. Va en el hash para poder compartirla.
 let seed=0,dirty=true;
@@ -766,9 +855,9 @@ let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,still=paused;
 // Enlace directo a un instante de la primera pasada, también en pantallas táctiles.
 let seconds=param('desde',paused?41:0,0,LOOP)/PACE,last=0,scale=1,before=seconds*PACE;
 // Adaptar la resolución al costo del relieve y del recorrido alrededor de la cinta.
-let power=1.3,heavy=.8,calm=0,wait=90,since=0,trial=0,stall=0;
+let power=1.3,heavy=1.05,calm=0,wait=90,since=0,trial=0,stall=0;
 const lately=[];
-const crowd=T=>ramp(30,34,T)*(1-ramp(52,55,T));
+const crowd=T=>ramp(30,34,T)*(1-ramp(60,63,T));
 function tune(dt,T){
  const net=crowd(T),deep=net>.5;
  // Un cuadro largo suelto es un tropiezo (cambiar de pestaña, por ejemplo) y no cuenta. Tres seguidos, sí.
@@ -797,74 +886,182 @@ function tune(dt,T){
  if(Math.abs(want-scale)>.04*scale||want===1||want===.35)scale=want;
 }
 
-// Sonido. Un bordón en mi, un acorde cuando las cintas se separan y un pulso rápido que trepa.
-// Al frenar el pulso se apaga y queda un acorde suspendido con notas sueltas. Al volver al mar vuelven
-// las voces del principio del vuelo, y el ciclo empalma sin salto.
+// Sonido. La frase del piano vuelve en sentido inverso al abrirse el lazo.
+// Los tiempos de la partitura se miden en segundos del guion y las alturas, en notas MIDI.
 let audio=null,muted=false;
-const notes=[164.81,196,220,246.94,293.66,329.63,392,440,493.88,587.33,659.25,783.99,880];
 function sound(){
  const AC=window.AudioContext||window.webkitAudioContext;
  if(audio||!AC)return;
- const ac=new AC(),out=ac.createGain(),tone=ac.createBiquadFilter(),echo=ac.createDelay(1),back=ac.createGain(),wet=ac.createGain(),limit=ac.createDynamicsCompressor();
- out.gain.value=0;tone.type='lowpass';tone.frequency.value=260;tone.Q.value=.5;
- echo.delayTime.value=.31;back.gain.value=.36;wet.gain.value=.45;
- tone.connect(out);echo.connect(back);back.connect(echo);echo.connect(wet);wet.connect(out);
- out.connect(limit);limit.connect(ac.destination);
- const voice=(freq,type)=>{
-  const g=ac.createGain();g.gain.value=0;g.connect(tone);
-  for(const cents of [-5,5]){const o=ac.createOscillator();o.type=type;o.frequency.value=freq;o.detune.value=cents;o.connect(g);o.start()}
-  return g;
- };
- audio={ac,out,tone,echo,
-  one:[[voice(82.41,'triangle'),.08],[voice(164.81,'sine'),.06],[voice(329.63,'sine'),.02]],
-  many:[[voice(123.47,'sine'),.045],[voice(196,'sine'),.045],[voice(369.99,'sine'),.022]],
-  high:[[voice(493.88,'sine'),.02],[voice(659.25,'sine'),.016],[voice(739.99,'sine'),.01]]};
-}
-function pluck(freq,level,delay=0){
- if(!audio||muted)return;
- const {ac,out,echo}=audio,t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
- o.type='triangle';o.frequency.value=freq;
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);
- o.connect(g);g.connect(out);g.connect(echo);o.start(t);o.stop(t+1.2);
-}
-function mix(T){
- if(!audio)return;
- const now=audio.ac.currentTime,set=(param,value,slow=.3)=>param.setTargetAtTime(value,now,slow);
- const open=INTRO?ramp(1.5,4,T-.5):1,part=INTRO?ramp(3.5,8,T):1,climb=ramp(12,54,T),calm=1-ramp(26,31.5,T);
- if(T<26){
-  const body=INTRO?ramp(.2,1.8,T):1;
-  for(const [g,level] of audio.one)set(g.gain,level*body*(.55+.45*open));
-  for(const [g,level] of audio.many)set(g.gain,level*body*part);
-  for(const [g,level] of audio.high)set(g.gain,level*body*climb);
-  set(audio.tone.frequency,260+2600*open*open+3200*climb);
- }else{
-  // Las voces del vuelo se funden con las del conjunto mientras la cámara sube. Al volver al mar
-  // vuelven a los niveles del segundo HOME, así el ciclo empalma sin salto.
-  const sea=1-ramp(26,32,T),land=ramp(50,55.5,T),far=(1-sea)*(1-land),swell=ramp(36,42.5,T);
-  for(const [g,level] of audio.one)set(g.gain,level*(sea+.5*far+land));
-  for(const [g,level] of audio.many)set(g.gain,level*(sea+.75*far+land));
-  for(const [g,level] of audio.high)set(g.gain,level*(sea*climb+.5*far*(1+.8*swell)));
-  set(audio.tone.frequency,260+sea*(2600+3200*climb)+1640*far+2600*land);
- }
- set(audio.out.gain,paused||muted?0:.9,.08);
- if(INTRO&&before<.3&&T>=.3)pluck(659.25,.05);
- // Un golpe por pulso. El arpegio sube y baja mientras trepa la escala y al final dobla la octava.
- const n=Math.floor(beats(T));
- if(T>4&&T<31.5&&T>before&&n>Math.floor(beats(before))){
-  const step=Math.min(notes.length-1,Math.floor(n/11)+[0,2,4,5,4,2][n%6]);
-  pluck(notes[step],(.04+.04*climb)*calm);
-  if(n>64)pluck(2*notes[step],.025*calm);
- }
- // Dos vueltas de cuatro segundos. En la segunda, el mismo motivo en espejo.
- if(T>=39&&T<47.1&&T>before){
-  const n=Math.floor((T-39)*2);
-  if(n>Math.floor((before-39)*2)){
-   const motif=[5,8,9,11,12,9,8,6],i=n<8?n:15-n;
-   pluck(notes[n===16?5:motif[i]],n%8===0?.067:.037);
-   if(n%8===0)pluck(n===8?246.94:164.81,.047);
+ const ac=new AC(),sr=ac.sampleRate;
+ const gain=(level,dest)=>{const g=ac.createGain();g.gain.value=level;g.connect(dest);return g};
+ const out=gain(0,ac.destination),limit=ac.createDynamicsCompressor();
+ limit.threshold.value=-16;limit.knee.value=12;limit.ratio.value=3.5;
+ limit.attack.value=.019;limit.release.value=.36;limit.connect(out);
+ const hall=ac.createConvolver(),dry=gain(.94,limit),wet=gain(.6,limit);
+ const room=ac.createBuffer(2,Math.floor(sr*3.9),sr);
+ const air=ac.createBuffer(1,Math.floor(sr*3.3),sr);
+ // Sala estéreo. La cola pierde brillo antes de apagarse.
+ let z=1907;
+ const random=()=>{z=(Math.imul(z,1664525)+1013904223)>>>0;return z/2147483648-1};
+ for(let ch=0;ch<2;ch++){
+  const a=room.getChannelData(ch);let low=0;
+  for(let i=0;i<a.length;i++){
+   const t=i/sr,x=random();
+   low+=.28*(x-low);
+   a[i]=(low+.23*x*Math.exp(-3*t))*ramp(.016,.064,t)*Math.exp(-1.82*t);
   }
  }
+ const noise=air.getChannelData(0);
+ for(let i=0;i<noise.length;i++)noise[i]=random();
+ const cut=ac.createBiquadFilter();cut.type='highpass';cut.frequency.value=135;cut.Q.value=.67;
+ hall.buffer=room;hall.connect(cut);cut.connect(wet);
+ const bus=()=>{const g=gain(1,dry);g.connect(hall);return g};
+ const wave=amps=>ac.createPeriodicWave(new Float32Array(amps.length),new Float32Array(amps));
+ const bow=wave([0,1,.46,.28,.16,.14,.069,.058,.027,.031,.013,.01,.008]);
+ const felt=wave([0,1,.42,.13,.07,.023,.014]);
+ const silk=wave([0,.28,.49,.34,.22,.18,.15,.09,.11,.054,.035,.018,.022]);
+ const bass=wave([0,1,.48,.17,.09,.05,.03]);
+ const hz=n=>440*2**((n-69)/12);
+ const score=[];
+ // Cada entrada puede empezar a mitad de una nota si el sonido se activa tarde.
+ function cue(at,len,voice){score.push({at,len,voice})}
+ function tone(at,len,n,amp,pan,shape,env,cents=0,drift=0){
+  cue(at,len,(start,age,dest)=>{
+   const g=gain(0,dest),p=ac.createStereoPanner(),o=ac.createOscillator();
+   p.pan.value=pan;p.connect(g);o.connect(p);
+   o.setPeriodicWave(shape);o.frequency.value=hz(n);
+   o.detune.setValueAtTime(cents+drift*Math.exp(-age*4),start);
+   if(drift)o.detune.setTargetAtTime(cents,start,.24/PACE);
+   // Envolvente por tramos. Al saltar, interpolar el nivel y continuar desde ese punto.
+   let prev=0,last=0;
+   for(const [t,value] of env){
+    if(t>age){
+     if(prev<=age)g.gain.setValueAtTime(amp*(last+(value-last)*(age-prev)/(t-prev)),start);
+     g.gain.linearRampToValueAtTime(value*amp,start+(t-age)/PACE);
+    }
+    prev=t;last=value;
+   }
+   o.start(start);o.stop(start+(len-age)/PACE+.02);
+  });
+ }
+ function swell(at,d,n,a,pan,shape=bow,cents=0){
+  tone(at,d,n,a,pan,shape,[[d*.13,.35],[d*.34,1],[d*.54,.83],[d*.71,.94],[d*.9,.17],[d,0]],cents,-3);
+ }
+ function piano(at,n,v=1,d=4.8,pan=.18){
+  const level=.135*v;
+  tone(at,d,n,level,pan,felt,[[.013,.61],[.042,1],[.18,.72],[.67,.43],[d*.48,.14],[d*.75,.034],[d,0]],-.9,3);
+  tone(at+.006,d*.77,n,level*.51,-pan-.06,felt,[[.03,.46],[.08,1],[.52,.6],[d*.42,.16],[d*.77,0]],2.1);
+  tone(at,.74,n,level*.32,pan,silk,[[.012,1],[.092,.56],[.35,.1],[.74,0]],.6,5);
+ }
+ // La respiración y los ataques graves comparten el mismo aire filtrado.
+ function wind(at,d,level,lo,hi,pan){
+  cue(at,d,(t,age,dest)=>{
+   const g=gain(0,dest),p=ac.createStereoPanner(),f=ac.createBiquadFilter(),s=ac.createBufferSource();
+   s.buffer=air;s.loop=true;s.connect(f);f.connect(p);p.pan.value=pan;p.connect(g);
+   f.type='bandpass';f.Q.value=.82;f.frequency.setValueAtTime(lo*(hi/lo)**(age/d),t);
+   f.frequency.exponentialRampToValueAtTime(hi,t+(d-age)/PACE);
+   g.gain.setValueAtTime(level*Math.sin(Math.PI*age/d)**2,t);
+   for(let j=1;j<=16;j++)if(j*d/16>age)
+    g.gain.linearRampToValueAtTime(level*Math.sin(j*Math.PI/16)**2,t+(j*d/16-age)/PACE);
+   s.start(t,(at+age)%3.3);s.stop(t+(d-age)/PACE+.01);
+  });
+ }
+ // Una quinta grave sostiene los cambios de inversión de las voces agudas.
+ function chord(at,d,root,notes,v=1){
+  const width=Math.min(d*.44,1.52),hold=d+width;
+  tone(at,hold,root,.144*v,0,bass,[[.13,.45],[.47,1],[d*.62,.79],[d,.68],[hold,0]]);
+  swell(at+.06,hold,root+12,.084*v,-.09,felt,2);
+  for(let i=0;i<notes.length;i++){
+   const n=notes[i],a=v*(.053-.004*i),pan=[-.54,.41,-.27,.6,-.45,.31][i];
+   swell(at+.059*i,hold,n,a,pan,bow,-3.7+i*.7);
+   swell(at+.034*i+.084,hold+.17,n,a*.94,-pan,felt,4+i*.39);
+  }
+ }
+ // El primer trazo abre la armonía de si menor sobre un fa sostenido.
+ swell(0,6.7,54,.053,-.38,felt);swell(.22,6.6,66,.046,.45,felt,4);
+ wind(.2,5,.04,1300,4200,-.45);
+ piano(.34,78,.41,5.6);piano(2.36,76,.37);piano(3.31,69,.51,4,-.25);
+ chord(3.72,4.28,35,[54,57,62,66,73],.61);
+ piano(5.04,74,.77);piano(6.46,73,.54);piano(7.09,69,.46);
+ // Este compás prepara tanto el primer vuelo como las vueltas siguientes.
+ for(const t of [8,60]){
+  chord(t,4,30,[50,57,61,64,69],.76);
+  piano(t+.12,62,.69,4,-.26);piano(t+.77,66,.53);piano(t+1.83,69,.6);
+  piano(t+3.36,76,.47,4,.34);wind(t+1.1,4.4,.048,400,2700,.64);
+ }
+ // Al ganar altura se acorta la duración de los acordes. La mano izquierda se desplaza con el oleaje.
+ chord(12,4,31,[50,55,59,66,69],.92);
+ chord(16,3.3,33,[52,57,62,66,69],.97);
+ chord(19.3,2.7,35,[54,57,62,64,69],1.12);
+ chord(22,2.1,31,[50,55,59,66,69],1.14);
+ chord(24.1,1.9,33,[52,57,62,64,71],1.17);
+ for(const [t,n,v] of [[12,74,.9],[13.55,71,.7],[14.7,69,.63],[15.32,66,.45],[16,76,.8],
+  [17.4,74,.48],[18.7,69,.55],[19.3,73,.88],[20.08,74,.62],[21.46,78,.77],[22,81,.82],
+  [23.23,78,.64],[24.1,76,.91],[25.08,74,.6],[25.6,69,.49]])piano(t,n,v,3.75);
+ for(const [t,n] of [[12.1,43],[13.36,50],[14.25,55],[15.7,59],[16.02,45],[16.76,52],[17.98,57],[18.53,62],
+  [19.38,47],[20,54],[20.92,57],[21.54,62],[22,43],[22.72,50],[23.21,55],[23.84,59],[24.12,45],[24.8,52],[25.26,62]])
+  piano(t,n,.46,3.2,-.33);
+ wind(15,9,.044,450,2200,-.7);wind(20.5,8,.066,500,3400,.55);
+ swell(18.9,5.4,78,.05,-.67);swell(21.6,4.8,81,.047,.62);
+ // A la distancia quedan cuerdas largas y una segunda voz sobre el descanso del piano.
+ chord(26,4.35,28,[47,55,59,62,66],.65);
+ piano(26.05,67,.79,6.6,-.16);piano(26.24,71,.54,5);piano(28.46,66,.37);
+ chord(30.35,4.1,30,[47,54,57,62,73],.61);
+ swell(30.05,5.2,69,.064,.54);swell(32,5,73,.047,-.58);
+ piano(31.47,59,.59,5,-.33);piano(32.09,62,.45);piano(33.21,66,.45);
+ chord(34.45,3.55,31,[50,55,59,66,73],.74);
+ wind(32.5,8.1,.045,430,2900,-.37);swell(34,6.16,74,.068,.46);
+ piano(35.12,69,.77);piano(36.52,71,.5);piano(37.28,73,.46);
+ // La segunda mitad de la cinta contesta a la primera con las notas en orden inverso.
+ chord(38,3.25,30,[50,57,62,64,69],.98);
+ chord(41.25,3.03,28,[47,55,59,62,66],.86);
+ chord(44.28,2.74,33,[52,57,61,64,71],1.19);
+ const phrase=[[0,74,.97],[.87,69,.6],[1.55,71,.8],[2.62,76,.84],[3.28,78,.71],[4.18,83,.81]];
+ for(const [t,n,v] of phrase){
+  piano(38+t,n,v,3.8,-.36);
+  piano(47-t,n,v*.88,3.8,.37);
+ }
+ swell(40.7,4.5,67,.089,-.67);swell(43.2,4.2,69,.084,.52);
+ wind(41.8,6,.08,340,3700,.49);wind(43.6,4.1,.066,640,4800,-.52);
+ // Cesura antes del acorde abierto de re mayor. La octava superior aparece al abrirse el lazo.
+ chord(48,3.53,26,[45,54,57,62,64,69],1.61);
+ chord(51.53,3.27,31,[50,55,59,66,69,74],1.35);
+ for(const [t,n,v] of [[48,38,.9],[48.03,57,.7],[48.07,62,.87],[48.11,78,1.04],[48.67,81,.86],[49.36,86,.98],
+  [50.74,85,.68],[51.56,83,.96],[52.36,81,.76],[53.24,78,.73],[54.12,74,.72]])
+  piano(t,n,v,5.3,n<63?-.3:.24);
+ for(const [t,n,d,p] of [[47.98,74,4.6,-.62],[48.15,78,5.08,.73],[48.75,81,4.7,-.49],[49.2,86,4.61,.62],[51.44,83,4.72,-.54],[52.4,78,4.82,.53]])
+  swell(t,d,n,.078,p);
+ wind(47.97,2.26,.13,2300,430,-.19);wind(48,6.94,.072,2700,620,.59);
+ // Regreso por la dominante. Las colas de esta frase cruzan el punto de empalme.
+ chord(54.8,2.93,28,[47,55,59,62,66],.76);
+ chord(57.73,2.27,33,[52,57,62,64,71],.77);
+ piano(54.86,71,.81,5,-.28);piano(55.87,69,.52);piano(56.66,67,.62);
+ piano(57.76,64,.74,5,-.28);piano(58.84,61,.56);piano(59.4,57,.4);
+ score.sort((a,b)=>a.at-b.at);
+ audio={ac,out,bus,score,next:0,prev:null,time:0,track:null};
 }
+// Se programa una fracción de segundo por adelantado. Al volver a 12 suenan las colas de 64.
+// Al saltar o reanudar se reconstruyen sólo las notas que siguen vivas en ese instante.
+function mix(T){
+ if(!audio)return;
+ const a=audio,t=a.ac.currentTime;
+ const level=(paused||muted)?0:.86*(1-.982*ramp(46.82,47.48,T)*(1-ramp(47.90,48.02,T)));
+ a.out.gain.setTargetAtTime(level,t,.035);
+ if(paused||muted){a.prev=null;return}
+ const loop=a.prev!==null&&a.prev>LOOP-.6&&T>=HOME&&T<HOME+.6;
+ if(loop)a.next=a.score.findIndex(e=>e.at>=HOME);
+ else if(a.prev===null||T<a.prev||T-a.prev>.45||t-a.time>.65){
+  if(a.track)a.track.gain.setTargetAtTime(0,t,.038);
+  a.track=a.bus();a.track.gain.setValueAtTime(0,t);a.track.gain.setTargetAtTime(1,t,.045);
+  a.next=0;
+ }
+ while(a.next<a.score.length&&a.score[a.next].at<=T+.08*PACE){
+  const e=a.score[a.next++];
+  if(T<e.at+e.len)e.voice(t+Math.max(0,e.at-T)/PACE,Math.max(0,T-e.at),a.track);
+ }
+ a.prev=T;a.time=t;
+}
+
 
 function fit(){
  const r=Math.min(2,devicePixelRatio||1)*scale;
@@ -897,7 +1094,7 @@ function jump(step){
  // Un salto manual también permite volver al hilo después de la primera pasada.
  const T=script(seconds*PACE),n=acts.length;
  let i=n-1;
- while(acts[i]>T)i--;
+ while(i>0&&acts[i]>T+.001)i--;
  i+=step;
  seconds=acts[(i+n)%n]/PACE;
  before=script(seconds*PACE);dirty=true;

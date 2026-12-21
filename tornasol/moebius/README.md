@@ -1,35 +1,36 @@
 # Möbius
 
-[Abrir](https://franpiaggio.github.io/visualizador/tornasol/moebius/) · [Ir al pliegue](https://franpiaggio.github.io/visualizador/tornasol/moebius/?desde=38#7) · [Volver a Tornasol](../)
+[Abrir la pieza](https://franpiaggio.github.io/visualizador/tornasol/moebius/?v=2#7) · [Ir al corte](https://franpiaggio.github.io/visualizador/tornasol/moebius/?desde=38&v=2#7) · [Volver a Tornasol](../)
 
-[<img src="cover.jpg" alt="Una chispa recorre el borde de una cinta de luz azul y naranja entre los mundos de Órbita" width="100%">](https://franpiaggio.github.io/visualizador/tornasol/moebius/?desde=41#7)
+[<img src="cover.jpg?v=2" alt="El mar de luz rubí y turquesa se abre por el centro de la cinta de Möbius" width="100%">](https://franpiaggio.github.io/visualizador/tornasol/moebius/?desde=38&v=2#7)
 
-El vuelo empieza como en [Órbita](../orbita/). La cámara se aleja del mar hasta que se ve la media vuelta de la cinta. Seguí la chispa que aparece en el segundo 39. Cuatro segundos después vuelve a pasar por el mismo lugar del anillo, pero por el borde de enfrente. Le lleva otros cuatro llegar al punto de partida. Es un solo borde.
+El vuelo empieza sobre las olas de [Órbita](../orbita/). Cuando la cámara se aleja, se ve la media vuelta que da la superficie antes de cerrarse. La cinta se abre a lo largo de su línea central. Las dos mitades siguen unidas por la torsión y forman un solo lazo del doble de largo.
 
 ## Recorrido
 
 | Segundos | Imagen y sonido |
 | --- | --- |
-| 0 a 26 | Un hilo blanco se abre en colores. El plano se inclina, se levantan las olas y el pulso se acelera. |
-| 26 a 38 | El vuelo frena y la cámara sube. El mar se curva y aparecen los mundos del fondo. |
-| 39 a 43 | La chispa recorre la primera mitad del borde. Suenan ocho notas. |
-| 43 a 47 | La chispa completa el recorrido. Las ocho notas vuelven en orden inverso. |
-| 47 a 55,5 | La cámara baja sobre otra parte de la misma cinta. El mar ocupa de nuevo la pantalla. |
+| 0 a 12 | Un hilo blanco se abre en hebras rubí, turquesa y doradas. Aparecen las primeras notas del piano. |
+| 12 a 26 | Las hebras se levantan como olas. Los acordes se acortan a medida que el vuelo gana velocidad. |
+| 26 a 38 | La cámara sube hasta que entra la cinta entera en cuadro. Se sostienen las cuerdas. |
+| 38 a 48 | La cinta se abre. Suena una frase de seis notas a la izquierda y vuelve en orden inverso a la derecha. La música casi se apaga. |
+| 48 a 55 | Entra un acorde de re mayor. El lazo se repite en profundidad y la cámara atraviesa los pliegues. |
+| 55 a 64 | La cámara se acerca a una hebra hasta que vuelve a ocupar toda la pantalla. El piano retoma la frase que precedía al vuelo. |
 
-La primera pasada dura 55,5 segundos. Las siguientes vuelven al segundo 12, con las cintas ya abiertas, y duran 43,5 segundos. El tiempo de las ondas sigue avanzando.
+La primera pasada dura 64 segundos. Las siguientes empiezan en el segundo 12 y duran 52 segundos. Las ondas siguen moviéndose durante el empalme.
 
 ## Controles
 
-Un toque enciende o apaga el sonido. En el teclado, **Espacio** pausa, **←** y **→** saltan entre momentos del recorrido y **M** controla el sonido. Si el dispositivo tiene activada la opción de reducir movimiento, la imagen queda en pausa hasta que toques la pantalla o pulses Espacio.
+Tocá la pantalla para activar o silenciar el sonido. En el teclado, **Espacio** pausa, **←** y **→** saltan entre momentos del recorrido y **M** controla el sonido. Con la opción de reducir movimiento activada, la imagen queda en pausa hasta que toques la pantalla o pulses Espacio.
 
 Con `?desde=38` podés empezar en el segundo 38. El número en `#7` elige las formas de la portada. También funcionan los [parámetros de Tornasol](../#variantes).
 
-En navegadores sin WebGL 2 se reproduce [una grabación](recorrido.mp4) con la semilla 7 en horizontal. Conserva el sonido, las teclas, el ritmo y el segundo de inicio. La paleta y las formas están fijas. Los navegadores que dibujan la escena en tiempo real no descargan el video.
+En navegadores sin WebGL 2 se reproduce [una grabación](recorrido.mp4?v=2) con la semilla 7 en horizontal. Conserva el sonido, las teclas, el ritmo y el segundo de inicio. La paleta y las formas están fijas. Los navegadores que dibujan la escena en tiempo real no descargan el video.
 
-## La cinta en el shader
+## Cómo se abre la cinta
 
-La versión en tiempo real está completa en [index.html](index.html). El bloque `scene` es un fragment shader de una pasada, sin texturas, que se puede pegar en **Image** de Shadertoy. La página genera el sonido con Web Audio.
+La versión en tiempo real está completa en [index.html](index.html). El bloque `scene` es un fragment shader de una pasada, sin texturas. Se puede pegar en **Image** de Shadertoy. La página sintetiza la música con Web Audio.
 
-La sección transversal gira un ángulo `h(a) = a/2 + TWIST · sin(a)`. El seno concentra el giro cerca del pliegue. Al sumar una vuelta a `a`, el ángulo de la sección gana exactamente media vuelta. Por eso un punto con coordenada transversal `v` llega a `−v` y la curva `rimPoint` necesita dos vueltas para cerrarse.
+La sección transversal gira un ángulo `h(a) = a/2 + TWIST · sin(a)`. Al avanzar una vuelta, la sección da media vuelta y el punto de coordenada transversal `v` pasa a ocupar el lugar de `−v`. La función `section` calcula esas coordenadas para cada rayo. Al abrir el corte, se descartan las muestras de la franja central donde `abs(v) < hole`. Las dos franjas restantes se conectan al cabo de una vuelta y vuelven al punto de partida tras dos.
 
-En cada paso del rayo, `section` mide la distancia a un segmento de esa sección y calcula la velocidad con que el rayo se acerca a la superficie. Esto permite atravesar los tramos casi de canto sin perder el pliegue. En primer plano se ve el mismo campo de luz de Órbita. De lejos, `silk` ajusta el ancho de los hilos al tamaño de un píxel e invierte el orden de las franjas al cruzar la unión.
+Durante el vuelo por el centro, la misma forma se repite a distintas profundidades. Cada copia gira respecto de la anterior. Al llegar al último pliegue, la cámara vuelve a mirar la superficie de cerca y los hilos de luz se convierten otra vez en olas.
