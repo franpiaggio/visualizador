@@ -13,6 +13,7 @@ Demos con una misma estética: luz blanca que se abre en cintas de colores con b
 | [Órbita](https://franpiaggio.github.io/visualizador/tornasol/orbita/) | Corre sola. Es Oleaje que sigue de largo: el vuelo frena, la cámara sube y un zoom largo muestra que el mar era una esfera enorme, unida a otras por bandas de luz. El mismo zoom sobre una vecina vuelve a las cintas y cierra el ciclo. 55 segundos. | [`orbita/`](orbita/) |
 | [Möbius](https://franpiaggio.github.io/visualizador/tornasol/moebius/) | El mar de luz se curva hasta formar una cinta de Möbius. Al abrirse por el medio queda un solo lazo de dos vueltas. La cámara atraviesa los pliegues y vuelve al mar. 64 segundos. | [`moebius/`](moebius/) |
 | [Atlas](https://franpiaggio.github.io/visualizador/tornasol/atlas/) | Corre sola. El recorrido de Órbita con otro dibujo: en lugar de cintas, las curvas de nivel de un terreno, con el color según la altura. El mapa emerge desde su cima, se inclina y resulta ser un relieve, y el relieve, un mundo entre otros. 55 segundos. | [`atlas/`](atlas/) |
+| [Nácar](https://franpiaggio.github.io/visualizador/tornasol/nacar/) | Una perla cae al agua. Sus ondas se pliegan en una flor de luz y del centro nace otra perla. Cada toque hace sonar una nota. Mantené el dedo sobre el capullo para abrirlo. 60 segundos. | [`nacar/`](nacar/) |
 | [Láminas](https://franpiaggio.github.io/visualizador/tornasol/laminas/) | Cincuenta estudios de luz en shader 2D, en ocho familias, casi quietos y sin sonido. A pantalla completa, a los costados cambia la plantilla y los círculos le cambian el color. | [`laminas/`](laminas/) |
 | [Celajes](https://franpiaggio.github.io/visualizador/tornasol/celajes/) | Veintidós cielos de aerógrafo, en cinco familias, casi quietos y sin sonido: nubes pintadas como volumen, bordes que se deshacen en puntos, grano de papel y brillantina. A los costados cambia la plantilla y los círculos le cambian el color, entre ocho. | [`celajes/`](celajes/) |
 | [Tacto](https://franpiaggio.github.io/visualizador/tornasol/tacto/) | Las cincuenta láminas, para tocar, sin sonido. Cada familia responde al dedo a su manera: la luz lo sigue, el arco iris se abre, los puntos se encienden, la seda se estira y vuelve. Abajo, las flechas cambian la lámina y los círculos el color. | [`tacto/`](tacto/) |
@@ -35,7 +36,7 @@ Cada pieza acepta parámetros en la dirección, como `?nombre=valor` o después 
 | `vel` | Velocidad propia de las cintas. | 1 |
 | `polvo` | Cantidad de polvo. | 1 |
 | `ritmo` | Velocidad del guion. | 1 |
-| `intro` | Con 0 saltea la chispa y el hilo: la pieza arranca con las cintas ya abiertas y el final empalma con el principio. En Hilo, además, no hay guion: queda el degradado, que se puede tocar. | 1 |
+| `intro` | Con 0 saltea la chispa y el hilo: la pieza arranca con las cintas ya abiertas y el final empalma con el principio. En Nácar entra en las ondas del segundo 7. En Hilo, además, no hay guion: queda el degradado, que se puede tocar. | 1 |
 
 [`variantes/`](variantes/) junta diez combinaciones y las recorre con dos botones: Neón y Plata sobre Hilo, Aurora, Brasa y Hielo sobre Estallido, Luna, Lava y Laguna sobre Oleaje, y Orquídea y Diamante sobre Escarcha. [`variantes/sin-intro/`](variantes/sin-intro/) suma otras doce que arrancan con las cintas ya abiertas: Coral, Ácido, Bruma y Hebras sobre Hilo, Pastel, Fucsia y Ceniza sobre Estallido, Jade, Zafiro y Ámbar sobre Oleaje, y Rubí y Glaciar sobre Escarcha.
 
@@ -52,7 +53,7 @@ Lo que comparten las piezas y conviene conservar en una nueva.
 5. **Guion en el shader.** El tiempo del recorrido se convierte en pocos valores entre 0 y 1 con `smoothstep`. El reproductor repite esos tiempos solo para el sonido y los saltos con `←` y `→`.
 6. **Sonido.** Voces de Web Audio en mi menor que siguen al guion: un bordón, un acorde cuando la luz se separa y notas pulsadas con eco.
 
-La receta no ata la técnica. Hilo y Estallido dibujan en el plano. Oleaje pone las mismas cintas sobre un relieve y lo recorre con un rayo. Escarcha las mira a través de facetas de Voronoi y después las levanta en columnas.
+La receta no ata la técnica. Hilo y Estallido dibujan en el plano. Oleaje pone las mismas cintas sobre un relieve y lo recorre con un rayo. Escarcha las mira a través de facetas de Voronoi y después las levanta en columnas. Nácar usa láminas curvas para los pétalos y calcula el reflejo sobre el agua con un segundo rayo.
 
 ## Sumar una pieza
 

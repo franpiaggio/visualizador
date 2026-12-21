@@ -1,0 +1,1247 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050508">
+<title>Nácar · Tornasol</title>
+<meta name="description" content="Una perla cae al agua. Sus ondas se pliegan en una flor de luz y del centro nace otra perla. Tocá y arrastrá para mover el agua y la flor.">
+<meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/nacar/cover.jpg">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#050508;overflow:hidden;overscroll-behavior:none}
+canvas,video{position:absolute;inset:0;display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{cursor:grab}
+canvas:active{cursor:grabbing}
+video{object-fit:contain;pointer-events:none}
+@media (max-aspect-ratio:1/1){
+ video{height:85vw;max-height:100%;object-fit:cover;margin:auto;mask-image:linear-gradient(transparent,black 6%,black 94%,transparent)}
+}
+button{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));width:46px;height:46px;border:0;background:transparent;color:#fff6e9;cursor:pointer;touch-action:manipulation;opacity:.8;transition:opacity .65s}
+button svg{display:block;margin:auto;width:23px;height:23px;filter:drop-shadow(0 1px 3px #000b)}
+button[aria-pressed=false] .on,button[aria-pressed=true] .off{display:none}
+button.away{opacity:0;pointer-events:none}
+button.away:focus-visible{pointer-events:auto}
+button:focus-visible{opacity:1;outline:1px solid currentColor;border-radius:50%}
+@media (hover:hover){button:hover{opacity:1;transition-duration:.15s}}
+</style>
+</head>
+<body>
+<canvas aria-label="Nácar. Tocá para hacer ondas y activar el sonido. Arrastrá para mecer la flor. Espacio pausa, las flechas cambian de escena y M silencia."></canvas>
+<button type="button" aria-label="Sonido" aria-pressed="false" aria-keyshortcuts="M">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M3 9h3l5-4v14l-5-4H3z"/>
+  <path class="on" d="M15 8.6a5 5 0 0 1 0 6.8M18 5.5a9 9 0 0 1 0 13"/>
+  <path class="off" d="m16 10 4 4m0-4-4 4"/>
+ </svg>
+</button>
+<script id="scene" type="x-shader/x-fragment">
+// Nácar · Tornasol · Francisco Piaggio
+// Un plano secuencia. La onda del impacto vuelve a su centro, se pliega
+// en pétalos y sostiene la perla que vuelve a caer en la próxima vuelta.
+// Image de Shadertoy, sin canales. En la página el dedo mueve la escena.
+#ifndef SEED
+#define SEED 16.799741
+#endif
+#ifndef PACE
+#define PACE 1.
+#endif
+#ifndef GRADE
+#define GRADE mat3(1.)
+#endif
+#ifndef SHAPE
+#define SHAPE vec4(1.)
+#endif
+const float PI=3.14159265,TAU=6.28318531;
+const vec3 amber=vec3(1.,.435,.125), mauve=vec3(.71,.30,1.);
+const vec3 blue=vec3(.095,.35,1.),jade=vec3(.039,.80,.76);
+const vec3 shell=vec3(1.,.74,.48), blush=vec3(1.,.147,.115);
+const vec3 Y=vec3(0,1,0);
+float T,t,px,cam,el,lens,brim,bud,opening,fruit,release,blast,waterLight;
+float pearlSize;
+vec3 pearl,eye,front,right,up;
+vec2 finger,tip;
+vec4 hand;
+float touch;
+float sat(float a){return clamp(a,0.,1.);}
+float sq(float a){return a*a;}
+float gauss(float a){return exp(-a*a);}
+float key(float a,float b){return smoothstep(a,b,T);}
+float ramp(float a,float b,float x){float v=sat((x-a)/(b-a));return v*v*v*(v*(6.*v-15.)+10.);}
+float move(float a,float b){return ramp(a,b,T);}
+mat2 rot(float a){float s=sin(a),c=cos(a);return mat2(c,s,-s,c);}
+vec2 h2(vec2 p){
+    vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+    q+=dot(q,q.yzx+33.33);
+    return fract((q.xx+q.yz)*q.zy);
+}
+float h1(vec2 p){return h2(p).x;}
+float vn(vec2 p){
+    vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1)),f.x),f.y);
+}
+float grain(vec2 p,float frame){
+    uvec2 q=uvec2(p);
+    uint k=q.x*0x9E3779B1u+q.y*0x85EBCA77u+uint(frame)*0xC2B2AE3Du;
+    k=(k^(k>>16u))*0x7FEB352Du;
+    k=(k^(k>>15u))*0x846CA68Bu;
+    return float(k^(k>>16u))*2.328306437e-10;
+}
+// La luz blanca se separa en el borde de las hebras.
+vec3 spectrum(float x){
+    return vec3(gauss((x-.80)/.21)+.28*gauss((x-.05)/.09),gauss((x-.53)/.17),gauss((x-.25)/.16));
+}
+vec3 silk(float x,float w,float spread,vec3 tint){
+    vec3 sum=vec3(0.);
+    for(int j=0;j<10;j++){
+        float k=(float(j)+.5)*.1;
+        sum+=spectrum(k)*gauss((x+spread*(k-.5))/w);
+    }
+    return tint*gauss(x/(w+.15*spread))+.205*sum;
+}
+vec3 ray(vec2 p){return normalize(front*lens+p.x*right+p.y*up);}
+vec2 screen(vec3 q){vec3 s=q-eye;return lens*vec2(dot(right,s),dot(up,s))/max(.001,dot(front,s));}
+float rayDistance(vec3 o,vec3 d,vec3 c){vec3 v=c-o;return length(v-dot(d,v)*d);}
+vec3 palette(float y){return mix(mix(blue,jade,smoothstep(0.,.32,y)),mix(blush,shell,smoothstep(.67,1.,y)),smoothstep(.33,.60,y));}
+void sequence(){
+    T=mod(iTime*PACE,60.);
+    t=TAU*iTime*PACE*SHAPE.z/60.+SEED;
+    px=1./min(iResolution.x,iResolution.y);
+    hand=vec4(0.);
+#ifdef INTERACTIVE
+    hand=iGesture;
+#endif
+    touch=hand.z;
+    finger=hand.xy*touch;
+    tip=.5*hand.xy*iResolution.xy*px;
+    float portrait=1.-smoothstep(.6,1.1,iResolution.x/iResolution.y);
+    float shape=min(iResolution.x/iResolution.y,iResolution.y/iResolution.x);
+    float fall=sq(sat((T-.85)/5.974));
+
+    float grow=move(14.9,25.2);
+    opening=move(25.,41.5);
+    release=move(45.8,56.8);
+    float sink=move(48.,56.);
+
+    brim=(key(6.34,6.86)-key(8.7,11.7));
+    bud=grow*(1.-sink);
+    fruit=move(39.,44.);
+    blast=gauss((T-42.4)/1.3);
+    waterLight=key(6.28,6.68)*(1.-key(16.,19.));
+    float first=1.-key(6.56,6.93);
+    float y=mix(3.25,-.16,fall)-.36*key(6.42,6.93);
+    float lateY=.32+.44*fruit+2.49*release;
+    float drift=(1.-key(1.,5.7)+key(49.,57.));
+    y=mix(y,lateY,key(7.,9.))+.078*drift*sin(3.*t);
+    pearlSize=.308*(first+fruit);
+    float sway=first*(1.-move(3.,6.1))+release;
+    pearl=vec3(.11*cos(2.*t)*drift,y,.07*sin(t)*drift);
+    float island=move(5.,9.)-move(13.,18.);
+    float over=move(7.6,13.1)-move(13.1,20.6);
+    float rise=move(27.6,42.3)-move(43.2,53.);
+    float sweep=move(2.1,15.)+.65*move(16.,31.)+1.05*move(27.,43.)+1.30*move(41.,58.);
+    float az=.24+TAU*sweep/4.+.065*sin(2.*t)+hand.w*.66;
+    el=.145+.099*move(1.,6.9)+.92*over-.073*grow+1.325*rise-.026*move(45.,55.);
+    el=clamp(el+.073*finger.y,.067,1.55);
+    float aim=mix(y,.26+.05*brim,move(2.55,6.5));
+    aim=mix(aim,.1,over);
+    aim+=.86*grow*(1.-opening)+.19*opening-.24*(move(27.,31.)-move(32.,36.));
+    aim=mix(aim,pearl.y,move(44.,53.));
+    lens=1.34;
+    cam=2.13+1.97*move(.5,6.95)+1.65*island+5.45*over+.48*move(16.,24.)+2.95*move(25.,40.)+.68*rise;
+    cam=mix(cam,2.13,move(47.,58.));
+    float room=move(24.5,29.5)-move(30.4,36.1);
+    cam*=1.+.065*portrait+.068*smoothstep(.63,1.,shape)+room*(.06+.29*portrait+.145*smoothstep(.52,1.,shape));
+    cam*=1.+.068*over;
+    vec3 outward=vec3(sin(az),0.,cos(az));
+    right=vec3(cos(az),0.,-sin(az));
+    front=-cos(el)*outward-sin(el)*Y;
+    up=cross(right,front);
+    eye=vec3(0.,aim,0.)-front*cam;
+    pearl+=sway*(right*finger.x*.41+Y*finger.y*.36);
+}
+// Fondo de seda, muy fuera de foco detrás de la gota.
+vec3 sky(vec3 d){
+    float a=atan(d.x,d.z+.0001);
+    float h=d.y;
+    float k=sin(2.*a+2.*t);
+    float curve=.20+.14*k+.034*sin(7.*a-3.*t);
+    float mist=vn(d.xy*4.+d.z*3.+.42*sin(2.*t));
+    vec3 col=vec3(.0026,.0021,.007)+.009*mist*vec3(.45,.56,1.);
+    vec3 tint=mix(vec3(.055,.28,.53),vec3(.57,.117,.05),.5+.5*sin(a+1.8));
+    col+=tint*(.19*gauss((h-curve)/.26)+.065*gauss((h-.55*curve)/.09))*(.26+mist);
+    col+=vec3(.108,.043,.076)*gauss((h+.015)/.117)*(.3+.7*mist);
+    float gate=.5+.5*cos(3.*a+.52*sin(t));
+    col+=(tint+shell*.13)*pow(gate,9.)*(.37*gauss(h/.057)+.19*gauss((h-.04)/.18));
+    return col;
+}
+
+// Cada onda se evalúa junto con su pendiente. La misma pendiente refracta
+// las cintas y rompe el reflejo de la flor en la superficie.
+vec3 lake(vec3 d,out vec3 mirror,out float mixIn){
+    mirror=d;mixIn=0.;
+    if(d.y>-.001)return sky(d);
+    float dist=eye.y/(-d.y);
+    vec3 point=eye+dist*d;
+    vec2 v=point.xz;
+    float r=length(v)+.0001;
+    float a=atan(v.y,v.x+.00001);
+    vec2 radial=v/r;
+    float footprint=dist*px/lens;
+    float wind=sin(4.*t);
+    vec2 slope=vec2(0.);
+    vec2 dir=vec2(.8,.6);
+    float f=4.6;
+    for(int i=0;i<6;i++){
+        float fi=float(i);
+        float k=f*dot(dir,v)+(fi+4.)*t+2.*fi;
+        slope+=dir*cos(k)*(.010+.008*wind*wind)*(1.-smoothstep(.42,3.,f*footprint));
+        dir=mat2(-.63,-.7766,.7766,-.63)*dir;
+        f*=1.83;
+    }
+    float u=T-6.38;
+    float ret=key(10.,16.4);
+    float feed=move(10.5,15.85)*(1.-move(17.1,23.8));
+    float rho=3.24*sin(PI*sat(u/10.6))+.33*feed;
+    float veins=10.*(a-.125*SEED-.05*sin(2.*t))+.24*sin(4.*a)+.95*(r-rho);
+    float flute=(.117*cos(veins)+.026*cos(2.*veins))*rho*ret;
+    float x=r-rho-flute;
+    float ripples=sin(x*14.)*gauss(x/.84);
+    float center=.43*key(15.,17.)*(1.-key(18.,24.));
+    slope+=radial*(.22*ripples*waterLight+.067*sin(18.*r-17.*t)*exp(-.8*r)*(bud+center));
+    float ring=key(45.5,47.5)*(1.-key(54.,57.));
+    float tail=r-.80*(T-46.);
+    slope+=radial*.114*ring*sin(19.*tail)*gauss(tail/1.2);
+    vec3 wake=vec3(0.);
+#ifdef INTERACTIVE
+    for(int j=0;j<6;j++){
+        vec4 e=iWaves[j];
+        if(e.z>=3.||e.w<=.001)continue;
+        vec3 tap=ray((e.xy-.5)*iResolution.xy*px);
+        vec2 origin=eye.xz+eye.y*tap.xz/max(.039,-tap.y);
+        vec2 z=(v-origin)/cam;
+        float radius=length(z)+.0001;
+        float wave=radius-.26*e.z;
+        float w=e.w*(1.-smoothstep(.15,2.9,e.z))*smoothstep(.016,.17,-tap.y);
+        slope+=.31*w*z/radius*sin(134.*wave)*gauss(wave/.083);
+        wake+=w*(.62*gauss(wave/.006)+.18*gauss((wave+.034)/.009)+.06*gauss(wave/.046))
+            *mix(jade,shell,.5+.5*cos(radius*33.-2.));
+    }
+#endif
+    slope*=SHAPE.y;
+    vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
+    vec3 reflected=reflect(d,n);
+    float b=abs(dot(n,d));
+    float fres=.033+.92*pow(1.-b,4.);
+    float foam=vn(v*.92+.32*sin(t));
+    vec3 deep=vec3(.003,.007,.013)+vec3(.012,.035,.053)*foam*foam;
+    vec3 col=deep*(.34+.43*foam)+sky(reflected)*(.13+.85*fres);
+    vec3 caustic=palette(.5+.5*sin(2.*a+2.5*r-3.*t+1.6*foam));
+    float spec=abs(dot(reflected,normalize(vec3(-.75,.045,-.64))));
+    col+=shell*pow(spec,520.)*.42;
+    col+=caustic*(.008+.034*foam)*gauss((r-1.7)/1.8)*bud;
+    col+=amber*(.08+.46*bud+.31*center)*exp(-r*1.5);
+    float echoes=sin(13.*r-16.*t+1.5*sin(5.*a-.7*wind)+5.*dot(slope,radial));
+    col+=bud*mix(mauve,jade,.50+.50*cos(4.*a-t))*(.014+.052*pow(abs(echoes),7.))*exp(-.38*r)*smoothstep(.6,2.,r);
+    col+=mix(blue,jade,foam)*.063*exp(-.48*r)*gauss((reflected.y-.17)/.05);
+    if(waterLight>.0){
+        float refractX=x+.38*dot(radial,slope);
+        float flakes=vn(v*7.+wind);
+        float pattern=.61+.28*sin(8.*a+.36*t)+.11*cos(16.*a+t);
+        float width=.048*SHAPE.x;
+        vec3 bands=silk(refractX,width,.17,caustic)+.48*silk(refractX+.42,width*.81,.21,shell);
+        bands+=.42*silk(refractX-.31,width*1.38,.22,blue);
+        col+=waterLight*(.32+.64*pattern+flakes*.3)*(bands+.34*caustic*gauss(x/.63)+.32*shell*pow(abs(ripples),6.));
+        col+=waterLight*shell*gauss((r-.20)/.38)*(1.-key(6.6,9.7)+1.2*key(15.,17.));
+    }
+    // El frente se recoge en diez pliegues que alimentan la base de la corola.
+    if(feed>.001){
+        float lane=.5+.5*cos(veins);
+        float ribs=pow(lane,13.);
+        float spiral=gauss((r-rho-.24)/.94)*(.07+.55*ribs);
+        float spark=gauss((r-rho-.34)/.36)*ribs;
+        col+=feed*(spiral*mix(jade,blush,lane)+shell*.59*spark);
+        col+=feed*(.36*caustic+.21*shell)*gauss((r-rho-.16*cos(veins))/.093);
+    }
+    col+=ring*(.18*shell*gauss(tail/.072)+.09*mauve*gauss((tail+.47)/.15));
+    col+=wake;
+    vec3 mirrorPoint=point+vec3(slope.x,0.,slope.y)*(.42+.13*min(dist,6.))*(1.-.88*waterLight);
+    // Reflejo como cámara virtual al otro lado del agua.
+    mirror=normalize((mirrorPoint-eye)*vec3(1,-1,1));
+    mixIn=(.07+.74*fres)*(1.-smoothstep(2.,6.,r));
+    return mix(col,sky(d),smoothstep(21.,76.,dist));
+}
+
+// Los pétalos son láminas cuadráticas con curvatura en ambos ejes.
+// Llevar el rayo al marco de cada uno permite resolverlos sin marchar.
+// Las dos raíces importan cuando el pétalo se dobla hacia el espectador.
+vec2 roots(float a,float b,float c){
+    float disc=b*b-4.*a*c;
+    if(disc<0.)return vec2(-1.);
+    float q=-.5*(b+(b<0.?-1.:1.)*sqrt(disc));
+    return vec2(abs(a)<1e-7?-1.:q/a,abs(q)<1e-7?-1.:c/q);
+}
+float form(vec3 k,vec2 q){return k.x*q.x*q.x+k.y*q.y*q.y+k.z*q.x*q.y;}
+vec3 flower(vec3 ro,vec3 rd,inout float nearest,float quality){
+    vec2 uv=vec2(0.);
+    vec3 normal=Y;
+    float layer=0.,offset=0.,width=1.,facing=1.;
+
+    vec3 centre=vec3(0.,.059,0.);
+    float bound=bud*2.64;
+    if(bud<.003||rayDistance(ro,rd,centre)>bound)return vec3(0.);
+    vec3 bend=right*(.24*finger.x)+vec3(right.z,0.,-right.x)*(.26*finger.y);
+    vec3 axis=normalize(Y+bend);
+    vec3 ex=normalize(cross(axis,vec3(0.,0.,1.)));
+    vec3 ez=cross(ex,axis);
+    for(int l=0;l<3;l++){
+        float m=float(l);
+        float count=10.-m*2.;
+        float start=24.2+3.32*m;
+
+        float phase=.28*m+.125*SEED+.05*sin(2.*t+m)+.38*hand.w;
+        float turn=TAU/count;
+        vec2 pet=vec2(cos(phase),sin(phase));
+        mat2 next=rot(turn);
+        for(int j=0;j<10;j++){
+            if(float(j)>=count)break;
+            float id=17.*m+float(j);
+            vec2 hs=h2(vec2(id,SEED+15.));
+            float flicker=sin(4.*t+TAU*hs.y);
+            float k=move(start-1.2*hs.x,start+8.1+.8*hs.y);
+            // El roce separa los pétalos que miran al dedo.
+            float facingHand=dot(ex*pet.x+ez*pet.y,bend);
+            float caress=touch*smoothstep(-.21,.17,facingHand+.06)*move(16.,19.);
+            k+=caress*.70*(1.-k);
+            float theta=mix(1.622-.028*m,.156+.269*m,k);
+            theta+=.13*caress*sin(4.*t+id);
+            theta+=(.081*hs.x+.041*flicker-.034)*k*SHAPE.y;
+            float sn=sin(theta),cs=cos(theta);
+            vec3 R=ex*pet.x+ez*pet.y;
+            vec3 across=ex*pet.y-ez*pet.x;
+            pet=next*pet;
+            vec3 along=R*cs+axis*sn;
+            vec3 N=axis*cs-R*sn;
+            float L=bud*(2.32-.413*m)*(.96+.075*hs.y);
+            vec3 root=centre+(.142-.031*m)*R*bud+axis*(.044*m*bud);
+            vec3 v=ro-root;
+            vec3 o=vec3(dot(v,across),dot(v,along),dot(v,N))/L;
+            vec3 d=vec3(dot(rd,across),dot(rd,along),dot(rd,N));
+            float b=mix(1.06-.19*m,.28+.04*m+.18*(hs.y-.5),k);
+            vec3 K=vec3(.85+.64*hs.x,b,.09*(hs.x-.5)+.07*flicker+.18*k);
+            float A=form(K,d.xy);
+            float B=dot(2.*K.xy*o.xy+K.z*o.yx,d.xy)-d.z-b*d.y;
+            float C=form(K,o.xy)-o.z-b*o.y;
+            vec2 pair=roots(A,B,C);
+            for(int h=0;h<2;h++){
+                float rootT=pair[h],z=rootT*L;
+                if(z<=0.||z>=nearest)continue;
+                vec2 q=o.xy+rootT*d.xy;
+                if(q.y<=0.||q.y>=1.)continue;
+                float breadth=mix(.104+.012*m,.236+.052*m,k);
+                float halfW=breadth*(.79+.40*q.y)*pow(max(0.,4.*q.y*(1.-q.y)),.79);
+                if(abs(q.x)>halfW||ro.y+z*rd.y<0.)continue;
+                nearest=z;
+                vec2 slope=2.*K.xy*q+K.z*q.yx-vec2(0.,b);
+                normal=normalize(N-across*slope.x-along*slope.y);
+                uv=vec2(q.x/(halfW+.00001),q.y);
+                layer=m;offset=hs.y; width=halfW*L;
+                facing=abs(dot(normal,rd));
+            }
+        }
+    }
+    if(nearest>=1000.)return vec3(0.);
+    vec3 pt=ro+rd*nearest;
+    float s=uv.y,x=uv.x,a=abs(x);
+    float edge=(1.-a)*width;
+    float foot=px*nearest/(lens*max(facing,.17));
+    float angle=atan(pt.z,pt.x+.0001);
+    float dark=1.-facing;
+    float side=.5+.5*cos(angle+1.24+.65*sin(t)+.8*layer);
+    float pulse=sin(8.*s+3.*x-4.*t+offset*5.);
+    vec3 tipColor=mix(mix(blue,jade,.43+.41*pulse),mix(blush,amber,.58),smoothstep(.33,.81,side));
+    vec3 base=mix(blush,amber,.27+.27*layer);
+    float phase=s+.13*pulse+.08*x;
+    vec3 tint=mix(base,tipColor,smoothstep(.18,.83,phase));
+    tint=mix(tint,mauve,.33*gauss((s-.59)/.192));
+    float vein=x+.044*sin(6.*s+2.*t+x*5.)*SHAPE.y;
+    float fine=cos(108.*vein+4.*sin(9.*s+offset*5.)+1.4*pulse);
+    float rib=pow(.5+.5*cos(34.*vein-3.*s+offset*3.),5.);
+    float thin=1.-smoothstep(.018,.11,foot/(width+.001));
+    float fiber=(.31+.63*rib+.14*fine)*thin+.52*(1.-thin);
+    float back=dot(normal,rd);
+    vec3 n=back>0.?-normal:normal;
+    float diff=.48+.52*abs(dot(n,normalize(vec3(.61,.64,-.56))));
+    float sheen=pow(max(0.,dot(reflect(rd,n),normalize(vec3(-.76,.62,.18)))),12.);
+    float fres=pow(dark,3.);
+    float stripe=gauss((vein-.16*pulse)/.36);
+    float light=(.09+.11*stripe+.47*fiber+.13*a*a)*diff;
+    vec3 col=tint*light*(.38+.73*s)+base*.17*gauss((s-.23)/.18);
+    col+=vec3(1.,.78,.68)*(.34*sheen+.16*fres+.089*stripe+.49*pow(s,7.));
+    col+=tint*(.38*fres+.32*pow(a,5.));
+    float thick=.008*SHAPE.x+foot*.52;
+    col+=mix(tint,shell,.47)*(.76*gauss(edge/thick)+.18*exp(-edge/.039));
+    if(quality>.5){
+        float lane=.025*SHAPE.x+foot*.4;
+        col+=.34*silk(width*(a-.72-.07*pulse),lane*.82,.065,tint);
+        col+=.24*silk(width*(x+.06*pulse),lane*.65,.045,shell);
+        col+=.128*vec3(.84,.93,1.)*pow(max(0.,fine),6.)*thin;
+        float sweep=gauss((T-27.-layer*3.35-5.*s-offset)/.92);
+        float feed=gauss((s-.12-.16*(T-17.)-.04*pulse)/.214);
+        col+=shell*.65*sweep+tipColor*.66*feed;
+        col+=mix(tint,vec3(1.),.3)*(.24+.85*fiber)*touch*exp(-5.*length(screen(pt)-tip));
+    }
+    col*=.72+.17*opening+.36*blast;
+    col*=.66+.34*smoothstep(-.13,.72,pt.y);
+    return col;
+}
+
+// Esfera de nácar. La luz de las hebras se ve dos veces, en la superficie
+// y del otro lado del cristal a través de un rayo refractado.
+vec3 bead(vec3 ro,vec3 rd,float rad,inout float nearT){
+    vec3 delta=pearl-ro;
+    float proj=dot(delta,rd);
+    float dist=length(delta-rd*proj);
+    float discr=rad*rad-dist*dist;
+    vec3 glow=vec3(0.);
+    if(proj>0.&&proj<nearT+rad){
+        glow=(shell*.17+.06*jade)*exp(-dist*3.7/max(.002,rad));
+        glow+=shell*.11*gauss((dist-rad)/(.076*rad+.002));
+        glow*=smoothstep(-.02,.22,pearl.y);
+    }
+    if(discr<=0.)return glow;
+    float hit=proj-sqrt(discr);
+    if(hit>nearT||hit<0.)return glow;
+    vec3 n=(rd*hit-delta)/rad;
+    if((ro+rd*hit).y<0.)return glow;
+    nearT=hit;
+    float edge=sat(-dot(rd,n));
+    vec3 refl=reflect(rd,n);
+    vec3 glass=refract(rd,n,.70);
+    vec3 exitN=normalize(n-glass*2.*dot(glass,n));
+    vec3 outDir=refract(glass,-exitN,1.428);
+    vec3 base=.39*sky(refl)+.32*sky(outDir)+vec3(.015,.008,.03);
+    float phase=dot(n,right)*1.3;
+    float radius=dist/rad;
+    float a=dot(exitN,right);
+    float h=dot(exitN,up)+.44*a+.06*sin(7.*a+t);
+    float motion=sin(3.*t);
+    vec3 irid=.5+.5*cos(vec3(1.34,3.,5.)+6.*edge+1.6*phase+1.25*motion);
+    base+=irid*.28*(.18+.82*pow(1.-edge,2.));
+    for(int j=0;j<5;j++){
+        float f=float(j);
+        float v=h-.173*(f-2.)+.135*sin(4.*a+f*.82+3.*t)+.07*cos(8.*a-2.*t+f);
+        vec3 ink=mix(jade,blush,.5+.5*sin(.88*f+a*1.9));
+        base+=silk(v,.029*SHAPE.x+.012,.11,ink)*(.50+.19*cos(phase+f));
+        base+=.104*ink*gauss(v/.23);
+    }
+    float f=dot(refl,normalize(-right*.65+Y*.68-front*.34));
+    vec3 lamp=mix(amber,jade,.5+.5*cos(phase*2.+2.*t));
+    base+=lamp*(.41*gauss((edge-.22)/.15)+1.2*pow(1.-edge,4.));
+    base+=vec3(1.,.91,.76)*(1.65*pow(sat(f),22.)+2.8*pow(sat(f),152.));
+    base+=vec3(.54,.78,1.)*pow(sat(dot(refl,normalize(right-.4*front-.43*Y))),36.)*1.36;
+    base+=shell*.87*gauss((radius-.976)/.021);
+    base+=amber*gauss((radius-.842)/.068)*(.5-.5*n.y);
+    base+=shell*.18*gauss((n.y+.6)/.22);
+    return base+glow;
+}
+
+// La lámina del impacto se abre en una corona. Las gotas que se desprenden
+// tienen su propio alcance y vuelven al agua por gravedad.
+vec3 splash(vec3 o,vec3 d,vec3 bg){
+    float u=sat((T-6.4)/3.59);
+    float k=4.*u*(1.-u);
+    float r=.11+1.02*u;
+    float halfSlope=.46+.36*u;
+    vec2 pair=roots(dot(d.xz,d.xz)-sq(halfSlope*d.y),
+        2.*(dot(d.xz,o.xz)-(r+halfSlope*o.y)*halfSlope*d.y),
+        dot(o.xz,o.xz)-sq(r+halfSlope*o.y));
+    vec3 col=bg;
+    vec2 hits=vec2(max(pair.x,pair.y),min(pair.x,pair.y));
+    for(int j=0;j<2;j++){
+        if(hits[j]<0.)continue;
+        vec3 p=o+d*hits[j];
+        float a=atan(p.z,p.x+.0001);
+        float c=.5+.5*sin(13.*a+.32*sin(4.*a));
+        float h=k*(.28+.28*pow(c,5.)+.044*sin(7.*a)+.050*cos(5.*a));
+        if(p.y<0.||p.y>h)continue;
+        float y=p.y/(h+.001);
+        vec3 hue=palette(.5+.5*sin(a*3.+y+3.*t));
+        float line=.37+.6*sq(c);
+        float cloud=sin(27.*a-3.*y+sin(15.*a));
+        vec3 cap=hue*(.15+.23*cloud+.30*pow(y,4.))*line;
+        cap+=shell*(.83*gauss((p.y-h)/.012)+.42*gauss(y/.15));
+        cap+=.53*silk(y-.84,.06,.16,hue);
+        col=mix(col,cap,.45+.46*line);
+    }
+    for(int j=0;j<34;j++){
+        float id=float(j);
+        vec2 hm=h2(vec2(id,SEED));
+        float age=sat((T-6.56-.21*hm.x)/(2.16+1.02*hm.y));
+        float a=id*2.399+SEED;
+        float y=4.*age*(1.-age);
+        float distanceOut=.21+2.07*age*(.62+.57*hm.x);
+        vec3 point=vec3(cos(a)*distanceOut,y*(.36+.83*hm.y),sin(a)*distanceOut);
+        float radius=.008+.024*sq(hm.x);
+        float b=rayDistance(o,d,point);
+        if(b<.18){
+            vec3 drop=mix(shell,jade,hm.y);
+            col+=drop*(1.12*gauss((b-radius)/.005)+.91*gauss(b/radius)+.16*gauss(b/(radius*2.2)))*smoothstep(.02,.22,y);
+        }
+    }
+    return col;
+}
+// Distintos tamaños de motas y radios de desenfoque para los planos
+// de delante y detrás. El viento cambia de signo con el gesto.
+vec3 dust(vec2 p){
+    vec3 sum=vec3(0.);
+    for(int i=0;i<5;i++){
+        float f=float(i);
+        float n=5.+6.4*f;
+        vec2 q=p+(.026+.008*f)*vec2(sin(2.*t+f),cos(3.*t+f))+.021*(f-2.)*finger;
+        q=rot(.026*sin(3.*t+.62*f))*q;
+        vec2 tile=q*n+SEED+f*19.;
+        vec2 cell=floor(tile);
+        vec2 rnd=h2(cell+37.*f);
+        float seed=h1(cell+12.);
+        vec2 v=.64*(rnd-.5)+.105*vec2(cos(3.*t+seed*51.),sin(2.*t+seed*83.));
+        vec2 delta=fract(tile)-.5-v;
+        float dist=length(delta)/n;
+        float flash=pow(.5+.5*cos(6.*t+112.*rnd.x),6.);
+        float blur=(.34+.68*seed)*(.011*exp(-1.17*f)+.00052);
+        float w=sqrt(blur*blur+.58*px*px);
+        float amp=.18*(.28+1.5*flash)*pow(rnd.y,2.);
+        amp*=mix(.26,2.1,smoothstep(0.,3.,f))*(.50+blast);
+        vec3 col=mix(mix(blue,jade,rnd.x),shell,smoothstep(.31,.56,seed));
+        float field=gauss(dist/w)+.09*gauss(dist/(3.*w));
+        if(i<2)field+=.27*gauss((dist-1.2*w)/(.27*w));
+        sum+=col*amp*field;
+    }
+    return sum*SHAPE.w;
+}
+// Filamentos de polen. En la apertura se estiran desde el corazón hacia
+// las puntas. Al soltar el dedo se conserva su movimiento de salida.
+vec3 pollen(vec2 p){
+    float stream=move(33.,41.)*(1.-move(47.,53.));
+    if(stream<.0001)return vec3(0.);
+    vec2 centre=screen(vec3(0.,.57,0.));
+    vec2 rel=p-centre;
+    float attraction=exp(-2.9*length(p-tip))*touch;
+    rel+=(p-tip)*attraction*.74-finger*.062;
+    vec2 q=rot(.12*hand.w+.055*(T-41.))*rel;
+    float distanceOut=length(q);
+    float a=atan(q.y,q.x+.0001);
+    float burst=move(41.2,47.5);
+    vec3 col=vec3(0.);
+    for(int j=0;j<5;j++){
+        float f=float(j),n=72.+23.*f;
+        float angle=(a/TAU+.5)*n+f*13.;
+        float sector=floor(angle);
+        vec2 hs=h2(vec2(sector,SEED+f));
+        float lateral=(fract(angle)-.21-.58*hs.x)*distanceOut*TAU/n;
+        float grainR=.00059+.0023*pow(hs.x,4.)+.00025*f;
+        float rad=(.024+.089*hs.y)*stream+burst*(.23+.79*hs.y+.065*f);
+        rad+=.008*sin(9.*t+hs.x*41.)+.015*attraction;
+        float dr=distanceOut-rad;
+        float r=max(px*.71,grainR);
+        float streak=.033*sin(PI*burst)*hs.x;
+        float star=gauss(lateral/r)*gauss(dr/(r+streak));
+        float blur=gauss(lateral/(3.*r))*gauss(dr/(3.*r+streak));
+        vec3 color=mix(shell,mix(mauve,jade,hs.y),hs.x*burst);
+        col+=color*(1.72*star+.22*blur)*(.27+1.76*pow(hs.x,3.))*smoothstep(.002,.069,distanceOut);
+    }
+    float radius=.12+1.02*burst;
+    float phase=cos(a*10.+.82*sin(4.*a)+2.*t);
+    float phase2=pow(.5+.5*cos(a*26.+3.*t),12.);
+    vec3 veil=mix(amber,blue,.5+.5*cos(6.*a-4.*t));
+    col+=veil*(.24+.16*phase+.16*phase2)*gauss((distanceOut-radius)/.24)*blast;
+    col+=shell*exp(-distanceOut*6.)*(.48*phase2+.18+.14*phase)*blast;
+    return stream*col*SHAPE.w;
+}
+vec3 interaction(vec2 p){
+    vec3 c=vec3(0.);
+#ifdef INTERACTIVE
+    for(int i=0;i<6;i++){
+        vec4 e=iWaves[i];
+        if(e.z>=3.||e.w<=.001)continue;
+        vec2 q=p-(e.xy-.5)*iResolution.xy*px;
+        float age=sat(e.z/1.7),strength=(1.-age)*e.w;
+        float phi=atan(q.y,q.x+.00001);
+        float r=length(q);
+        float beam=pow(.5+.5*cos(phi*18.+1.3*e.z),13.);
+        float d=r-(.02+.29*age)*(.7+.19*sin(7.*phi)+.11*cos(6.*phi));
+        c+=mix(shell,jade,.5+.5*sin(3.*phi+e.z))*strength*
+            (.14*gauss(r/.069)+.72*beam*gauss(d/.008)+.08*gauss(d/.032));
+    }
+    c+=shell*.18*touch*exp(-28.*length(p-tip));
+#endif
+    return c;
+}
+
+vec3 scene(vec3 ro,vec3 rd,float quality,vec3 bg){
+    float z=1e4;
+    vec3 lily=flower(ro,rd,z,quality);
+    vec3 color=z<1000.?lily:bg;
+    if(pearlSize>.001){
+        float before=z;
+        vec3 orb=bead(ro,rd,pearlSize,z);
+        color=z<before?orb:color+orb;
+    }
+    if(T>6.4&&T<9.99)color=splash(ro,rd,color);
+    float coreDist=rayDistance(ro,rd,vec3(.0,.42*bud,.0));
+    color+=bud*(.15+.93*blast)*amber*exp(-1.93*coreDist);
+    return color;
+}
+void mainImage(out vec4 fragColor,in vec2 fragCoord){
+    vec2 p=(fragCoord-.5*iResolution.xy)/min(iResolution.x,iResolution.y);
+    sequence();
+    vec3 mirror;
+    float weight;
+    vec3 lakeCol=lake(ray(p),mirror,weight);
+    if(weight>.001){
+        vec3 reflection=scene(eye*vec3(1,-1,1),mirror,0.,vec3(0.));
+        lakeCol+=weight*reflection;
+    }
+    vec3 col=scene(eye,ray(p),1.,lakeCol);
+    col+=dust(p)+pollen(p)+interaction(p);
+    col*=1.-.24*smoothstep(.2,1.18,length(p));
+    col=max(GRADE*col,0.);
+    col=1.-exp(-1.67*col);
+    col=pow(col,vec3(.77));
+    col=mix(vec3(dot(col,vec3(.27,.52,.21))),col,1.21);
+    col+=(grain(fragCoord,floor(iTime*24.))-.5)*(.025+.044*dot(col,vec3(.333)));
+    fragColor=vec4(max(col,0.),1.);
+}
+</script>
+<script>
+'use strict';
+(()=>{
+let canvas=document.querySelector('canvas');
+const button=document.querySelector('button');
+const LOOP=60;
+const acts=[0,4,6.4,10,13,17,21,26,30,35,39,42,46,50,55];
+const script=x=>x%LOOP;
+// Parámetros de la dirección. Valen como ?nombre= y también después del número de formas, como en #7&tono=120.
+const query=new URLSearchParams(location.search),extra=new URLSearchParams(location.hash.replace(/^#\d*&?/,''));
+const param=(name,fallback,low,high)=>{const v=parseFloat(query.get(name)??extra.get(name));return Math.min(high,Math.max(low,Number.isFinite(v)?v:fallback))};
+const PACE=param('ritmo',1,.25,3);
+// Color: tono gira la paleta en grados, sat es la saturación y brasa lleva los azules al rojo.
+const grade=(()=>{
+ const a=param('tono',0,-360,360)*Math.PI/180,k=param('sat',1,0,2),c=k*Math.cos(a),s=k*Math.sin(a),b=param('brasa',0,0,1);
+ const hue=[[.213+.787*c-.213*s,.715-.715*c-.715*s,.072-.072*c+.928*s],
+            [.213-.213*c+.143*s,.715+.285*c+.140*s,.072-.072*c-.283*s],
+            [.213-.213*c-.787*s,.715-.715*c+.715*s,.072+.928*c+.072*s]];
+ const ember=[[1,.2*b,.7*b],[0,1-.2*b,.1*b],[0,0,1-.88*b]];
+ const m=new Float32Array(9);
+ for(let row=0;row<3;row++)for(let col=0;col<3;col++)m[3*col+row]=ember[row][0]*hue[0][col]+ember[row][1]*hue[1][col]+ember[row][2]*hue[2][col];
+ return m;
+})();
+// Forma: ancho de las cintas, amplitud de la onda, velocidad de las cintas y cantidad de polvo.
+const shape=[param('ancho',1,.3,2.5),param('onda',1,0,2.5),param('vel',1,0,4),param('polvo',1,0,4)];
+// intro=0 entra con las ondas del primer impacto.
+const INTRO=param('intro',1,0,1)>=.5?1:0;
+const ramp=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+
+// La semilla elige las formas. Va en el hash para poder compartirla.
+let seed=0,dirty=true;
+function readSeed(){
+ const n=parseInt(location.hash.slice(1),10);
+ seed=n>=0?n%1000:Math.floor(Math.random()*1000);
+ dirty=true;
+}
+readSeed();
+addEventListener('hashchange',readSeed);
+
+
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,still=paused;
+const start=param('desde',paused?42:(INTRO?0:7),0,LOOP-.001);
+let seconds=start/PACE,last=0,before=start,scale=1;
+// La escala se adapta al costo de dibujar la flor.
+let power=1.3,heavy=1.05,calm=0,wait=90,since=0,trial=0,stall=0;
+const lately=[];
+const crowd=T=>ramp(15,20,T)*(1-ramp(50,57,T));
+function tune(dt,T){
+ const net=crowd(T),deep=net>.5;
+ // Un cuadro largo suelto es un tropiezo (cambiar de pestaña, por ejemplo) y no cuenta. Tres seguidos, sí.
+ if(dt<.09)stall=0;
+ if(dt<.09||++stall>2){lately.push(dt);if(lately.length>5)lately.shift()}
+ since++;
+ if(lately.length===5&&since>5){
+  const sorted=[...lately].sort((a,b)=>a-b),mid=sorted[2];
+  if(mid>.0195){
+   // Llega tarde: recorta ya. Si venía de probar subir, la próxima prueba espera el doble.
+   const cut=mid>.045?.55:.78;
+   if(deep)heavy=Math.min(12,((1+heavy*net)/cut-1)/net);else power=Math.max(.1,power*cut);
+   if(trial>0)wait=Math.min(1200,2*wait);
+   since=0;calm=0;trial=0;lately.length=0;
+  }else if(sorted[4]<.0185){
+   calm++;
+   if(trial>0&&--trial===0)wait=Math.max(90,.75*wait);
+   if(calm>wait&&scale<1){
+    if(deep)heavy=Math.max(0,((1+heavy*net)/1.12-1)/net);else power=Math.min(1.6,1.12*power);
+    since=0;calm=0;trial=40;lately.length=0;
+   }
+  }else calm=0;
+ }
+ const want=Math.max(.35,Math.min(1,Math.sqrt(power/(1+heavy*net))));
+ // Cambia de a escalones, para no rearmar el lienzo en cada cuadro.
+ if(Math.abs(want-scale)>.04*scale||want===1||want===.35)scale=want;
+}
+
+
+// Nácar. La frase de la perla (mi, si, fa sostenido, sol) va pasando
+// del cristal a las cuerdas. Los tiempos están en segundos del guion.
+let audio=null,muted=false;
+function sound(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(audio||!AC)return;
+ const ac=new AC(),sr=ac.sampleRate;
+ function gain(level,dest){
+  const node=ac.createGain();
+  node.gain.value=level;node.connect(dest);
+  return node;
+ }
+ const out=gain(0,ac.destination),comp=ac.createDynamicsCompressor();
+ comp.threshold.value=-16;comp.knee.value=10;comp.ratio.value=3.4;
+ comp.attack.value=.014;comp.release.value=.33;comp.connect(out);
+ const room=ac.createConvolver(),direct=gain(.94,comp),wet=gain(.62,comp);
+ // Reverberación estéreo con reflexiones tempranas y menos brillo al fondo.
+ let seed=48103;
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1};
+ const impulse=ac.createBuffer(2,Math.floor(sr*3.75),sr);
+ for(let ch=0;ch<2;ch++){
+  const x=impulse.getChannelData(ch);
+  let smooth=0;
+  for(let i=0;i<x.length;i++){
+   const t=i/sr,v=rand();
+   smooth+=.22*(v-smooth);
+   x[i]=(smooth+.29*v*Math.exp(-3.9*t))*ramp(.018,.09,t)*Math.exp(-1.6*t);
+  }
+  for(let n=0;n<6;n++)x[Math.floor(sr*(.032+.026*n+.006*rand()))]+=(n%2?1:-1)*(4.7-.44*n);
+ }
+ const cut=ac.createBiquadFilter();cut.type='highpass';cut.frequency.value=145;
+ room.buffer=impulse;room.connect(cut);cut.connect(wet);
+ const air=ac.createBuffer(1,Math.floor(sr*2.17),sr),noise=air.getChannelData(0);
+ for(let i=0;i<noise.length;i++)noise[i]=rand();
+ const bus=()=>{const g=gain(1,direct);g.connect(room);return g};
+ const wave=a=>ac.createPeriodicWave(new Float32Array(a.length),new Float32Array(a));
+ const bow=wave([0,1,.43,.3,.26,.084,.075,.095,.041,.032,.045,.021,.008,.014]);
+ const viola=wave([0,1,.58,.18,.083,.104,.045,.012,.025,.005]);
+ const body=wave([0,1,.37,.12,.19,.024,.05,.034,.016]);
+ const glass=wave([0,1,.045,.19,.025,.044,.006,.011]);
+ const string=wave([0,1,.49,.21,.24,.073,.057,.067,.045,.019,.022]);
+ const hz=n=>440*2**((n-69)/12);
+ const score=[];
+ const cue=(at,len,voice)=>score.push({at,len,voice});
+ // Empezar a mitad de una nota conserva su envolvente al saltar o tocar la pantalla.
+ function envelope(param,start,age,amp,points){
+  let a=0,last=0;
+  for(const [u,v] of points){
+   if(u>age){
+    if(a<=age)param.setValueAtTime(amp*(last+(v-last)*(age-a)/(u-a)),start);
+    param.linearRampToValueAtTime(v*amp,start+(u-age)/PACE);
+   }
+   a=u;last=v;
+  }
+ }
+ function voice(at,len,n,amp,pan,shape,env,cents=0,glide=0,vibrato=0){
+  cue(at,len,(t,age,dest)=>{
+   const g=gain(0,dest),p=ac.createStereoPanner(),o=ac.createOscillator();
+   o.connect(p);p.connect(g);p.pan.value=pan;
+   if(shape)o.setPeriodicWave(shape);
+   o.frequency.value=hz(n);
+   o.detune.setValueAtTime(cents+glide*Math.exp(-5*age),t);
+   if(glide)o.detune.setTargetAtTime(cents,t,.2/PACE);
+   const end=t+(len-age)/PACE+.015;
+   if(vibrato){
+    const lfo=ac.createOscillator(),depth=gain(0,o.detune);
+    lfo.frequency.value=4.83+.37*pan;
+    depth.gain.setValueAtTime(vibrato*ramp(.12,.79,age),t);
+    depth.gain.setTargetAtTime(vibrato,t,.46/PACE);
+    lfo.connect(depth);lfo.start(t);lfo.stop(end);
+   }
+   envelope(g.gain,t,age,amp,env);
+   o.start(t);o.stop(end);
+  });
+ }
+ function veil(at,d,n,v,pan,shape=bow,tune=0,vib=4){
+  voice(at,d,n,v,pan,shape,[[d*.12,.37],[d*.36,1],[d*.59,.85],[d*.72,.94],[d*.94,.09],[d,0]],tune,-5,vib);
+ }
+ function harp(at,n,v=1,pan=-.25,d=3.4){
+  voice(at,d,n,.127*v,pan,body,[[.014,.78],[.029,1],[.133,.8],[d*.21,.38],[d*.54,.11],[d*.8,.022],[d,0]],-.9,4);
+  voice(at,.46,n,.048*v,pan,string,[[.007,1],[.064,.47],[.23,.092],[.46,0]],2.8,8);
+ }
+ function chime(at,n,v=1,pan=.16,d=4.2){
+  harp(at,n-12,v*.45,-pan,2.86);
+  voice(at,d,n,.121*v,pan,glass,[[.023,.83],[.05,1],[.26,.61],[d*.37,.26],[d*.75,.083],[d,0]],-1.3,2);
+  voice(at+.009,d*.86,n,.069*v,-pan,null,[[.045,.9],[.09,1],[d*.17,.46],[d*.44,.15],[d*.86,0]],3.4);
+  // Parcial inarmónico, corto como el ataque de una copa.
+  voice(at,.62,n+17.63,.023*v,pan,null,[[.01,1],[.063,.62],[.27,.13],[.62,0]],0,5);
+ }
+ function wash(at,d,lo,hi,level,pan,attack=.41){
+  cue(at,d,(t,age,dest)=>{
+   const src=ac.createBufferSource(),f=ac.createBiquadFilter(),p=ac.createStereoPanner(),g=gain(0,dest);
+   src.buffer=air;src.loop=true;src.connect(f);f.connect(p);p.pan.value=pan;p.connect(g);
+   f.type='bandpass';f.Q.value=.94;
+   f.frequency.setValueAtTime(lo*(hi/lo)**(age/d),t);
+   f.frequency.exponentialRampToValueAtTime(hi,t+(d-age)/PACE);
+   envelope(g.gain,t,age,level,[[d*attack*.4,.24],[d*attack,1],[d*(.35+.65*attack),.64],[d*(.8+.2*attack),.068],[d,0]]);
+   src.start(t,(at+age)%air.duration);src.stop(t+(d-age)/PACE+.01);
+  });
+ }
+ // Burbujas. Cada una sube de frecuencia a medida que pierde energía.
+ function bubble(at,hz0,vol,pan){
+  const d=.048+49/hz0;
+  cue(at,d,(t,age,dest)=>{
+   const g=gain(0,dest),o=ac.createOscillator(),p=ac.createStereoPanner();
+   o.connect(p);p.pan.value=pan;p.connect(g);
+   o.frequency.setValueAtTime(hz0*1.62**(age/d),t);
+   o.frequency.exponentialRampToValueAtTime(hz0*1.62,t+(d-age)/PACE);
+   envelope(g.gain,t,age,vol,[[.003,1],[d*.11,.82],[d*.42,.24],[d,0]]);
+   o.start(t);o.stop(t+(d-age)/PACE+.002);
+  });
+ }
+ function strings(at,d,root,notes,v){
+  const hold=d+Math.min(d*.43,1.36);
+  voice(at,hold,root,.124*v,0,body,[[.18,.5],[.53,1],[d*.85,.84],[d,.69],[hold,0]]);
+  veil(at+.053,hold,root+12,.075*v,-.14,viola,-2,2.7);
+  for(let i=0;i<notes.length;i++){
+   const n=notes[i],a=(.038+.002*i)*v,pan=[-.57,.35,-.3,.66,-.48,.27][i];
+   veil(at+.045*i,hold,n,a,pan,bow,-4+i*.62);
+   veil(at+.068+.038*i,hold+.12,n,a*1.04,-pan,viola,4-i*.24,3.1);
+  }
+ }
+ // La perla suspendida. Las notas de cristal tienen sitio para apagarse.
+ veil(0,6.2,52,.051,-.54,viola,-3);
+ veil(.3,5.9,59,.044,.56,glass,3);
+ const theme=[76,71,78,79];
+ [0.42,2.06,3.19,4.54].forEach((t,i)=>chime(t,theme[i],[.76,.54,.68,.54][i],i%2?-.32:.32));
+ wash(.4,5.94,2500,340,.067,-.36,.74);
+ veil(2.14,4.1,47,.062,.26,body);
+ // La primera ola nace del golpe de la gota, las siguientes se contestan entre canales.
+ wash(6.39,1.15,3200,390,.29,-.19,.037);
+ wash(6.41,2.74,6700,1140,.129,.42,.12);
+ bubble(6.416,255,.154,.06);bubble(6.455,430,.071,-.27);
+ for(let i=0;i<32;i++){
+  const q=(i+rand()*.36)/32;
+  bubble(6.52+2.33*q*q,570*3**(.5+.5*rand()),.032*(1-q*.77),rand()*.81);
+ }
+ strings(6.4,3.6,28,[47,55,59,64,66],.96);
+ harp(6.4,40,.91);chime(6.48,83,.62);
+ strings(10,3,24,[48,55,59,62,64],.9);
+ strings(13,2.25,26,[50,57,59,62,66],.77);
+ strings(15.25,1.94,35,[47,54,57,63,66],.7);
+ const arcs=[64,71,78,79,83];
+ for(let i=0;i<5;i++){
+  const a=.45+.065*i;
+  harp(6.78+i*(.44+.074*i),arcs[i],.86-.08*i,-a);
+  harp(7.13+i*(.44+.074*i),arcs[i],.52-.05*i,a);
+  harp(12+i*(1.06-.056*i),arcs[4-i],.52+.046*i,.7-.32*i);
+ }
+ chime(10.13,79,.65,-.42);chime(11.44,74,.61,.41);
+ chime(15.61,75,.52,-.37,2.8);
+ wash(11.84,5.51,470,4800,.053,.47,.8);
+ // Brota el capullo. El violonchelo recoge la frase dos octavas más abajo.
+ strings(18,3,28,[47,55,59,64,66],.86);
+ strings(21,3,24,[48,55,59,62,64],.97);
+ strings(24,3,30,[50,57,62,64,69],1.03);
+ for(let i=0;i<4;i++){
+  veil([17.94,19.29,20.82,22.31][i],2.78,theme[i]-24,.099,-.19,viola,-1,7.6);
+  chime(18+i*1.5,theme[i],.64,.28);
+ }
+ veil(23.91,3.46,57,.091,.16,bow,2,7.3);
+ harp(24,50,.71);harp(24.76,57,.74);harp(25.24,62,.72);harp(25.88,69,.76);harp(26.54,74,.69);
+ wash(20.52,6.86,490,2450,.048,-.54,.76);
+ // Pétalos en compases de seis corcheas, con entradas cada vez más próximas.
+ const petals=[
+  [31,[50,55,59,62,66], [43,50,59,66,62,71], [79,78,74]],
+  [24,[48,55,59,64,67], [48,55,64,71,67,74], [76,79,83]],
+  [35,[47,52,59,64,67], [47,55,59,67,64,71], [83,81,79]],
+  [33,[52,57,60,64,67], [45,52,60,67,64,72], [81,83,84]],
+  [35,[47,54,57,63,66], [47,54,63,69,66,75], [83,81,78]]
+ ];
+ petals.forEach(([root,notes,arp,song],i)=>{
+  const t=27+3*i;
+  strings(t,3,root,notes,1+.084*i);
+  for(let j=0;j<6;j++){
+   harp(t+j*.5+[0,.02,.009,-.008,.017,.003][j],arp[j],[.86,.59,.72,.64,.48,.65][j],-.53+j*.18,2.5);
+   if(i>1&&j%3!==2)harp(t+j*.5+.25,arp[j+1]+12,.32,.5-j*.16,1.86);
+  }
+  song.forEach((n,j)=>{
+   const start=t+[0,1.48,2.26][j];
+   chime(start,n,j===0?.8:.58,j===1?-.37:.35,3.31);
+   veil(start-.07,j===0?2.37:1.68,n-12,.084,.32,viola,2,6);
+  });
+ });
+ wash(34.32,7.65,280,3500,.074,-.45,.86);
+ wash(37,5.02,600,5500,.046,.57,.87);
+ // Las voces se cruzan. Al subir el arpegio, la viola baja al re sostenido.
+ for(const [t,n,d] of [[29.94,67,2.1],[31.43,66,2.16],[32.94,64,3.3],[35.92,67,2.35],[37.56,64,2.12],[38.98,63,2.66]])
+  veil(t,d,n,.053,-.5,bow,-2.3,6.8);
+ // Apertura. La cuerda aguda completa el motivo por encima de los acordes.
+ strings(42,3,28,[47,52,55,59,64,71],1.67);
+ strings(45,3,24,[48,55,59,62,64,67],1.46);
+ strings(48,3,31,[50,55,59,62,66],1.19);
+ strings(51,3,26,[50,57,59,62,66],.83);
+ wash(41.99,3.42,5700,430,.145,.27,.045);
+ wash(42.05,5.31,3900,470,.087,-.39,.13);
+ for(let i=0;i<4;i++){
+  const t=42+[0,1.48,2.58,3.96][i];
+  chime(t,theme[i]+12,.8-.06*i,.27);
+  veil(t-.1,3.27,theme[i],.093,-.27,bow,-2,6.2);
+ }
+ // El polen viaja en los dos sentidos. Dos grupos de armónicos se separan.
+ [88,95,90,91,95,100,95,91,90,88].forEach((n,i)=>{
+  const a=.026*(1-.054*i);
+  voice(42.19+i*(.094+.013*i),1.45,n,a,(i%2?-1:1)*(.27+.065*i),null,[[.018,1],[.14,.53],[.81,.13],[1.45,0]],i%2?-2:2);
+ });
+ [40,47,52,59,64,67,71,76,79,83,88].forEach((n,i)=>harp(42+i*.073,n,.96-.057*i,-.54+.106*i));
+ for(const [t,n,v] of [[45,48,.8],[45.54,55,.74],[46.1,64,.72],[47.05,71,.8],[48,55,.84],[49,59,.68],[49.72,62,.64],[50.42,67,.67],[51,54,.62],[52.38,62,.67]])
+  harp(t,n,v);
+ for(const [t,n,v] of [[47.36,83,.83],[48.14,79,.7],[49.73,78,.68],[51.04,74,.76],[52.54,78,.62],[54.06,76,.63],[56.31,71,.44],[58.32,83,.29]])
+  chime(t,n,v,.37*Math.sin(t));
+ // La perla vuelve al aire. Estas colas continúan al pasar por el segundo cero.
+ strings(54,3.96,28,[47,55,59,64],.55);
+ veil(56.78,6.71,59,.036,-.53,glass,-3);
+ veil(57.19,5.2,64,.031,.47,viola,3);
+ wash(53.31,6.03,420,3300,.044,-.3);
+ score.sort((a,b)=>a.at-b.at);
+ // La posición horizontal reparte el sonido en el espacio.
+ // La altura elige una nota del acorde que está sonando.
+ const hand=bus();
+ const em=[64,67,71,76,78,79,83,88],re=[62,66,69,74,76,78,81,86];
+ const si=[63,66,71,75,78,81,83,87],sol=[62,67,71,74,78,79,83,86];
+ const notes=[
+  [0,em],[10,[64,67,71,74,76,79,83,86]],[13,re],[15.25,si],[18,em],[24,re],[27,sol],[30,em],
+  [36,[60,64,69,72,76,79,81,84]],[39,si],[42,em],[48,sol],[51,re],[54,em]
+ ];
+ function tap(x,y,T){
+  const t=ac.currentTime;
+  let j=notes.length-1;
+  while(j>0&&T<notes[j][0])j--;
+  const n=notes[j][1][Math.max(0,Math.min(7,Math.floor(8*y)))];
+  const p=ac.createStereoPanner(),g=gain(0,hand),o=ac.createOscillator();
+  o.setPeriodicWave(glass);o.frequency.value=hz(n);
+  o.connect(p);p.pan.value=Math.min(.84,Math.max(-.84,1.68*x-.84));p.connect(g);
+  envelope(g.gain,t,0,.11,[[.009,1],[.075,.79],[.35,.34],[.79,.12],[1.68,0]]);
+  o.start(t);o.stop(t+1.7);
+ }
+ audio={ac,out,bus,score,tap,next:0,prev:null,time:0,track:null,lastTap:-1};
+}
+function mix(T){
+ if(!audio)return;
+ const a=audio,t=a.ac.currentTime;
+ const level=(paused||muted)?0:.85*(1-.72*ramp(16.96,17.46,T)*(1-ramp(17.81,18.07,T)))
+                              *(1-.64*ramp(41.14,41.71,T)*(1-ramp(41.88,42.02,T)));
+ if(level!==a.level){a.out.gain.setTargetAtTime(level,t,.03);a.level=level}
+ if(paused||muted){a.prev=null;return}
+ const loop=a.prev!==null&&a.prev>LOOP-.42&&T<.42&&t-a.time<.65;
+ if(loop)a.next=0;
+ else if(a.prev===null||T<a.prev||T-a.prev>.42||t-a.time>.65){
+  if(a.track)a.track.gain.setTargetAtTime(0,t,.035);
+  a.track=a.bus();a.track.gain.setValueAtTime(0,t);a.track.gain.setTargetAtTime(1,t,.04);
+  a.next=0;
+  for(const e of a.score)if(e.at+e.len>T+LOOP)e.voice(t,T+LOOP-e.at,a.track);
+ }
+ while(a.next<a.score.length&&a.score[a.next].at<=T+.09*PACE){
+  const e=a.score[a.next++];
+  if(T<e.at+e.len)e.voice(t+Math.max(0,e.at-T)/PACE,Math.max(0,T-e.at),a.track);
+ }
+ a.prev=T;a.time=t;
+}
+function touchNote(x,y){
+ if(!audio||paused||muted||audio.ac.currentTime-audio.lastTap<.065)return;
+ audio.lastTap=audio.ac.currentTime;
+ audio.tap(x,y,audio.prev===null?before:audio.prev);
+}
+
+// El video y el shader comparten el reloj de los gestos, independiente del guion.
+const waves=new Float32Array(24);
+for(let i=2;i<waves.length;i+=4)waves[i]=5;
+let finger=null,x=.5,y=.5,gx=0,gy=0,force=0,spin=0,turn=0;
+let head=0,wx=0,wy=0,latest=-1;
+function ripple(strength){
+ waves.set([x,y,0,strength],head);
+ head=(head+4)%waves.length;
+ wx=x;wy=y;latest=performance.now();dirty=true;
+}
+function respond(dt){
+ let moving=false;
+ for(let j=2;j<waves.length;j+=4){
+  if(waves[j]>=3)continue;
+  waves[j]+=dt;
+  if(waves[j]>=3){waves[j]=5;waves[j+1]=0}
+  moving=true;
+ }
+ const down=finger!==null;
+ if(!moving&&!down&&!force&&!spin)return;
+ const approach=1-Math.exp(-dt*16);
+ gx+=(2*x-1-gx)*approach;gy+=(2*y-1-gy)*approach;
+ force+=((down?1:0)-force)*(1-Math.exp(-dt*(down?12:3.4)));
+ if(!down)turn*=Math.exp(-dt*2.1);
+ spin+=(turn-spin)*(1-Math.exp(-dt*8));
+ if(!down&&force<.0005)force=0;
+ if(!down&&Math.abs(spin)<.0005&&Math.abs(turn)<.0005)spin=turn=0;
+ dirty=true;
+}
+function locate(e){
+ const box=canvas.getBoundingClientRect(),old=x;
+ x=Math.min(1,Math.max(0,(e.clientX-box.left)/box.width));
+ y=Math.min(1,Math.max(0,1-(e.clientY-box.top)/box.height));
+ return x-old;
+}
+
+function webgl(){
+const gl=canvas.getContext('webgl2',{alpha:false,depth:false,stencil:false,antialias:false});
+if(!gl)return null;
+const vertex=`#version 300 es
+void main(){
+ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+ gl_Position=vec4(2.*p-1.,0.,1.);
+}`;
+const fragment=`#version 300 es
+precision highp float;
+precision highp int;
+out vec4 pixelColor;
+uniform vec3 iResolution;
+uniform float iTime,iSeed,iPace;
+#define SEED iSeed
+#define PACE iPace
+uniform mat3 iGrade;
+uniform vec4 iShape;
+#define GRADE iGrade
+#define SHAPE iShape
+uniform float iIntro;
+#define INTRO iIntro
+#define INTERACTIVE 1
+uniform vec4 iGesture;
+uniform vec4 iWaves[6];
+#line 1
+`+document.getElementById('scene').textContent+`
+void main(){ mainImage(pixelColor,gl_FragCoord.xy); }`;
+function shader(kind,code){
+ const s=gl.createShader(kind); gl.shaderSource(s,code); gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+ return s;
+}
+const program=gl.createProgram();
+try{
+ gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));
+ gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+}catch(err){console.error(err);return null}
+gl.useProgram(program);
+const u={};
+for(const name of ['iResolution','iTime','iSeed','iPace','iGrade','iShape','iIntro','iGesture'])u[name]=gl.getUniformLocation(program,name);
+
+u.iWaves=gl.getUniformLocation(program,'iWaves[0]');
+function fit(){
+ const r=Math.min(2,devicePixelRatio||1)*scale;
+ const w=Math.max(2,Math.round(canvas.clientWidth*r)),h=Math.max(2,Math.round(canvas.clientHeight*r));
+ if(w===canvas.width&&h===canvas.height)return;
+ canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);dirty=true;
+}
+return ()=>{
+ fit();
+ gl.uniform3f(u.iResolution,canvas.width,canvas.height,1);
+ gl.uniform1f(u.iTime,seconds);
+ gl.uniform1f(u.iSeed,seed*2.399963%97);
+ gl.uniform1f(u.iPace,PACE);
+ gl.uniformMatrix3fv(u.iGrade,false,grade);
+ gl.uniform4fv(u.iShape,shape);
+ gl.uniform1f(u.iIntro,INTRO);
+ gl.uniform4f(u.iGesture,gx,gy,force,spin);
+ gl.uniform4fv(u.iWaves,waves);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+};
+}
+
+// En equipos sin WebGL 2 el video lleva el guion y su mezcla estéreo.
+// Sobre la grabación se dibujan las ondas y el polen que mueve el dedo.
+let film=null,blocked=false;
+function playFilm(){
+ film.play().then(()=>{blocked=false}).catch(err=>{
+  if(err.name==='NotAllowedError')blocked=true;
+ });
+}
+function recording(){
+ film=document.createElement('video');
+ film.playsInline=true;film.muted=true;film.loop=true;
+ film.poster='cover.jpg';
+ film.setAttribute('aria-hidden','true');
+ const layer=canvas.cloneNode(false);
+ canvas.replaceWith(film,layer);canvas=layer;
+ const brush=layer.getContext('2d');
+ film.addEventListener('loadedmetadata',()=>{
+  film.currentTime=before;
+  film.playbackRate=PACE;
+  if(!paused)playFilm();
+ },{once:true});
+ film.addEventListener('error',()=>{
+  // Incluso sin la grabación, la portada conserva las ondas interactivas.
+  film.removeAttribute('poster');
+  document.body.style.background='center / contain no-repeat url(cover.jpg) #050508';
+  film.hidden=true;film.style.display='none';button.hidden=true;
+ });
+ film.src='recorrido.mp4';
+ return ()=>{
+  const w=layer.clientWidth,h=layer.clientHeight,unit=Math.min(w,h);
+  const ratio=Math.min(2,devicePixelRatio||1);
+  if(layer.width!==Math.round(w*ratio)||layer.height!==Math.round(h*ratio)){
+   layer.width=Math.round(w*ratio);layer.height=Math.round(h*ratio);
+   brush.setTransform(ratio,0,0,ratio,0,0);
+  }
+  film.style.transform=force||spin?
+    'translate('+gx*force*2+'%,'+(-gy*force*2)+'%) scale('+(1+.06*force+.02*Math.abs(spin))+') rotate('+spin*1.8+'deg)':'';
+  brush.clearRect(0,0,w,h);
+  brush.globalCompositeOperation='lighter';
+  const face=.32+.61*ramp(27,41,before)*(1-ramp(45,55,before));
+  for(let k=0;k<waves.length;k+=4){
+   const age=waves[k+2];
+   if(age>=3)continue;
+   const px=waves[k]*w,py=(1-waves[k+1])*h,energy=(1-age/3)**2*waves[k+3];
+   const r=unit*(.015+.28*age/(1+.28*age));
+   const color=brush.createLinearGradient(px-r,py,px+r,py);
+   color.addColorStop(0,'#6299ff');color.addColorStop(.36,'#edd1ff');color.addColorStop(.73,'#ffc18c');color.addColorStop(1,'#ef9fac');
+   brush.strokeStyle=color;
+   for(let j=0;j<3;j++){
+    const a=r*(1-j*.16),b=a*face;
+    brush.beginPath();brush.ellipse(px,py,a,b,.05*spin,0,2*Math.PI);
+    brush.lineWidth=3+j*2;brush.globalAlpha=energy*(.12-.032*j);brush.stroke();
+    brush.lineWidth=.95;brush.globalAlpha=energy*(.55-.14*j);brush.stroke();
+   }
+   for(let j=0;j<24;j++){
+    const angle=j*2.39996+k+age*.16;
+    const d=r*(.51+.49*Math.cos(j*79.2));
+    const u=px+d*Math.cos(angle)+unit*.08*spin*age;
+    const v=py+d*face*Math.sin(angle)-.08*unit*age;
+    brush.globalAlpha=energy*(.6+.4*Math.sin(j+age*9));
+    brush.fillStyle=j%3?'#ffdcad':'#aadfff';
+    brush.beginPath();brush.arc(u,v,.65+(j%4)*.3,0,2*Math.PI);brush.fill();
+   }
+  }
+ };
+}
+const draw=webgl()||recording();
+let hide;
+function showAudio(){
+ clearTimeout(hide);
+ button.classList.remove('away');
+ hide=setTimeout(()=>button.classList.add('away'),2800);
+}
+function sounding(){return film?!film.muted:!!audio&&!muted}
+// El video ya contiene la música. Al tocar se suman las mismas notas
+// de cristal que en la versión en tiempo real, sin duplicar la partitura.
+function bellLevel(){
+ if(audio)audio.out.gain.setTargetAtTime(muted||paused?0:.85,audio.ac.currentTime,.025);
+}
+function enable(on){
+ if(film){
+  film.muted=!on;muted=!on;
+  if(on&&!audio)sound();
+  if(on&&audio&&audio.ac.state!=='running')audio.ac.resume().catch(()=>{});
+  bellLevel();
+  if(!paused&&film.paused)playFilm();
+ }else{
+  if(on&&!audio)sound();
+  muted=!on;
+  if(audio&&on&&audio.ac.state!=='running')audio.ac.resume().catch(()=>{});
+  mix(before);
+ }
+ button.setAttribute('aria-pressed',String(sounding()));
+}
+let autoAudio=true;
+function toggleSound(){
+ autoAudio=false;
+ if(still)toggle();
+ enable(!sounding());showAudio();
+}
+function unlock(){
+ if(still)toggle();
+ if(autoAudio||sounding()){
+  autoAudio=false;enable(true);
+ }else if(film&&blocked&&!paused)playFilm();
+}
+button.addEventListener('click',toggleSound);
+showAudio();
+let noteY=0,noteAt=0;
+function pluck(){
+ noteY=y;noteAt=performance.now();
+ if(!paused&&sounding())touchNote(x,y);
+}
+canvas.addEventListener('pointerdown',e=>{
+ if(finger!==null||e.button!==0)return;
+ finger=e.pointerId;
+ canvas.setPointerCapture(finger);
+ locate(e);ripple(1);
+ unlock();showAudio();
+ pluck();
+});
+canvas.addEventListener('pointermove',e=>{
+ if(e.pointerId!==finger){
+  if(finger===null&&e.pointerType==='mouse'&&e.clientX>canvas.clientWidth-96&&e.clientY>canvas.clientHeight-96)showAudio();
+  return;
+ }
+ turn=Math.min(1.35,Math.max(-1.35,turn+locate(e)*2.4));
+ const d=Math.hypot((x-wx)*canvas.clientWidth,(y-wy)*canvas.clientHeight);
+ if(performance.now()-latest>85&&d>16)ripple(.52);
+ if(Math.abs(y-noteY)>.126&&performance.now()-noteAt>110)pluck();
+});
+function release(e){
+ if(e.pointerId!==finger)return;
+ finger=null;
+ if(e.type==='pointerup')unlock();
+}
+canvas.addEventListener('pointerup',release);
+canvas.addEventListener('pointercancel',release);
+canvas.addEventListener('lostpointercapture',release);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('blur',()=>{finger=null});
+function toggle(){
+ still=false;paused=!paused;lately.length=0;since=0;dirty=true;
+ if(film){if(paused)film.pause();else playFilm();bellLevel()}
+ else mix(before);
+}
+function jump(step){
+ const T=film?film.currentTime:script(seconds*PACE);
+ let i=acts.length-1;
+ while(i>0&&acts[i]>T+.001)i--;
+ before=acts[(i+step+acts.length)%acts.length];
+ seconds=before/PACE;
+ if(film&&film.readyState)film.currentTime=before;
+ dirty=true;
+}
+addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key===' '){
+  if(e.target===button&&button.matches(':focus-visible'))return;
+  e.preventDefault();
+  if(!e.repeat)toggle();
+ }
+ if(e.key==='ArrowRight')jump(1);
+ if(e.key==='ArrowLeft')jump(-1);
+ if(!e.repeat&&(e.key==='m'||e.key==='M'))toggleSound();
+});
+addEventListener('resize',()=>{dirty=true});
+function frame(ms){
+ requestAnimationFrame(frame);
+ const dt=last?Math.min(.1,(ms-last)/1000):0;last=ms;
+ respond(dt);
+ if(film){
+  if(film.readyState)before=film.currentTime;
+  if(!dirty)return;
+ }else{
+  if(paused&&!dirty)return;
+  if(!paused)seconds+=dt;
+  before=script(seconds*PACE);
+  if(!paused)tune(dt,before);
+  mix(before);
+ }
+ draw();dirty=false;
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
