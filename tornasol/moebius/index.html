@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050508">
+<title>Möbius · Tornasol</title>
+<meta name="description" content="Un mar de luz resulta ser una cinta de Möbius. Una chispa recorre el único borde y vuelve al punto de partida después de dos vueltas. 55,5 segundos de imagen y sonido generados en el navegador.">
+<meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/moebius/cover.jpg">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;width:100%;background:#050508;overflow:hidden;overscroll-behavior:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+a{position:fixed;inset:0;display:grid;place-items:center;padding:24px;color:#f0eee8;font:15px/1.45 system-ui,sans-serif;text-align:center}
+a[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas aria-label="Möbius. Un toque activa o apaga el sonido. Espacio pausa y las flechas cambian de escena."></canvas>
+<a hidden href="../">WebGL 2 no está disponible en este navegador. Volver a Tornasol.</a>
+<script id="scene" type="x-shader/x-fragment">
+// Möbius · Tornasol · Francisco Piaggio
+// El vuelo de Órbita. Al tomar distancia se descubre que el mar ocupa una sola cara.
+// La chispa del principio vuelve a aparecer en el borde. Para volver a su lugar
+// tiene que rodear el centro dos veces. La cámara baja del otro lado del pliegue.
+// Una pasada, sin canales. Se puede pegar en la pestaña Image de Shadertoy. Ahí SEED vale cero.
+#ifndef SEED
+#define SEED 0.
+#endif
+// Ritmo del guion. La página lo toma de ?ritmo= en la dirección.
+#ifndef PACE
+#define PACE 1.
+#endif
+// Variantes de color y forma. La página las toma de la dirección.
+#ifndef GRADE
+#define GRADE mat3(1.)
+#endif
+// x: ancho de las cintas. y: amplitud de la onda. z: velocidad de las cintas. w: polvo.
+#ifndef SHAPE
+#define SHAPE vec4(1.)
+#endif
+// Con 0 no hay chispa ni hilo: la pieza arranca con las cintas ya abiertas.
+#ifndef INTRO
+#define INTRO 1.
+#endif
+
+const float PI=3.141592654,TAU=6.283185307;
+const float LOOP=55.5;   // duración del guion, en segundos de guion
+const float HOME=12.;    // segundo al que vuelve el guion: las cintas planas vistas desde arriba, justo antes de inclinarse
+const float FLY=26.;     // hasta acá es Oleaje. Después el vuelo frena y la cámara sube
+const float OUT=30.5;    // la cámara ya mira el suelo desde arriba y empieza a alejarse
+const float BLEND=.9;    // del plano a la carta local de la banda
+const float KAPPA=6.*1.15/.775;   // unidades del mar por unidad sobre la banda
+const int BANDS=10;      // muestras del espectro por cinta
+const int STEPS=72;      // pasos del rayo sobre el relieve
+const float FLOW=.38;    // dirección de las calles de cintas, en radianes
+const float LANE=1.15;   // separación entre calles
+const vec3 SUN=vec3(-.9240,.0995,.3691);   // al fondo de las calles, hacia donde se vuela
+
+float now,front,thread;          // segundo del guion, punta del hilo y si el hilo todavía se está dibujando
+float part,prism,kick;           // cintas separadas, espectro extra, latido del pulso
+float relief,tilt,night,rise;    // altura de las olas, cámara inclinada, tramo azul, subida final (acá no hay)
+vec2 eye;                        // posición de la cámara sobre el suelo
+
+mat2 rot(float a){ float s=sin(a),c=cos(a); return mat2(c,s,-s,c); }
+float h1(vec2 p){
+    vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33);
+    return fract((q.x+q.y)*q.z);
+}
+vec2 h2(vec2 p){
+    vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33);
+    return fract((q.xx+q.yz)*q.zy);
+}
+float vn(vec2 p){
+    vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1)),f.x),f.y);
+}
+// Grano: un entero por píxel y por cuadro, sin patrón visible.
+float grain(vec2 p,float frame){
+    uvec2 q=uvec2(p);
+    uint k=q.x*0x9E3779B1u+q.y*0x85EBCA77u+uint(frame)*0xC2B2AE3Du;
+    k=(k^(k>>16u))*0x7FEB352Du;
+    k=(k^(k>>15u))*0x846CA68Bu;
+    return float(k^(k>>16u))*2.328306437e-10;
+}
+float bell(float x){ return exp(-x*x); }
+
+// Color de una longitud de onda. x va de 0 (violeta) a 1 (rojo).
+vec3 spectrum(float x){
+    return vec3(bell((x-.80)/.21)+.28*bell((x-.05)/.09),
+                bell((x-.53)/.17),
+                bell((x-.25)/.16));
+}
+
+// Guion. El reproductor repite estos tiempos para el sonido.
+// El pliegue que abre la luz recorre el hilo de punta a punta.
+float unfold(float T){ return smoothstep(1.5,4.,T); }
+// Pulso: arranca en el segundo 4 y se acelera hasta el final del 56.
+// x: golpes dados. y: segundos desde el último.
+vec2 beat(float T){
+    float tau=clamp(T-4.,0.,52.),s=tau/52.;
+    float phase=1.2*tau+27.73*s*s*s;
+    return vec2(phase,fract(phase)/(1.2+1.6*s*s));
+}
+// Transición sin quiebres: velocidad y aceleración nulas en los dos extremos.
+float ease(float a,float b,float x){ x=clamp((x-a)/(b-a),0.,1.); return x*x*x*(x*(6.*x-15.)+10.); }
+// Recorrido de la cámara sobre el suelo. Avanza a lo largo de las calles, cada vez más rápido,
+// y las va cruzando en diagonal con un vaivén lento que se ensancha con la velocidad.
+vec2 path(float tau){
+    tau=max(tau,0.);
+    float along=.6*tau*ease(0.,6.,tau)+.035*tau*tau;
+    float sway=ease(0.,9.,tau)*((.85+.03*tau)*sin(.21*tau)+.4*sin(.37*tau+1.3))+.06*tau;
+    return rot(-FLOW)*vec2(-along,sway);
+}
+// Rumbo: hacia donde avanza el recorrido. Al principio la cámara mira hacia abajo y gira de a poco.
+float heading(float tau){
+    // Antes de arrancar no hay recorrido. Sin este tope los dos puntos coinciden y atan(0,0)
+    // no está definido: en algunas placas da NaN y la pantalla queda en negro.
+    tau=max(tau,0.);
+    vec2 a=path(tau+.15)-path(max(tau-.15,0.));
+    return atan(a.x,a.y)*ease(0.,5.,tau);
+}
+
+// Forma de una cinta: cuánto se desvía del eje de su calle, y su torsión.
+// Las usan el dibujo de la cinta y el relieve, así la ola queda justo debajo de la luz.
+float curve(float x,float t,float k){
+    return SHAPE.y*(.20*sin(1.25*x+.29*t+k*2.1+SEED)
+          +.09*sin(2.7*x-.21*t+k*4.3+1.6*sin(.8*x+.13*t+k)));
+}
+float torsion(float x,float t,float k,float bend){
+    return 1.+.45*sin(1.7*x+.19*t+k*3.3+1.3*SEED+2.2*bend);
+}
+
+// Una hoja de luz es el conjunto de nivel cero de este campo.
+// x: valor del campo. y: torsión. z: posición a lo largo.
+vec3 sheet(vec2 l,float t,float k,float id){
+    float bend=curve(l.x,t,k),twist=torsion(l.x,t,k,bend);
+    float n=vn(vec2(1.4*l.x+7.*k+.06*t,1.2*l.y-.05*t+SEED))-.5;
+    return vec3((l.y-bend)*twist+.10*n,twist,l.x);
+}
+
+// Cada longitud de onda corta el campo en un nivel distinto.
+// En el cuerpo se superponen todas. En los bordes quedan separadas.
+vec3 ribbon(vec2 l,vec2 off,float t,float rate,float id,float shift,float width,float warm,float cool,float gain,float jitter){
+    if(id>0.) gain*=part;
+    if(gain<=0.) return vec3(0);
+    // Las cintas nacen pegadas a la principal y se despegan con el guion.
+    float k=id*part+shift;
+    vec3 s=sheet(l-off*part,t*mix(1.,rate,part),k,id);
+    float f=s.x,along=s.z;
+    float open=mix(1.,unfold(now-.4*(clamp(along,-1.2,1.2)+1.2)),thread);
+    width=mix(.006,width*SHAPE.x,open);
+    float slope=1.1*s.y;
+    float spread=width*(.45+1.2*vn(vec2(2.*along+3.*k,.11*t+k)))*open*(1.+1.4*prism);
+    // El tono también cambia a lo ancho, de rojo a amarillo.
+    float across=clamp(f/width,-1.6,1.6);
+    float hue=max(.68,warm+.16*(vn(vec2(1.3*along-.08*t,5.*k))-.5)-.065*across);
+    // Luz cálida en el cuerpo ancho y fría donde la cinta se retuerce.
+    float cold=clamp(cool+smoothstep(1.22,1.44,s.y),0.,1.);
+    // En el cuerpo manda la lámpara. En el borde asoma el espectro completo.
+    float fringe=.07+.3*smoothstep(.45,1.3,abs(across));
+    // El color llega antes que el ancho: el hilo se tiñe y después se despliega.
+    float tint=smoothstep(0.,.45,open);
+    float focus=mix(3.,mix(1.8,4.,vn(vec2(.9*along+k,.07*t))),open);
+    vec3 col=vec3(0),white=vec3(0);
+    for(int i=0;i<BANDS;i++){
+        float x=(float(i)+jitter)/float(BANDS);
+        vec3 c=spectrum(x);
+        // El lado rojo del espectro cae del lado de la cámara: la cara visible de cada ola es la cálida.
+        float u=(f+(x-.5)*spread)/width;
+        u*=u<0.?1.:.72;
+        float lamp=mix(bell((x-hue)/.21)+.2*bell((x-.08)/.14),1.15*bell((x-.15)/.2),cold);
+        // Con el espectro cerrado todas las bandas pesan lo mismo: luz blanca.
+        col+=c*exp(-pow(abs(u),focus))*mix(1.,fringe+lamp,tint);
+        white+=c;
+    }
+    col/=white;
+    float u=f/width;
+    float sheen=.64+.36*sin(3.1*along-.5*t+id+.8*across);
+    col*=1.7*sheen*(.5+1.15/(.55+slope))*(1.+2.4*open*(1.-open));
+    // Halo desenfocado y destello lila donde la hoja queda de frente.
+    col+=mix(spectrum(hue),spectrum(.15),cold)*.04*open*exp(-.9*abs(u));
+    col+=vec3(.86,.74,1.)*.55*open*bell(2.2*u)*pow(max(0.,1.3-slope),2.)*sheen;
+    // Un pliegue fino que serpentea dentro de la cinta.
+    float crease=u-.42*sin(2.3*along+.4*t+2.*id);
+    float lit=smoothstep(.35,.8,vn(vec2(1.7*along+.1*t,9.*id)));
+    col+=vec3(1.,.86,.96)*.24*open*bell(crease/.13)*bell(.8*u)*lit*sheen;
+    float seen=smoothstep(0.,.3,front-along);
+    col*=gain*seen;
+    if(id==0.&&shift==0.){
+        float d=abs(f)/s.y;
+        // Hilo cerrado: resplandor frío.
+        col+=vec3(.62,.70,1.)*.10*(1.-open)*seen*exp(-d/.03);
+        // Una chispa dibuja el hilo.
+        float a=(front+1.2)/2.4;
+        vec2 q=vec2(along-front,d);
+        float star=2.2*bell(length(q)/.02)+.5*exp(-abs(q.x)/.11)*bell(q.y/.004)+.35*exp(-q.y/.07)*bell(q.x/.004);
+        col+=vec3(.92,.88,1.)*star*clamp(12.*a*(1.-a),0.,1.)*(.8+.2*sin(31.*iTime));
+    }
+    return col;
+}
+
+// El suelo es una sucesión de calles iguales. Cada una lleva sus cuatro cintas
+// con otra fase y, algunas, con luz fría.
+vec3 field(vec2 g,float t,float jitter){
+    vec2 L=rot(FLOW)*g;
+    float lane=floor(L.y/LANE+.5);
+    vec2 l=vec2(L.x,L.y-lane*LANE);
+    float shift=2.37*lane;
+    float cooler=night+(lane==0.?0.:smoothstep(.7,.8,h1(vec2(lane,3.))));
+    vec3 light=vec3(0);
+    light+=ribbon(l,vec2(.00,.05),t,.7,3.,shift,.42,.72,mix(.4,1.,min(cooler,1.)),.03,jitter);
+    light+=ribbon(l,vec2(.06,-.25),t,1.,2.,shift,.06,.74,cooler,.55,jitter);
+    light+=ribbon(l,vec2(-.05,.23),t,1.2,1.,shift,.045,.80,.85,.75,jitter);
+    light+=ribbon(l,vec2(0),t,1.,0.,shift,.10,.84,cooler,1.,jitter);
+    // Las costuras entre calles quedan a oscuras. Las vecinas aparecen antes de inclinar la cámara.
+    light*=1.-smoothstep(.5*LANE-.3,.5*LANE,abs(l.y));
+    return light*(lane==0.?1.:max(1.-INTRO,smoothstep(9.,12.,now)));
+}
+
+// Relieve: una loma bajo la cinta principal de cada calle.
+float height(vec2 g,float t,float wide){
+    vec2 L=rot(FLOW)*g;
+    float lane=floor(L.y/LANE+.5),k=2.37*lane;
+    float bend=curve(L.x,t,k);
+    float u=(L.y-lane*LANE-bend)*torsion(L.x,t,k,bend)/wide;
+    // La loma se apaga en la costura entre calles: sin esto queda un escalón fino, como una pared.
+    float seam=1.-smoothstep(.5*LANE-.15,.5*LANE,abs(L.y-lane*LANE));
+    // Las olas se aplanan de a poco entre 7 y 10,5 unidades de la cámara, ya dentro de la bruma.
+    // El rayo llega hasta ahí, así que ninguna aparece de golpe: crecen mientras se acercan.
+    float near=1.-smoothstep(7.,10.5,length(g-eye));
+    return relief*bell(u)*(.72+.28*sin(1.3*L.x-.7*t+lane))*seam*near;
+}
+
+// Oleaje suavizado que sigue la cámara: la suma de las lomas de las tres calles más cercanas,
+// ensanchadas y sin torsión. A diferencia de height(), no salta al pasar de una calle a otra.
+float swell(vec2 g,float t){
+    vec2 L=rot(FLOW)*g;
+    float base=floor(L.y/LANE+.5),sum=0.;
+    for(int j=-1;j<=1;j++){
+        float lane=base+float(j);
+        sum+=bell((L.y-lane*LANE-curve(L.x,t,2.37*lane))/.42);
+    }
+    return min(sum,1.);
+}
+
+// Polvo en tres planos. Lo ilumina lo que tenga cerca.
+vec3 dust(vec2 p,float t,float light){
+    vec3 acc=vec3(0);
+    float px=1./min(iResolution.x,iResolution.y);
+    for(int l=0;l<3;l++){
+        float fl=float(l),scale=90.+60.*fl;
+        vec2 q=rot(FLOW)*p*scale+vec2(t*(.5+.4*fl),17.*fl+SEED);
+        vec2 id=floor(q);
+        float pick=h1(1.7*id+13.*fl);
+        if(pick<.84) continue;
+        vec2 rnd=h2(id+91.*fl);
+        vec2 d=fract(q)-.5-.7*(rnd-.5);
+        d.x/=mix(1.,4.5,pow(h1(id+5.3),7.));
+        float r=max(.05+.07*h1(id+9.1),.75*scale*px);
+        float blink=.6+.4*sin(t*(1.+3.*rnd.x)+TAU*rnd.y);
+        vec3 tint=mix(vec3(1),spectrum(h1(id+2.2)),.7);
+        acc+=tint*bell(length(d)/r)*blink*(pick-.84)*6.;
+    }
+    return SHAPE.w*acc*(.2+1.3*light);
+}
+
+// Cielo: casi negro arriba, bordó en el horizonte y un sol que crece al final.
+vec3 sky(vec3 rd){
+    float up=max(rd.y,0.),s=max(dot(rd,SUN),0.);
+    vec3 c=mix(vec3(.11,.036,.06),vec3(.012,.009,.02),smoothstep(0.,.3,up));
+    c+=vec3(.22,.18,.55)*.12*exp(-9.*up);
+    c+=vec3(1.,.42,.28)*.5*pow(s,6.)*(1.+2.5*rise);
+    c+=vec3(1.,.78,.42)*1.5*pow(s,70.)*(1.+4.*rise);
+    return c;
+}
+
+
+// ---- Una sola cara ----
+// El ancho gira h = a/2 + TWIST sin(a). El seno concentra el giro en un pliegue.
+// El eje sube y baja con sin²(a), conservando la tangente en la salida y la llegada.
+// P(a + 2 pi, v) = P(a, -v). El borde completo requiere 4 pi.
+const float R=1.95,W=.775;
+const vec3 HONEY=vec3(1.,.37,.095), IRIS=vec3(.24,.22,1.);
+vec3 radial(float a){return vec3(cos(a),sin(a),0.);}
+const float TWIST=-.59, SADDLE=-.295;
+vec3 rimPoint(float a){
+    float h=.5*a+TWIST*sin(a);
+    return (R+W*cos(h))*radial(a)+vec3(0,0,W*sin(h)+SADDLE*sin(a)*sin(a));
+}
+
+// Coordenadas locales en la sección del anillo. Con medio ángulo se obtiene
+// la distancia a un segmento, sin calcular el ángulo en cada paso del rayo.
+vec3 section(vec3 p,vec3 ray){
+    float r=max(length(p.xy),1e-6);
+    vec2 halfDir=p.x>=0.?vec2(r+p.x,p.y):vec2(abs(p.y),p.y<0.?p.x-r:r-p.x);
+    halfDir=normalize(halfDir);
+    halfDir=rot(TWIST*p.y/r)*halfDir;
+    vec2 q=vec2(r-R,p.z-SADDLE*p.y*p.y/(r*r));
+    vec2 across=vec2(-halfDir.y,halfDir.x);
+    float v=dot(q,halfDir);
+    vec2 e=p.xy/r;
+    float da=dot(vec2(-e.y,e.x),ray.xy)/r;
+    vec2 dq=vec2(dot(e,ray.xy),ray.z-2.*SADDLE*e.x*e.y*da);
+    float speed=dot(dq,across)-v*(.5+TWIST*e.x)*da;
+    return vec3(v,dot(q,across),speed);
+}
+vec3 normalAt(float a,float v){
+    vec3 r=radial(a),e=vec3(-r.y,r.x,0.);
+    float h=.5*a+TWIST*sin(a);
+    return normalize((R+v*cos(h))*(r*sin(h)-vec3(0,0,cos(h)))+((.5+TWIST*r.x)*v+2.*SADDLE*r.x*r.y*cos(h))*e);
+}
+
+// Unos pocos mundos de Órbita, detrás del pliegue. La luz de cada uno
+// continúa en el cielo con el mismo borde prismático de las hebras.
+vec3 moons(vec3 bg,vec2 xy,float t,float s){
+    vec3 d=normalize(vec3(xy,1.)),tint=mix(IRIS,HONEY,.5+.5*sin(2.1*xy.x+.6));
+    vec3 acc=vec3(0);
+    float closest=90.;
+    for(int i=0;i<3;i++){
+        float id=float(i);
+        vec2 center=i==0?vec2(-.686,.14):i==1?vec2(.685,-.16):vec2(-.42,-.36);
+        float radius=i==0?.105:i==1?.068:.032;
+        center.x+=.147*sin(.21*(s-12.)+2.9*id);
+        center.y+=.089*sin(.32*(s-12.)+1.2*id);
+        vec3 axis=vec3(center,1.);
+        float dist=dot(d,axis);
+        vec3 q=d*dist-axis;
+        float sd=length(q)-radius;
+        vec2 g=rot(.54*sin(3.*id+1.)+.054*s)*(xy-center);
+        float f=abs(g.y-.086*sin(6.53*g.x)-.036*sin(11.*g.x+.3*t+id));
+        float w=.008+.003*cos(20.*g.x+id);
+        float light=.5+.5*cos(9.*g.x-1.4*t+id*3.1);
+        vec3 threadCol=mix(IRIS,HONEY,.5+.5*sin(id*3.+4.*g.x-.23*t));
+        float soft=exp(-f/(3.*w));
+        acc+=threadCol*(.18*bell(f/w)+.18*soft)*(.35+.65*light);
+        acc+=spectrum(clamp(.84-.21*f/w,.08,.92))*.055*soft;
+        if(sd<0.&&dist<closest){
+            float z=sqrt(max(0.,1.-dot(q,q)/(radius*radius)));
+            vec3 n=q/radius-d*z;
+            vec2 k=rot(.30+id*.7)*(vec2(n.x,n.y)+.2*vec2(z,-z));
+            float phase=k.y+curve(k.x*1.5,t,4.*id)*.42;
+            float lines=pow(.5+.5*sin(34.*phase+.28*t),3.);
+            vec3 color=mix(IRIS,HONEY,.5+.5*cos(13.*phase+4.*k.x+.15*t));
+            float shine=pow(max(dot(n,normalize(vec3(.6,.7,-.3))),0.),13.);
+            bg=.014+.32*color*lines+.19*tint*pow(1.-z,3.)+.19*shine*vec3(1.,.62,.37);
+            acc=vec3(0.);closest=dist;
+        }
+        acc+=tint*.085*exp(-abs(sd)/(.15*radius));
+    }
+    return bg+acc;
+}
+
+// Cielo con el polvo de Tornasol y el resplandor del sol del vuelo.
+vec3 voidLight(vec3 ro,vec2 p,float t,float s){
+    vec2 uv=p+.03*ro.xy;
+    vec2 q=rot(.4)*uv;
+    float cloud=vn(2.4*q+.12*SEED)*vn(5.*q.yx+3.);
+    vec3 col=vec3(.009,.006,.018)+vec3(.085,.018,.053)*cloud;
+    float h=q.y+.21+.17*sin(3.2*q.x+.2*s);
+    col+=mix(IRIS,HONEY,smoothstep(-.3,.45,q.x))*(.022+.23*cloud)*exp(-abs(h)*5.);
+    vec2 d=p-vec2(.32-.021*(s-12.)-.095*step(iResolution.x,iResolution.y),.29+.04*sin(.5*s));
+    float z=length(d);
+    col+=vec3(1.,.38,.19)*.24*exp(-5.*z)+vec3(1.,.73,.46)*.92*exp(-31.*z);
+    col+=vec3(1.,.87,.7)*4.*bell(z/.008);
+    float deep=ease(6.4,9.4,min(s,LOOP-OUT-s));
+    vec2 xy=iResolution.y>iResolution.x?vec2(p.y,-p.x):p;
+    if(deep>0.)col=mix(col,moons(col,xy,t,s),.71*deep);
+    return col+.82*dust(1.2*uv,t,.22);
+}
+
+// El dibujo se recorre en dos vueltas. Cada hebra pasa de +v a -v
+// cuando cambia la orientación de la sección.
+vec3 silk(float a,float v,float t,float px){
+    float u=v/W;
+    float k=.5*a;
+    float drift=.075*t+.23*SEED;
+    float wave=.038*sin(7.*k-drift)+.019*sin(13.*k+drift)+.014*sin(25.*k-.5*t);
+    float y=u+wave*(1.-u*u)*SHAPE.y;
+    float stripes=6.*y;
+    float i=floor(stripes+.5),f=stripes-i;
+    // i y f cambian de signo en la unión. La fase de una calle sigue al borde.
+    float j=abs(i);
+    float b=i<0.?k+PI:k;
+    float ph=j*2.87+.15*SEED+(j>0.?.45*sin(b+.08*t):0.);
+    float angle=2.*b;
+    float bend=(.13*sin(9.*angle+.3*t+ph)+.056*sin(21.*angle-.19*t+1.5*ph))*SHAPE.y;
+    if(i==0.)bend*=sin(k);
+    float m=(i<0.?-f:f)-bend;
+    float twist=.5+.5*cos(10.*angle+ph-.26*t+sin(7.*angle+ph+.22*t));
+    float cold=smoothstep(-.11,.51,sin(3.*angle+ph+.12*t)+.41*cos(7.*angle-.17*t));
+    float width=(.044+.135*twist)*SHAPE.x;
+    float fw=6.*px/W;
+    float w=sqrt(width*width+.25*fw*fw),x=m/w;
+    vec3 hue=mix(mix(vec3(1.,.15,.028),vec3(1.,.54,.14),twist),mix(vec3(.08,.10,.91),vec3(.38,.27,1.),twist),cold);
+    float gleam=.72+.28*cos(14.*a+ph+.27*t);
+    vec3 c=hue*(.7+twist*.95)*bell(x)*width/w*gleam;
+    float split=i==0.?m*sin(k):m;
+    c+=spectrum(clamp(.52-2.1*split,.05,.92))*.31*bell(x*.78)*width/w;
+    float l=.033*SHAPE.x;
+    float w2=sqrt(l*l+.4*fw*fw);
+    float fine=.235+.078*sin(17.*a+ph+.19*t);
+    c+=mix(IRIS,HONEY,cold)*1.07*bell((split-fine)/w2)*l/w2;
+    c+=mix(HONEY,IRIS,cold)*.63*bell((split+fine)/w2)*l/w2;
+    c+=vec3(1.,.72,.85)*.56*bell((abs(m)-.12)/w2)*l/w2*twist*twist;
+    c*=1.-smoothstep(.36,.5,abs(f));
+    float fiber=cos(83.*y+3.*sin(5.*k+.2*t));
+    c+=mix(IRIS,HONEY,.5+.45*sin(3.*a+.17*t+2.*u*sin(k)))*(.02+.016*fiber);
+    return c;
+}
+
+vec3 mobius(vec2 p,float s,float u,float t,float px,float jitter){
+    float stepTime=min(s,u);
+    float portrait=1.-smoothstep(.65,1.25,iResolution.x/iResolution.y);
+    float outZoom=ease(2.4,8.9,s),inZoom=ease(3.8,9.0,u);
+    float full=outZoom*inZoom;
+    float reveal=ease(4.,6.9,stepTime);
+    float spread=smoothstep(.35,8.95,stepTime);
+    float aspect=max(iResolution.x,iResolution.y)/min(iResolution.x,iResolution.y);
+    float farView=5.25+.14*portrait+1.36*(1.-smoothstep(1.,1.55,aspect));
+    float distanceToFilm=pow(farView*KAPPA,spread)/KAPPA;
+    float az=PI-.43*ease(3.,10.,s)-1.08*ease(6.,22.,s)-(PI-1.51)*ease(15.5,22.1,s);
+    float el=.50*ease(2.,9.,s)+.065*ease(8.,16.,s)+(PI*.5-.565)*ease(15.,22.,s);
+    vec3 dir=radial(az)*cos(el)+vec3(0,0,sin(el));
+    vec3 right=vec3(-sin(az),cos(az),0.),up=cross(dir,right);
+    vec3 focus=vec3(R*(outZoom-inZoom)+.10*full,.07*full,(.5*SADDLE-.30)*full);
+    vec3 ro=focus+distanceToFilm*dir;
+    float bank=mix(FLOW-heading(FLY-9.75),FLOW,ease(8.,17.,s))-.95*portrait;
+    bank=mix(bank,.055-.059*(s-12.)-1.53*portrait,full);
+    vec2 q=rot(bank)*p;
+    vec3 rd=normalize(q.x*right+q.y*up-dir);
+    vec3 col=voidLight(ro,p,t,s);
+    float d=max(0.,-dot(ro,rd)-R-W-.24),gap=0.,nearEdge=5.,nearAt=0.;
+    bool hit=false;
+    float lateral=0.;
+    for(int it=0;it<88;it++){
+        vec3 point=ro+rd*d;
+        vec3 uv=section(point,rd);
+        float edge=abs(uv.x)-W;
+        float rim=length(vec2(edge,uv.y));
+        if(rim<nearEdge){nearEdge=rim;nearAt=d;}
+        gap=length(vec2(max(edge,0.),uv.y));
+        if(gap<max(.000004,.12*px*d)){hit=true;lateral=uv.x;break;}
+        // Un rayo rasante puede pasar mucho tiempo junto a la hoja.
+        // Su derivada normal permite avanzar hasta la primera raíz de
+        // una parábola que limita el cambio de altura a corta distancia.
+        float vel=sign(uv.y)*uv.z;
+        float safe=(sqrt(vel*vel+14.*abs(uv.y))+vel)/7.;
+        float stride=gap<.30?min(.19,.94*safe):0.;
+        d+=max(.69*gap,stride);
+        if(d>distanceToFilm+R*2.+W+.3)break;
+    }
+    // La luz recorre el borde entre 39 y 47 s. En la primera vuelta
+    // a regresa al mismo meridiano con v invertido. En la segunda se cierra.
+    float flare=PI+.5*PI*clamp(s-8.5,0.,8.);
+    vec3 spark=rimPoint(flare);
+    float alive=smoothstep(7.9,8.5,s)*(1.-smoothstep(16.5,17.2,s));
+    if(hit){
+        vec3 pt=ro+d*rd;
+        float a=atan(pt.y,pt.x);
+        float v=lateral;
+        vec3 n=normalAt(a,v);
+        float face=min(1.,abs(dot(rd,n)));
+        if(dot(rd,n)>0.)n=-n;
+        float footprint=d*px/max(.13,face);
+        float heat=.5+.5*cos(a-.26*t);
+        vec3 dye=mix(IRIS,HONEY,heat);
+        // Carta plana en los extremos del zoom, con los ejes del mar orientados
+        // sobre la tangente y el ancho de la cinta.
+        if(reveal<1.){
+            float da=a;
+            if(s<u){da+=a<0.?PI:-PI;if(a<0.)v=-v;}
+            else v=-v;
+            vec2 shift=s<u?rot(FLOW)*path(FLY-9.75):vec2(0.);
+            if(s<u)shift.y=mix(shift.y,LANE,reveal);
+            vec2 g=rot(-FLOW)*(KAPPA*vec2(R*da,v)+shift);
+            vec3 lit=field(g,t,jitter);
+            col=vec3(.012,.009,.016)+vec3(.008,.006,.020)*vn(1.6*g+vec2(.04*t,SEED));
+            col+=vec3(.036,.012,.015)*smoothstep(-.3,.95,dot(p,vec2(.86,.5)));
+            col+=lit+dust(g,t,dot(lit,vec3(.3,.5,.2)))*(1.-reveal);
+            v=lateral;
+        }
+        if(reveal>0.){
+            float fres=pow(max(1.-face,0.),3.);
+            vec3 sun=normalize(vec3(.65,-.62,.45));
+            float shine=pow(max(dot(reflect(rd,n),sun),0.),46.);
+            float light=.62+.52*max(dot(n,sun),0.);
+            vec3 lit=silk(a,v,t,footprint)*light;
+            lit+=dye*(.015+.32*fres)+vec3(1.,.82,.6)*shine*.56;
+            lit+=vec3(.9,.72,1.)*.18*pow(max(1.-face,0.),7.);
+            float rim=W-abs(v);
+            float line=max(.009,min(footprint*.5,.023));
+            float phase=a+(v<0.?TAU:0.);
+            float tail=mod(flare-phase+TAU,2.*TAU)-TAU;
+            float fire=alive*exp(-max(tail,0.)*1.78)*smoothstep(-.09,.0,tail);
+            lit+=mix(dye,vec3(1.,.85,.65),.27+fire*.68)*
+                  ((.71+3.*fire)*bell(rim/line)+(.145+2.*fire)*exp(-max(rim,0.)/.065));
+            lit+=vec3(1.,.69,.34)*.25*fire*exp(-max(rim,0.)/.22);
+            lit*=.62+.7*smoothstep(-2.5,2.,dot(pt,dir));
+            col=mix(col,lit,reveal);
+        }
+    }
+    vec3 point=ro+nearAt*rd;
+    float angle=atan(point.y,point.x+1e-6);
+    vec3 halo=mix(IRIS,HONEY,.5+.5*cos(angle-.26*t));
+    col+=reveal*halo*(.20*exp(-nearEdge*20.)+.068*exp(-nearEdge*5.));
+    vec3 delta=spark-ro;
+    float z=dot(delta,rd);
+    if(alive>0. && z>0.){
+        vec3 offset=delta-rd*z;
+        float r=length(offset);
+        float show=hit?smoothstep(-.16,.0,d-z+.025):1.;
+        vec2 l=vec2(dot(offset,right),dot(offset,up));
+        float core=6.*bell(r/.044)+1.6*exp(-16.*r);
+        core+=1.2*exp(-abs(l.x)*3.)*bell(l.y/.009)+.7*exp(-abs(l.y)*10.)*bell(l.x/.008);
+        col+=show*alive*(vec3(1.,.95,.82)*core+HONEY*.59*exp(-4.*r));
+    }
+    return col;
+}
+
+void mainImage(out vec4 fragColor,in vec2 fragCoord){
+    vec2 res=iResolution.xy;
+    float unit=min(res.x,res.y);
+    vec2 p=(fragCoord-.5*res)/unit;
+    // La primera pasada va de 0 a LOOP. Las siguientes arrancan en HOME, con las cintas ya abiertas.
+    float clock=iTime*PACE;
+    bool again=clock>=LOOP;
+    float T=again?HOME+mod(clock-HOME,LOOP-HOME):clock;
+    // En la llegada la cámara ya coincide con la del segundo HOME.
+    float S=T>OUT+BLEND?HOME:min(T,OUT);
+    now=S;
+    thread=again||T>OUT?0.:INTRO;
+    // Desde FLY el vuelo frena, las olas se aplanan y la cámara vuelve a mirar hacia abajo.
+    float leave=ease(FLY,OUT,S);
+    // La chispa cruza la pantalla en menos de dos segundos. Después el tramo visible lo cubre todo.
+    front=mix(-1.2,1.2,smoothstep(.2,1.8,S))+1e3*smoothstep(1.7,2.,S)+1e3*(1.-thread);
+    part=mix(1.,smoothstep(3.5,8.,S),INTRO);
+    prism=smoothstep(6.,12.,S);
+    vec2 pulse=beat(S);
+    kick=step(4.,S)*step(S,56.)*exp(-5.*pulse.y)*(1.-leave);
+    tilt=ease(12.,17.5,S)*(1.-leave);
+    // El pulso solo late en el brillo. No mueve las cintas, las olas ni la cámara.
+    relief=.15*smoothstep(16.,23.,S)*(1.+.35*smoothstep(28.,40.,S))*(1.-ease(FLY,FLY+3.5,S));
+    night=0.;
+    rise=0.;
+    float s=max(T-OUT,0.);
+
+    // Las cintas se mueven el doble de rápido que en Hilo.
+    float t=.66*SHAPE.z*iTime+11.+SEED;
+    float frame=floor(iTime*24.);
+    float jitter=grain(fragCoord,frame+7.);
+
+    // Cámara. Hasta el segundo 12 mira derecho hacia abajo desde una unidad de altura,
+    // así que la pantalla es el suelo. Después baja, se inclina y avanza.
+    // Al frenar, el recorrido avanza cada vez menos y queda quieto justo al terminar de subir.
+    float tau=S<FLY?max(S-12.,0.):FLY-12.+(S-FLY)-(S-FLY)*(S-FLY)/9.;
+    vec2 at=path(tau);
+    float yaw=heading(tau);
+    float pitch=mix(-.5*PI,-.21,tilt)+.33*rise;
+    // Planea: sube de a poco al cruzar una ola y baja en el valle, siempre por encima de la cresta.
+    // A medida que el vuelo acelera deja de seguir las olas y queda a altura pareja.
+    float follow=1.-smoothstep(24.,34.,S);
+    float alt=mix(1.,.10+relief*(.55+.6*mix(1.,swell(at,t),follow)),ease(13.5,20.,S)*(1.-leave))+.25*rise;
+    // En vertical la imagen plana gira para recorrer el lado largo. Al inclinarse, el horizonte se endereza.
+    // En las curvas la cámara se ladea hacia el lado del giro.
+    float roll=-.95*(1.-smoothstep(.65,1.25,res.x/res.y))*(1.-tilt)-.7*tilt*(heading(tau+.25)-heading(tau-.25))/.5;
+    vec2 q=rot(roll)*p;
+
+    float u=LOOP-T;
+    bool orbit=T>OUT;
+    float cp=cos(pitch),sp=sin(pitch);
+    vec3 rd=normalize(vec3(q.x,q.y*cp+sp,cp-q.y*sp));
+    rd.xz=rot(-yaw)*rd.xz;
+    vec3 ro=vec3(at.x,alt,at.y);
+    eye=at;
+
+    // Rayo contra el relieve. Si las olas todavía no subieron, alcanza con el plano.
+    vec3 col=vec3(0);
+    if(T<=OUT+BLEND||u<BLEND){
+    float far=rd.y<-1e-4?-ro.y/rd.y:-1.,dist=far;
+    if(far>0.&&relief>.001){
+        // El primer paso arranca corrido al azar, así los escalones del horizonte pasan a ser grano.
+        float d=max(0.,(ro.y-1.5*relief)/-rd.y);
+        d+=jitter*(.008+.04*d);
+        float last=d;
+        bool under=false;
+        for(int i=0;i<STEPS;i++){
+            vec3 pos=ro+rd*d;
+            float gap=pos.y-height(pos.xz,t,.17);
+            if(gap<0.){ under=true; break; }
+            if(d>far) break;
+            last=d;
+            d+=max(.35*gap,.008+.04*d);
+        }
+        if(under){
+            // Afina el punto de contacto entre el último paso libre y el primero hundido.
+            for(int i=0;i<5;i++){
+                float mid=.5*(last+d);
+                vec3 pos=ro+rd*mid;
+                if(pos.y<height(pos.xz,t,.17)) d=mid; else last=mid;
+            }
+            dist=d;
+        }
+    }
+
+    if(dist>0.){
+        vec3 pos=ro+rd*dist;
+        vec2 g=pos.xz;
+        vec3 light=field(g,t,jitter)*(1.+.12*kick);
+        col=vec3(.012,.009,.016);
+        col+=vec3(.036,.012,.015)*smoothstep(-.3,.95,dot(p,vec2(.86,.5)))*(1.-tilt);
+        col+=vec3(.008,.006,.020)*vn(1.6*g+vec2(.04*t,SEED));
+        col+=light;
+        // Agua oscura y brillante: refleja el cielo, el sol y un velo tornasolado en los bordes.
+        vec2 e=vec2(.012,0.);
+        vec3 n=normalize(vec3(height(g-e.xy,t,.17)-height(g+e.xy,t,.17),2.*e.x,height(g-e.yx,t,.17)-height(g+e.yx,t,.17)));
+        n.xz+=.05*tilt*(vec2(vn(7.*g+t),vn(7.*g-t+9.))-.5);
+        n=normalize(n);
+        float facing=max(dot(n,-rd),0.),fres=pow(1.-facing,4.);
+        vec3 bounce=reflect(rd,n);
+        bounce.y=abs(bounce.y);
+        col+=tilt*sky(bounce)*(.04+.9*fres);
+        col+=tilt*spectrum(fract(.2+1.6*facing+.5*pos.y/max(relief,.01)))*.10*fres;
+        col+=dust(g,t,dot(light,vec3(.3,.5,.2)))*exp(-.6*max(dist-1.,0.)*tilt)*(1.-.4*tilt);
+        // La distancia se funde con el horizonte.
+        col=mix(col,sky(normalize(vec3(rd.x,0.,rd.z+1e-5))),tilt*(1.-exp(-.22*max(dist-1.,0.))));
+    }else{
+        col=sky(rd)+.35*dust(1.6*q,t,0.);
+    }
+    }
+    if(orbit){
+        part=1.; prism=1.; now=20.;
+        vec3 space=mobius(p,s,u,t,1./unit,jitter);
+        col=mix(col,space,smoothstep(0.,BLEND,min(s,u)));
+    }
+    col*=mix(1.,smoothstep(0.,.5,T),INTRO);
+
+    col=1.-exp(-1.45*col);
+    col=mix(vec3(dot(col,vec3(.3,.5,.2))),col,1.3);
+    col=max(GRADE*col,0.);
+    col*=1.-.42*dot(p,p);
+    col+=(grain(fragCoord,frame)-.5)*(.02+.05*dot(col,vec3(.333)));
+    fragColor=vec4(max(col,0.),1.);
+}
+</script>
+<script>
+'use strict';
+(()=>{
+const canvas=document.querySelector('canvas');
+const gl=canvas.getContext('webgl2',{alpha:false,depth:false,stencil:false,antialias:false});
+if(!gl){document.querySelector('a').hidden=false;return}
+const vertex=`#version 300 es
+void main(){
+ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+ gl_Position=vec4(2.*p-1.,0.,1.);
+}`;
+const fragment=`#version 300 es
+precision highp float;
+out vec4 pixelColor;
+uniform vec3 iResolution;
+uniform float iTime,iSeed,iPace;
+#define SEED iSeed
+#define PACE iPace
+uniform mat3 iGrade;
+uniform vec4 iShape;
+#define GRADE iGrade
+#define SHAPE iShape
+uniform float iIntro;
+#define INTRO iIntro
+#line 1
+`+document.getElementById('scene').textContent+`
+void main(){ mainImage(pixelColor,gl_FragCoord.xy); }`;
+function shader(kind,code){
+ const s=gl.createShader(kind); gl.shaderSource(s,code); gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+ return s;
+}
+const program=gl.createProgram();
+gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));
+gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));
+gl.linkProgram(program);
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+const u={};
+for(const name of ['iResolution','iTime','iSeed','iPace','iGrade','iShape','iIntro'])u[name]=gl.getUniformLocation(program,name);
+
+// Guion. Mismos tiempos que el shader. El ritmo sale de la dirección, con ?ritmo=.
+const LOOP=55.5,HOME=12;
+// Segundo del guion: la primera pasada va de 0 a LOOP y las siguientes arrancan en HOME, con las cintas ya abiertas.
+const script=x=>x<LOOP?x:HOME+(x-HOME)%(LOOP-HOME);
+// Parámetros de la dirección. Valen como ?nombre= y también después del número de formas, como en #7&tono=120.
+const query=new URLSearchParams(location.search),extra=new URLSearchParams(location.hash.replace(/^#\d*&?/,''));
+const param=(name,fallback,low,high)=>{const v=parseFloat(query.get(name)??extra.get(name));return Math.min(high,Math.max(low,Number.isFinite(v)?v:fallback))};
+const PACE=param('ritmo',1,.25,3);
+// Color: tono gira la paleta en grados, sat es la saturación y brasa lleva los azules al rojo.
+const grade=(()=>{
+ const a=param('tono',0,-360,360)*Math.PI/180,k=param('sat',1,0,2),c=k*Math.cos(a),s=k*Math.sin(a),b=param('brasa',0,0,1);
+ const hue=[[.213+.787*c-.213*s,.715-.715*c-.715*s,.072-.072*c+.928*s],
+            [.213-.213*c+.143*s,.715+.285*c+.140*s,.072-.072*c-.283*s],
+            [.213-.213*c-.787*s,.715-.715*c+.715*s,.072+.928*c+.072*s]];
+ const ember=[[1,.2*b,.7*b],[0,1-.2*b,.1*b],[0,0,1-.88*b]];
+ const m=new Float32Array(9);
+ for(let row=0;row<3;row++)for(let col=0;col<3;col++)m[3*col+row]=ember[row][0]*hue[0][col]+ember[row][1]*hue[1][col]+ember[row][2]*hue[2][col];
+ return m;
+})();
+// Forma: ancho de las cintas, amplitud de la onda, velocidad de las cintas y cantidad de polvo.
+const shape=[param('ancho',1,.3,2.5),param('onda',1,0,2.5),param('vel',1,0,4),param('polvo',1,0,4)];
+// intro=0 saltea la chispa y el hilo.
+const INTRO=param('intro',1,0,1)>=.5?1:0;
+const acts=[0,1.5,3.5,12,17,26,30.5,36,39,43,47,51]; // luz, vuelo, zoom, borde, dos vueltas, regreso
+const ramp=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const beats=T=>{const tau=Math.min(52,Math.max(0,T-4)),s=tau/52;return 1.2*tau+27.73*s*s*s};
+
+// La semilla elige las formas. Va en el hash para poder compartirla.
+let seed=0,dirty=true;
+function readSeed(){
+ const n=parseInt(location.hash.slice(1),10);
+ seed=n>=0?n%1000:Math.floor(Math.random()*1000);
+ dirty=true;
+}
+readSeed();
+addEventListener('hashchange',readSeed);
+
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,still=paused;
+// Enlace directo a un instante de la primera pasada, también en pantallas táctiles.
+let seconds=param('desde',paused?41:0,0,LOOP)/PACE,last=0,scale=1,before=seconds*PACE;
+// Adaptar la resolución al costo del relieve y del recorrido alrededor de la cinta.
+let power=1.3,heavy=.8,calm=0,wait=90,since=0,trial=0,stall=0;
+const lately=[];
+const crowd=T=>ramp(30,34,T)*(1-ramp(52,55,T));
+function tune(dt,T){
+ const net=crowd(T),deep=net>.5;
+ // Un cuadro largo suelto es un tropiezo (cambiar de pestaña, por ejemplo) y no cuenta. Tres seguidos, sí.
+ if(dt<.09)stall=0;
+ if(dt<.09||++stall>2){lately.push(dt);if(lately.length>5)lately.shift()}
+ since++;
+ if(lately.length===5&&since>5){
+  const sorted=[...lately].sort((a,b)=>a-b),mid=sorted[2];
+  if(mid>.0195){
+   // Llega tarde: recorta ya. Si venía de probar subir, la próxima prueba espera el doble.
+   const cut=mid>.045?.55:.78;
+   if(deep)heavy=Math.min(12,((1+heavy*net)/cut-1)/net);else power=Math.max(.1,power*cut);
+   if(trial>0)wait=Math.min(1200,2*wait);
+   since=0;calm=0;trial=0;lately.length=0;
+  }else if(sorted[4]<.0185){
+   calm++;
+   if(trial>0&&--trial===0)wait=Math.max(90,.75*wait);
+   if(calm>wait&&scale<1){
+    if(deep)heavy=Math.max(0,((1+heavy*net)/1.12-1)/net);else power=Math.min(1.6,1.12*power);
+    since=0;calm=0;trial=40;lately.length=0;
+   }
+  }else calm=0;
+ }
+ const want=Math.max(.35,Math.min(1,Math.sqrt(power/(1+heavy*net))));
+ // Cambia de a escalones, para no rearmar el lienzo en cada cuadro.
+ if(Math.abs(want-scale)>.04*scale||want===1||want===.35)scale=want;
+}
+
+// Sonido. Un bordón en mi, un acorde cuando las cintas se separan y un pulso rápido que trepa.
+// Al frenar el pulso se apaga y queda un acorde suspendido con notas sueltas. Al volver al mar vuelven
+// las voces del principio del vuelo, y el ciclo empalma sin salto.
+let audio=null,muted=false;
+const notes=[164.81,196,220,246.94,293.66,329.63,392,440,493.88,587.33,659.25,783.99,880];
+function sound(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(audio||!AC)return;
+ const ac=new AC(),out=ac.createGain(),tone=ac.createBiquadFilter(),echo=ac.createDelay(1),back=ac.createGain(),wet=ac.createGain(),limit=ac.createDynamicsCompressor();
+ out.gain.value=0;tone.type='lowpass';tone.frequency.value=260;tone.Q.value=.5;
+ echo.delayTime.value=.31;back.gain.value=.36;wet.gain.value=.45;
+ tone.connect(out);echo.connect(back);back.connect(echo);echo.connect(wet);wet.connect(out);
+ out.connect(limit);limit.connect(ac.destination);
+ const voice=(freq,type)=>{
+  const g=ac.createGain();g.gain.value=0;g.connect(tone);
+  for(const cents of [-5,5]){const o=ac.createOscillator();o.type=type;o.frequency.value=freq;o.detune.value=cents;o.connect(g);o.start()}
+  return g;
+ };
+ audio={ac,out,tone,echo,
+  one:[[voice(82.41,'triangle'),.08],[voice(164.81,'sine'),.06],[voice(329.63,'sine'),.02]],
+  many:[[voice(123.47,'sine'),.045],[voice(196,'sine'),.045],[voice(369.99,'sine'),.022]],
+  high:[[voice(493.88,'sine'),.02],[voice(659.25,'sine'),.016],[voice(739.99,'sine'),.01]]};
+}
+function pluck(freq,level,delay=0){
+ if(!audio||muted)return;
+ const {ac,out,echo}=audio,t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
+ o.type='triangle';o.frequency.value=freq;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);
+ o.connect(g);g.connect(out);g.connect(echo);o.start(t);o.stop(t+1.2);
+}
+function mix(T){
+ if(!audio)return;
+ const now=audio.ac.currentTime,set=(param,value,slow=.3)=>param.setTargetAtTime(value,now,slow);
+ const open=INTRO?ramp(1.5,4,T-.5):1,part=INTRO?ramp(3.5,8,T):1,climb=ramp(12,54,T),calm=1-ramp(26,31.5,T);
+ if(T<26){
+  const body=INTRO?ramp(.2,1.8,T):1;
+  for(const [g,level] of audio.one)set(g.gain,level*body*(.55+.45*open));
+  for(const [g,level] of audio.many)set(g.gain,level*body*part);
+  for(const [g,level] of audio.high)set(g.gain,level*body*climb);
+  set(audio.tone.frequency,260+2600*open*open+3200*climb);
+ }else{
+  // Las voces del vuelo se funden con las del conjunto mientras la cámara sube. Al volver al mar
+  // vuelven a los niveles del segundo HOME, así el ciclo empalma sin salto.
+  const sea=1-ramp(26,32,T),land=ramp(50,55.5,T),far=(1-sea)*(1-land),swell=ramp(36,42.5,T);
+  for(const [g,level] of audio.one)set(g.gain,level*(sea+.5*far+land));
+  for(const [g,level] of audio.many)set(g.gain,level*(sea+.75*far+land));
+  for(const [g,level] of audio.high)set(g.gain,level*(sea*climb+.5*far*(1+.8*swell)));
+  set(audio.tone.frequency,260+sea*(2600+3200*climb)+1640*far+2600*land);
+ }
+ set(audio.out.gain,paused||muted?0:.9,.08);
+ if(INTRO&&before<.3&&T>=.3)pluck(659.25,.05);
+ // Un golpe por pulso. El arpegio sube y baja mientras trepa la escala y al final dobla la octava.
+ const n=Math.floor(beats(T));
+ if(T>4&&T<31.5&&T>before&&n>Math.floor(beats(before))){
+  const step=Math.min(notes.length-1,Math.floor(n/11)+[0,2,4,5,4,2][n%6]);
+  pluck(notes[step],(.04+.04*climb)*calm);
+  if(n>64)pluck(2*notes[step],.025*calm);
+ }
+ // Dos vueltas de cuatro segundos. En la segunda, el mismo motivo en espejo.
+ if(T>=39&&T<47.1&&T>before){
+  const n=Math.floor((T-39)*2);
+  if(n>Math.floor((before-39)*2)){
+   const motif=[5,8,9,11,12,9,8,6],i=n<8?n:15-n;
+   pluck(notes[n===16?5:motif[i]],n%8===0?.067:.037);
+   if(n%8===0)pluck(n===8?246.94:164.81,.047);
+  }
+ }
+}
+
+function fit(){
+ const r=Math.min(2,devicePixelRatio||1)*scale;
+ const w=Math.max(2,Math.round(canvas.clientWidth*r)),h=Math.max(2,Math.round(canvas.clientHeight*r));
+ if(w===canvas.width&&h===canvas.height)return;
+ canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);dirty=true;
+}
+function frame(ms){
+ requestAnimationFrame(frame);
+ const dt=last?Math.min(.1,(ms-last)/1000):0;last=ms;
+ if(paused&&!dirty)return;
+ if(!paused)seconds+=dt;
+ const T=script(seconds*PACE);
+ if(!paused)tune(dt,T);
+ fit();
+ mix(T);
+ before=T;
+ gl.uniform3f(u.iResolution,canvas.width,canvas.height,1);
+ gl.uniform1f(u.iTime,seconds);
+ gl.uniform1f(u.iSeed,seed*2.399963%97);
+ gl.uniform1f(u.iPace,PACE);
+ gl.uniformMatrix3fv(u.iGrade,false,grade);
+ gl.uniform4fv(u.iShape,shape);
+ gl.uniform1f(u.iIntro,INTRO);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ dirty=false;
+}
+function toggle(){still=false;paused=!paused;lately.length=0;since=0;dirty=true;mix(before)}
+function jump(step){
+ // Un salto manual también permite volver al hilo después de la primera pasada.
+ const T=script(seconds*PACE),n=acts.length;
+ let i=n-1;
+ while(acts[i]>T)i--;
+ i+=step;
+ seconds=acts[(i+n)%n]/PACE;
+ before=script(seconds*PACE);dirty=true;
+}
+// La pieza no necesita gestos. El navegador sí pide uno para dejar sonar: el primer toque
+// activa el sonido y los siguientes lo apagan o lo prenden.
+function toggleSound(){
+ if(still)toggle();
+ if(!audio)sound();else muted=!muted;
+ if(audio)audio.ac.resume();
+ dirty=true;
+}
+canvas.addEventListener('pointerup',toggleSound);
+addEventListener('keydown',e=>{
+ if(e.key===' '){e.preventDefault();toggle()}
+ if(e.key==='ArrowRight')jump(1);
+ if(e.key==='ArrowLeft')jump(-1);
+ if(e.key==='m'||e.key==='M')toggleSound()
+});
+addEventListener('resize',()=>{dirty=true});
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
