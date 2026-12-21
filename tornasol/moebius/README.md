@@ -24,9 +24,11 @@ Un toque enciende o apaga el sonido. En el teclado, **Espacio** pausa, **←** y
 
 Con `?desde=38` podés empezar en el segundo 38. El número en `#7` elige las formas de la portada. También funcionan los [parámetros de Tornasol](../#variantes).
 
+En navegadores sin WebGL 2 se reproduce [una grabación](recorrido.mp4) con la semilla 7 en horizontal. Conserva el sonido, las teclas, el ritmo y el segundo de inicio. La paleta y las formas están fijas. Los navegadores que dibujan la escena en tiempo real no descargan el video.
+
 ## La cinta en el shader
 
-Todo está en [index.html](index.html). El bloque `scene` es un fragment shader de una pasada, sin texturas, que se puede pegar en **Image** de Shadertoy. La página genera el sonido con Web Audio.
+La versión en tiempo real está completa en [index.html](index.html). El bloque `scene` es un fragment shader de una pasada, sin texturas, que se puede pegar en **Image** de Shadertoy. La página genera el sonido con Web Audio.
 
 La sección transversal gira un ángulo `h(a) = a/2 + TWIST · sin(a)`. El seno concentra el giro cerca del pliegue. Al sumar una vuelta a `a`, el ángulo de la sección gana exactamente media vuelta. Por eso un punto con coordenada transversal `v` llega a `−v` y la curva `rimPoint` necesita dos vueltas para cerrarse.
 
