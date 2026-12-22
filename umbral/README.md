@@ -1,19 +1,39 @@
-# Umbral
+# [Umbral](https://franpiaggio.github.io/visualizador/umbral/escenas/)
 
-[Ver en vivo](https://franpiaggio.github.io/visualizador/umbral/live/) · [Explorar escena por escena](https://franpiaggio.github.io/visualizador/umbral/shadertoy/) · [Ver el video con sonido](https://franpiaggio.github.io/visualizador/umbral/) · [Volver a Visualizador](../)
-
-El primer plano es un arrecife. La cámara avanza entre organismos luminosos, atraviesa un templo y sale al espacio. En la escena final, la luz se curva alrededor de un agujero negro. Cada una tiene su propio programa en GLSL que calcula el color de cada píxel.
-
-[<img src="shadertoy/previews/02-santuario.jpg" alt="Santuario" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#02-santuario) [<img src="shadertoy/previews/06-orbita.jpg" alt="Órbita" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#06-orbita) [<img src="shadertoy/previews/14-glaciar.jpg" alt="Glaciar" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#14-glaciar)
-
-## Elegí una versión
-
-- **[En vivo](live/)** reproduce las 15 escenas con WebGL 2 en un bucle silencioso de 90 segundos nominales. Tocá para pausar y arrastrá para cambiar el encuadre o la forma. También funciona con la imagen en pausa.
-- **[Galería para Shadertoy](shadertoy/)** permite animar una escena a la vez, leer el código y copiarlo. Cada archivo funciona por su cuenta y tiene su propia animación.
-- **[Primera edición en video](https://franpiaggio.github.io/visualizador/umbral/)** conserva el montaje original de un minuto con sonido. Es anterior a la secuencia interactiva de 15 escenas. Tocá el botón de reproducción para empezar.
-
-## Dónde tocar el código
-
-Para cambiar una escena en la galería, editá su archivo `.glsl` en [`shadertoy/`](shadertoy/). Para cambiar el montaje interactivo, buscá el bloque correspondiente en [`live/index.html`](live/index.html). La [tabla de escenas](shadertoy/#escenas) vincula cada archivo con su bloque. Son dos adaptaciones y los cambios se aplican por separado.
-
-El [reproductor de video](index.html) usa la [lista HLS](umbral.m3u8), la [portada](poster.jpg) y los [segmentos de video](video/). Los medios de esta carpeta se usan solo para la primera edición.
+<table>
+<tr>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/live/"><img src="../umbral/poster.jpg" alt="Un agujero negro con su disco de acreción" width="100%"></a><br>En vivo</td>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#01-arrecife"><img src="../umbral/shadertoy/previews/01-arrecife.jpg" alt="Pólipos bioluminiscentes" width="100%"></a><br>Arrecife</td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#02-santuario"><img src="../umbral/shadertoy/previews/02-santuario.jpg" alt="Un mecanismo dorado entre columnas" width="100%"></a><br>Santuario</td>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#03-umbral"><img src="../umbral/shadertoy/previews/03-umbral.jpg" alt="Compuertas orbitales frente a un planeta" width="100%"></a><br>Umbral</td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#04-cuarzo"><img src="../umbral/shadertoy/previews/04-cuarzo.jpg" alt="Una drusa de cuarzo en espiral" width="100%"></a><br>Cuarzo</td>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#05-austral"><img src="../umbral/shadertoy/previews/05-austral.jpg" alt="Aurora y eclipse sobre el agua" width="100%"></a><br>Austral</td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#06-orbita"><img src="../umbral/shadertoy/previews/06-orbita.jpg" alt="Un gigante gaseoso con anillos y su luna" width="100%"></a><br>Órbita</td>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#07-ignicion"><img src="../umbral/shadertoy/previews/07-ignicion.jpg" alt="Una supernova" width="100%"></a><br>Ignición</td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#08-magma"><img src="../umbral/shadertoy/previews/08-magma.jpg" alt="Paredes de roca fundida" width="100%"></a><br>Magma</td>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#09-nacar"><img src="../umbral/shadertoy/previews/09-nacar.jpg" alt="Una estructura iridiscente plegada" width="100%"></a><br>Nácar</td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#10-pelagica"><img src="../umbral/shadertoy/previews/10-pelagica.jpg" alt="Medusas entre rayos de luz" width="100%"></a><br>Pelágica</td>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#11-urdimbre"><img src="../umbral/shadertoy/previews/11-urdimbre.jpg" alt="Dos capas de hilos luminosos" width="100%"></a><br>Urdimbre</td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#12-ferro"><img src="../umbral/shadertoy/previews/12-ferro.jpg" alt="Crestas y gotas de ferrofluido" width="100%"></a><br>Ferro</td>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#13-megalopolis"><img src="../umbral/shadertoy/previews/13-megalopolis.jpg" alt="Un vuelo entre rascacielos" width="100%"></a><br>Megalópolis</td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#14-glaciar"><img src="../umbral/shadertoy/previews/14-glaciar.jpg" alt="Una cueva de hielo" width="100%"></a><br>Glaciar</td>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/shadertoy/#15-horizonte"><img src="../umbral/shadertoy/previews/15-horizonte.jpg" alt="El disco de acreción de un agujero negro" width="100%"></a><br>Horizonte</td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/umbral/"><img src="../umbral/cover.jpg" alt="Una nebulosa roja y celeste" width="100%"></a><br>Primera edición</td>
+</tr>
+</table>

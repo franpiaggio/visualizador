@@ -5,7 +5,7 @@ description: Adaptar, comparar o modificar escenas de Umbral entre el montaje We
 
 # De una toma de Umbral a un shader independiente
 
-Proyecto de [Francisco Piaggio](https://github.com/franpiaggio) · [Índice de escenas](../../umbral/shadertoy/#escenas)
+Proyecto de [Francisco Piaggio](https://github.com/franpiaggio) · [Índice de escenas](../../umbral/shadertoy/NOTAS.md#escenas)
 
 ## Encontrar el programa correcto
 

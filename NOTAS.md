@@ -1,0 +1,90 @@
+# Visualizador
+
+Demos de arte generativo, música y gráficos en tiempo real de [Francisco Piaggio](https://github.com/franpiaggio). En **Cirro**, dos golondrinas cruzan la cordillera en 4.063 bytes, música incluida. En **Umbral**, el navegador dibuja cada píxel a partir de fórmulas en GLSL. En las **piezas musicales**, una misma partitura de Strudel toma siete formas distintas.
+
+**[Abrir todas las demos](https://franpiaggio.github.io/visualizador/)** · [Ver Umbral en vivo](https://franpiaggio.github.io/visualizador/umbral/live/) · [Probar los 15 shaders](https://franpiaggio.github.io/visualizador/umbral/shadertoy/)
+
+[<img src="umbral/shadertoy/previews/01-arrecife.jpg" alt="Arrecife, pólipos bioluminiscentes" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#01-arrecife) [<img src="umbral/shadertoy/previews/05-austral.jpg" alt="Austral, aurora y eclipse" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#05-austral) [<img src="umbral/shadertoy/previews/15-horizonte.jpg" alt="Horizonte, disco de acreción" width="32%">](https://franpiaggio.github.io/visualizador/umbral/shadertoy/#15-horizonte)
+
+## Anillos
+
+[Explorar los once mundos](https://franpiaggio.github.io/visualizador/anillos/) · [Recorrido sin controles](https://franpiaggio.github.io/visualizador/anillos/?cine=1) · [Shaders y controles](anillos/)
+
+En Géminis, pausá la animación y arrastrá para ver cómo se cruzan los anillos de los dos planetas. Podés compartir el encuadre con el botón de enlace. Cada escena corre en WebGPU o WebGL 2.
+
+## Cirro
+
+[Ver la intro](https://franpiaggio.github.io/visualizador/cirro/) · [Código fuente y compilación](cirro/)
+
+Un plano de 48 segundos, dos recorridos posibles. La cámara puede seguir a una golondrina sobre la montaña o bajar con la otra hasta el lago. El paisaje y la música se generan en el navegador. Si el vuelo arranca en silencio, tocá la pantalla.
+
+## Umbral
+
+El recorrido empieza entre pólipos bioluminiscentes y termina al borde de un agujero negro. Cada escena dura seis segundos. Para mirar una de cerca, pausá con un toque y arrastrá sobre la imagen.
+
+| Para | Abrí | Qué hay en la carpeta |
+| --- | --- | --- |
+| Recorrer las 15 escenas | [En vivo](https://franpiaggio.github.io/visualizador/umbral/live/) | [`umbral/live/`](umbral/live/) · WebGL 2, interacción y montaje en un HTML sin audio. |
+| Probar o modificar una escena | [Galería](https://franpiaggio.github.io/visualizador/umbral/shadertoy/) | [`umbral/shadertoy/`](umbral/shadertoy/) · Un archivo GLSL por escena, listo para pegar en **Image**. |
+| Ver la primera edición con sonido | [Video](https://franpiaggio.github.io/visualizador/umbral/) | [`umbral/`](umbral/) · Montaje anterior de un minuto y reproductor de video. |
+
+## Tornasol
+
+[Ver las piezas](https://franpiaggio.github.io/visualizador/tornasol/) · [Diez variantes](https://franpiaggio.github.io/visualizador/tornasol/variantes/) · [Receta y código](tornasol/)
+
+Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo y grano. Cada pieza es un fragment shader con su propio recorrido y su sonido, salvo Láminas, Celajes y Tacto, que no tienen ninguno de los dos.
+
+| Pieza | Qué mirar | Guía y código |
+| --- | --- | --- |
+| [Hilo](https://franpiaggio.github.io/visualizador/tornasol/hilo/) | Un hilo se abre en colores y vuelve a trenzarse. Mantené y arrastrá para tirar de la luz: al soltar vibra como una cuerda. | [`tornasol/hilo/`](tornasol/hilo/) |
+| [Estallido](https://franpiaggio.github.io/visualizador/tornasol/estallido/) | Corre sola. La imagen se pliega en espejo, después en ocho gajos, se vuelve túnel y estalla. | [`tornasol/estallido/`](tornasol/estallido/) |
+| [Oleaje](https://franpiaggio.github.io/visualizador/tornasol/oleaje/) | Corre sola. Las cintas empiezan planas, la cámara se inclina y el plano se vuelve un mar con relieve. Vuelo rasante hacia el sol. | [`tornasol/oleaje/`](tornasol/oleaje/) |
+| [Escarcha](https://franpiaggio.github.io/visualizador/tornasol/escarcha/) | Corre sola. El degradado se congela en un cristal de facetas que giran y destellan, y después se quiebra. | [`tornasol/escarcha/`](tornasol/escarcha/) |
+| [Órbita](https://franpiaggio.github.io/visualizador/tornasol/orbita/) | Corre sola. Oleaje sigue de largo: la cámara sube, el mar resulta ser una esfera unida a otras por bandas de luz, y el mismo zoom sobre una vecina cierra el ciclo. | [`tornasol/orbita/`](tornasol/orbita/) |
+| [Möbius](https://franpiaggio.github.io/visualizador/tornasol/moebius/) | El mar de luz se curva hasta formar una cinta de Möbius. Al abrirse por el medio queda un solo lazo de dos vueltas. La cámara atraviesa los pliegues y vuelve al mar. | [`tornasol/moebius/`](tornasol/moebius/) |
+| [Atlas](https://franpiaggio.github.io/visualizador/tornasol/atlas/) | Corre sola. El recorrido de Órbita con otro dibujo: curvas de nivel en lugar de cintas, con el color según la altura. El mapa se inclina, resulta ser un relieve y después un mundo entre otros. | [`tornasol/atlas/`](tornasol/atlas/) |
+| [Nácar](https://franpiaggio.github.io/visualizador/tornasol/nacar/) | Una perla cae al agua. Sus ondas se pliegan en una flor de luz y del centro nace otra perla. Cada toque hace sonar una nota. Mantené el dedo sobre el capullo para abrirlo. 60 segundos. | [`tornasol/nacar/`](tornasol/nacar/) |
+| [Láminas](https://franpiaggio.github.io/visualizador/tornasol/laminas/) | Cincuenta estudios de luz en 2D, casi quietos y sin sonido, en ocho familias. A los costados cambia la plantilla y los círculos le cambian el color. | [`tornasol/laminas/`](tornasol/laminas/) |
+| [Celajes](https://franpiaggio.github.io/visualizador/tornasol/celajes/) | Veintidós cielos de aerógrafo, casi quietos y sin sonido, en cinco familias: nubes pintadas como volumen, velos de arco iris, lluvia de luz, ondas sobre la noche y resplandores. Cada uno puede llevar cualquiera de ocho colores. | [`tornasol/celajes/`](tornasol/celajes/) |
+| [Tacto](https://franpiaggio.github.io/visualizador/tornasol/tacto/) | Las cincuenta láminas, para tocar. En cada una de las ocho familias el dedo hace algo distinto: la luz lo sigue, los puntos se encienden, la seda se estira. Al soltar, todo vuelve a su lugar. Sin sonido. | [`tornasol/tacto/`](tornasol/tacto/) |
+
+## Hormigón
+
+Brutalismo a una escala imposible, con los memoriales yugoslavos como referencia. Todo se calcula en un fragment shader, sin modelos ni texturas.
+
+[<img src="mole/cover.jpg" alt="Mole, cuchillas de hormigón en arco sobre agua negra y un ojo de luz al fondo" width="49%">](https://franpiaggio.github.io/visualizador/mole/) [<img src="corona/cover.jpg" alt="Corona, veinte cuchillas de hormigón unidas por un anillo sobre un mar de nubes, con la luna y su halo detrás" width="49%">](https://franpiaggio.github.io/visualizador/corona/)
+
+| Pieza | Qué mirar | Guía y código |
+| --- | --- | --- |
+| [Mole](https://franpiaggio.github.io/visualizador/mole/) | Una toma continua de 84 segundos. Lo que parece un sol es un agujero en un muro, y el muro se parte en dos. Adentro hay una nave de bóvedas y una estrella colgada en un pozo. Arrastrá para mirar alrededor. | [`mole/`](mole/) |
+| [Corona](https://franpiaggio.github.io/visualizador/corona/) | Empieza en una tormenta de nieve, frente a una puerta encendida. Desde el piso las torres parecen sueltas. Al salir de las nubes, en el segundo 28, se ve que son una sola pieza. Después la cámara cae por el centro y vuelve a la puerta. | [`corona/`](corona/) |
+
+## Siete formas de escuchar la misma pieza
+
+La [composición en Strudel](sonar/compo.strudel) tiene diez capas y corre a 38 ciclos por minuto en mi menor. Seguí el motivo de piano en dos demos. En Sonar la melodía recorre un anillo de piedras. En Archipiélago esas mismas notas levantan islas.
+
+Tocá el fondo para empezar. **Espacio** inicia o detiene la música, **Shift+C** abre el editor y **Shift+F** activa la pantalla completa.
+
+| Demo | Qué mirar | Guía y código |
+| --- | --- | --- |
+| [Sonar](https://franpiaggio.github.io/visualizador/sonar/) | Siete monolitos, uno por nota de la escala. Podés tocar los pilares. | [`sonar/`](sonar/) |
+| [Sonar v2](https://franpiaggio.github.io/visualizador/sonar-v2/) | Los subgraves mueven a la ballena y los ecos encienden el faro. | [`sonar-v2/`](sonar-v2/) |
+| [Sonar v3](https://franpiaggio.github.io/visualizador/sonar-v3/) | Una yubarta cruza el anillo desde el primer cuadro. La cola sigue al cuerpo con un pequeño retraso. | [`sonar-v3/`](sonar-v3/) |
+| [Archipiélago](https://franpiaggio.github.io/visualizador/archipielago/) | Las líneas de código siguen las curvas de nivel de un mapa en Canvas 2D. | [`archipielago/`](archipielago/) |
+| [Bosque](https://franpiaggio.github.io/visualizador/bosque/) | El código está escrito con flores. Se abren al sonar cada nota. | [`bosque/`](bosque/) |
+| [Bosque maqueta](https://franpiaggio.github.io/visualizador/bosque-maqueta/) | Campanillas, hongos y tambores dan vida a la partitura junto a las vías del tren. | [`bosque-maqueta/`](bosque-maqueta/) |
+| [Caja de música](https://franpiaggio.github.io/visualizador/caja-de-musica/) | Cada capa mueve un cilindro. La posición de cada púa determina la nota y cuándo suena. | [`caja-de-musica/`](caja-de-musica/) |
+
+## Probar en local
+
+Desde la raíz del repositorio, levantá un servidor estático y abrí [localhost:47219](http://localhost:47219/).
+
+```sh
+python3 -m http.server 47219 --bind 127.0.0.1
+```
+
+Las páginas ya están generadas. Las demos musicales necesitan internet para cargar [Strudel](https://strudel.cc/) y las muestras de audio. Las seis escenas musicales en 3D usan [Ink Studio](https://github.com/siliconjungle/shapeshift-labs-ink-studio) y WebGL 2. Archipiélago funciona con Canvas 2D.
+
+Para cambiar la música de una demo, editá su `compo.strudel` y ejecutá `python3 build.py` dentro de esa carpeta. El script inserta la partitura en `template.html` y regenera `index.html`.
+
+Para trabajar con el código, las [skills y guías de creación](skills/) muestran cómo adaptar un shader a Shadertoy y cómo conectar una nota de Strudel con un gesto visual.

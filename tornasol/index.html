@@ -5,106 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b10">
   <title>Tornasol · Visualizador</title>
-  <meta name="description" content="Luz blanca que se abre en cintas de colores. Ocho piezas en WebGL 2 con sonido. Hilo y Nácar responden al tacto. Estallido, Oleaje, Escarcha, Órbita, Möbius y Atlas corren solas. Y tres colecciones: Láminas, cincuenta estudios de luz casi quietos; Celajes, veintidós cielos de aerógrafo; y Tacto, las láminas para tocar.">
-  <meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/hilo/cover.jpg">
+  <meta name="description" content="Cintas de luz en GLSL.">
+  <meta property="og:title" content="Tornasol · Visualizador">
+  <meta property="og:image" content="https://franpiaggio.github.io/visualizador/tornasol/orbita/cover.jpg">
   <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
-  <style>
-    :root { color-scheme:dark; background:#090b10; color:#f0eee8; --mint:#9fe0d6; --rule:#2c3037 }
-    * { box-sizing:border-box }
-    body { font:16px/1.45 system-ui,sans-serif; margin:0 }
-    main { width:min(94%,1080px); margin:auto; padding:clamp(22px,5vh,68px) 20px 50px }
-    header { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; margin-bottom:28px }
-    h1,h2,p { margin:0 }
-    h1 { font:clamp(3rem,7vw,5rem)/.9 "VT323",monospace; letter-spacing:-.035em }
-    header a,h2 { font:500 12px/1.4 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.09em }
-    header a { color:#adb6c5 }
-    h2 { color:var(--mint); margin-top:14px }
-    a { color:inherit; text-decoration:none }
-    a:hover,a:focus-visible { color:var(--mint) }
-    a:focus-visible { outline:2px solid var(--mint); outline-offset:4px }
-    .pieces { display:grid; grid-template-columns:1fr 1fr; gap:clamp(28px,5vw,64px) }
-    img { display:block; width:100%; height:auto }
-    section p { color:#b4bbc7; margin:10px 0 18px; font-size:15px; max-width:46ch }
-    section a.row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid var(--rule); font-size:clamp(18px,2.2vw,23px); letter-spacing:-.035em }
-    small { color:#acb3c2; font:12px/1.35 ui-monospace,monospace; text-align:right; letter-spacing:0 }
-    a:hover small,a:focus-visible small { color:inherit }
-    @media(max-width:760px) {
-      main { width:100%; max-width:580px }
-      .pieces { grid-template-columns:1fr; gap:36px }
-    }
-  </style>
+  <link href="../galeria.css" rel="stylesheet">
 </head>
 <body>
   <main>
-    <header><h1>Tornasol</h1><a href="variantes/">Diez variantes</a><a href="variantes/sin-intro/">Doce sin intro</a><a href="../">Visualizador</a></header>
-    <div class="pieces">
-      <section>
-        <a href="hilo/" aria-label="Abrir Hilo"><img width="1280" height="720" src="hilo/cover.jpg" alt="Hilo, cintas de luz coral, amarilla y azul"></a>
-        <h2>Hilo</h2>
-        <p>Un hilo blanco se abre en colores y vuelve a trenzarse. Mantené y arrastrá para tirar de la luz. Al soltar vibra como una cuerda.</p>
-        <a class="row" href="hilo/">Hilo <small>80 s · se toca · con sonido</small></a>
-        <a class="row" href="hilo/?ritmo=1.5">Ritmo 1,5× <small>53 s</small></a>
-      </section>
-      <section>
-        <a href="estallido/" aria-label="Abrir Estallido"><img width="1280" height="720" src="estallido/cover.jpg" alt="Estallido, cintas de luz plegadas en un túnel de ocho gajos"></a>
-        <h2>Estallido</h2>
-        <p>Corre sola. La imagen se pliega en espejo y en ocho gajos, se vuelve túnel y estalla. Un toque activa el sonido.</p>
-        <a class="row" href="estallido/">Estallido <small>62 s · corre sola · con sonido</small></a>
-      </section>
-      <section>
-        <a href="oleaje/" aria-label="Abrir Oleaje"><img width="1280" height="720" src="oleaje/cover.jpg" alt="Oleaje, olas de luz naranja y lila bajo un sol en el horizonte"></a>
-        <h2>Oleaje</h2>
-        <p>Corre sola. Las cintas empiezan planas, la cámara se inclina y el plano se vuelve un mar. Vuelo rasante hacia el sol.</p>
-        <a class="row" href="oleaje/">Oleaje <small>58 s · corre sola · con sonido</small></a>
-      </section>
-      <section>
-        <a href="escarcha/" aria-label="Abrir Escarcha"><img width="1280" height="720" src="escarcha/cover.jpg" alt="Escarcha, las cintas de luz vistas a través de facetas de cristal"></a>
-        <h2>Escarcha</h2>
-        <p>Corre sola. El degradado se congela en un cristal de facetas que giran y destellan, y después se quiebra.</p>
-        <a class="row" href="escarcha/">Escarcha <small>52 s · corre sola · con sonido</small></a>
-      </section>
-      <section>
-        <a href="orbita/" aria-label="Abrir Órbita"><img width="1280" height="720" src="orbita/cover.jpg" alt="Órbita, esferas oscuras envueltas en cintas de luz y unidas por hilos naranjas y lilas"></a>
-        <h2>Órbita</h2>
-        <p>Corre sola. Oleaje sigue de largo: la cámara sube, el mar resulta ser una esfera unida a otras por bandas de luz, y el mismo zoom sobre una vecina cierra el ciclo.</p>
-        <a class="row" href="orbita/">Órbita <small>55 s · corre sola · con sonido</small></a>
-      </section>
-      <section>
-        <a href="moebius/?v=2" aria-label="Abrir Möbius"><img width="1280" height="720" src="moebius/cover.jpg?v=2" alt="Una cinta de Möbius de luz rubí, turquesa y dorada se abre por el centro"></a>
-        <h2>Möbius</h2>
-        <p>El mar de luz se curva hasta formar una cinta de Möbius. Al abrirse por el medio queda un solo lazo de dos vueltas. La cámara atraviesa los pliegues y vuelve al mar.</p>
-        <a class="row" href="moebius/?v=2">Möbius <small>64 s · corre sola · con sonido</small></a>
-      </section>
-      <section>
-        <a href="atlas/" aria-label="Abrir Atlas"><img width="1280" height="720" src="atlas/cover.jpg" alt="Atlas, una esfera cubierta de curvas de nivel verdes y azules, unida a otras por hilos de luz"></a>
-        <h2>Atlas</h2>
-        <p>Corre sola. El recorrido de Órbita sobre otro dibujo: un mapa de curvas de nivel que al inclinarse resulta ser un relieve, y el relieve, un mundo entre otros.</p>
-        <a class="row" href="atlas/">Atlas <small>55 s · corre sola · con sonido</small></a>
-      </section>
-      <section>
-        <a href="nacar/" aria-label="Abrir Nácar"><img width="1280" height="720" src="nacar/cover.jpg" alt="Nácar, una flor de pétalos de luz azul y cobre sobre el agua oscura"></a>
-        <h2>Nácar</h2>
-        <p>Una perla cae al agua. Sus ondas se pliegan en una flor de luz y del centro nace otra perla. Cada toque hace sonar una nota. Mantené el dedo sobre el capullo para abrirlo.</p>
-        <a class="row" href="nacar/">Nácar <small>60 s · se toca · con sonido</small></a>
-      </section>
-      <section>
-        <a href="laminas/" aria-label="Abrir Láminas"><img width="1280" height="720" src="laminas/cover.jpg" alt="Láminas, ocho estudios de luz en mosaico, uno por familia"></a>
-        <h2>Láminas</h2>
-        <p>Cincuenta estudios de luz en 2D, casi quietos, en ocho familias. A los costados cambia la plantilla y los círculos le cambian el color.</p>
-        <a class="row" href="laminas/">Láminas <small>50 plantillas · 2D · sin sonido</small></a>
-      </section>
-      <section>
-        <a href="celajes/" aria-label="Abrir Celajes"><img width="1280" height="720" src="celajes/cover.jpg" alt="Celajes, ocho cielos con grano en mosaico: nubes al sol, arcos iris, lluvia de luz, ondas sobre la noche y un resplandor"></a>
-        <h2>Celajes</h2>
-        <p>Veintidós cielos de aerógrafo, casi quietos: nubes pintadas como volumen, velos de arco iris, lluvia de luz, ondas sobre la noche y resplandores. A los costados cambia la plantilla y los círculos le cambian el color, entre ocho.</p>
-        <a class="row" href="celajes/">Celajes <small>22 plantillas · 8 colores · sin sonido</small></a>
-      </section>
-      <section>
-        <a href="tacto/" aria-label="Abrir Tacto"><img width="1280" height="720" src="tacto/cover.jpg" alt="Tacto, las ocho familias de láminas en mosaico: dunas con luz, velos con arco iris, un arco con una llama, puntos encendidos, una estela, seda, un cauce oscuro entre dos luces y olas con un destello"></a>
-        <h2>Tacto</h2>
-        <p>Las cincuenta láminas, para tocar. Cada familia responde al dedo a su manera: la luz lo sigue, los puntos se encienden, la seda se estira y vuelve. Abajo, las flechas cambian la lámina y los círculos el color.</p>
-        <a class="row" href="tacto/">Tacto <small>50 láminas · para tocar · sin sonido</small></a>
-      </section>
+    <header><h1>Tornasol</h1><a href="../">Visualizador</a></header>
+    <div class="grid">
+      <a href="hilo/"><img width="1280" height="720" src="hilo/cover.jpg" alt="Cintas de luz coral, amarilla y azul"><span>Hilo</span></a>
+      <a href="estallido/"><img width="1280" height="720" src="estallido/cover.jpg" alt="Cintas de luz plegadas en un túnel de ocho gajos"><span>Estallido</span></a>
+      <a href="oleaje/"><img width="1280" height="720" src="oleaje/cover.jpg" alt="Olas de luz naranja y lila bajo un sol en el horizonte"><span>Oleaje</span></a>
+      <a href="escarcha/"><img width="1280" height="720" src="escarcha/cover.jpg" alt="Cintas de luz vistas a través de facetas de cristal"><span>Escarcha</span></a>
+      <a href="orbita/"><img width="1280" height="720" src="orbita/cover.jpg" alt="Esferas oscuras envueltas en cintas de luz y unidas por hilos"><span>Órbita</span></a>
+      <a href="moebius/?v=2"><img width="1280" height="720" src="moebius/cover.jpg" alt="Una cinta de Möbius de luz rubí, turquesa y dorada"><span>Möbius</span></a>
+      <a href="atlas/"><img width="1280" height="720" src="atlas/cover.jpg" alt="Una esfera cubierta de curvas de nivel verdes y azules" loading="lazy"><span>Atlas</span></a>
+      <a href="nacar/"><img width="1280" height="720" src="nacar/cover.jpg" alt="Una flor de pétalos de luz azul y cobre sobre el agua oscura" loading="lazy"><span>Nácar</span></a>
+      <a href="laminas/"><img width="1280" height="720" src="laminas/cover.jpg" alt="Ocho estudios de luz en mosaico" loading="lazy"><span>Láminas</span></a>
+      <a href="celajes/"><img width="1280" height="720" src="celajes/cover.jpg" alt="Ocho cielos con grano en mosaico" loading="lazy"><span>Celajes</span></a>
+      <a href="tacto/"><img width="1280" height="720" src="tacto/cover.jpg" alt="Ocho láminas de luz para tocar, en mosaico" loading="lazy"><span>Tacto</span></a>
+      <a href="variantes/"><img width="1280" height="720" src="variantes/cover.jpg" alt="Cintas de luz rosa y turquesa" loading="lazy"><span>Variantes</span></a>
+      <a href="variantes/sin-intro/"><img width="1280" height="720" src="variantes/sin-intro/cover.jpg" alt="Cintas de luz azul y coral cruzadas" loading="lazy"><span>Sin intro</span></a>
     </div>
   </main>
 </body>

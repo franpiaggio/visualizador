@@ -5,107 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b10">
   <title>Visualizador · Francisco Piaggio</title>
-  <meta name="description" content="Once mundos anillados en WebGPU, Cirro en 4.063 bytes, 15 shaders de Umbral, las cintas de luz de Tornasol, el hormigón de Mole y Corona, y siete formas de ver una misma composición de Strudel.">
-  <meta property="og:image" content="https://franpiaggio.github.io/visualizador/umbral/shadertoy/previews/05-austral.jpg">
+  <meta name="description" content="Demos de arte generativo, música y gráficos en tiempo real.">
+  <meta property="og:title" content="Visualizador · Francisco Piaggio">
+  <meta property="og:image" content="https://franpiaggio.github.io/visualizador/corona/cover.jpg">
   <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
-  <style>
-    :root { color-scheme:dark; background:#090b10; color:#f0eee8; --mint:#9fe0d6; --rule:#2c3037 }
-    * { box-sizing:border-box }
-    body { font:16px/1.45 system-ui,sans-serif; margin:0 }
-    main { width:min(94%,1080px); margin:auto; padding:clamp(22px,5vh,68px) 20px 50px }
-    header { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:6px 14px }
-    h1,h2,p { margin:0 }
-    h1 { font:clamp(3rem,7vw,5rem)/.9 "VT323",monospace; letter-spacing:-.035em }
-    header p,h2 { font:500 12px/1.4 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.09em }
-    header p { color:#adb6c5 }
-    h2 { color:var(--mint) }
-    a { color:inherit; text-decoration:none }
-    a:hover,a:focus-visible { color:var(--mint) }
-    a:focus-visible { outline:2px solid var(--mint); outline-offset:4px }
-    .stills { display:grid; grid-template-columns:repeat(3,1fr); gap:3px; margin:28px 0 32px }
-    img { display:block; width:100%; height:auto }
-    .sets { display:grid; grid-template-columns:1fr 1fr; gap:clamp(30px,6vw,90px) }
-    section + section { margin-top:32px }
-    section p { color:#b4bbc7; margin:10px 0 20px; font-size:15px; max-width:46ch }
-    section a { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid var(--rule); font-size:clamp(18px,2.2vw,23px); letter-spacing:-.035em }
-    small { color:#acb3c2; font:12px/1.35 ui-monospace,monospace; text-align:right; letter-spacing:0 }
-    a:hover small,a:focus-visible small { color:inherit }
-    @media(max-width:760px) {
-      main { width:100%; max-width:580px }
-      .sets { grid-template-columns:1fr; gap:32px }
-      .stills { margin:22px 0 26px }
-      img { height:clamp(86px,26vw,140px); object-fit:cover }
-      section p { margin:8px 0 16px }
-    }
-  </style>
+  <link href="galeria.css" rel="stylesheet">
 </head>
 <body>
   <main>
     <header><h1>Visualizador</h1><p>Francisco Piaggio</p></header>
-    <a class="stills" href="umbral/live/" aria-label="Ver Umbral en vivo">
-      <img width="720" height="405" src="umbral/shadertoy/previews/01-arrecife.jpg" alt="Arrecife">
-      <img width="720" height="405" src="umbral/shadertoy/previews/05-austral.jpg" alt="Austral">
-      <img width="720" height="405" src="umbral/shadertoy/previews/15-horizonte.jpg" alt="Horizonte">
-    </a>
-    <div class="sets">
-      <div>
-        <section>
-          <h2>Anillos · WebGPU</h2>
-          <p>Once mundos en tiempo real. Arrastrá para mover la cámara o pellizcá para ver de cerca los anillos.</p>
-          <a href="anillos/">Explorar <small>WebGPU o WebGL 2 · sin audio</small></a>
-          <a href="anillos/?cine=1">Recorrido <small>Sin controles · 99 s</small></a>
-        </section>
-        <section>
-          <h2>Cirro · Intro 4K</h2>
-          <p>Dos golondrinas se separan al llegar al valle. En cada vuelo, la cámara elige al azar a cuál seguir.</p>
-          <a href="cirro/">Cirro <small>48 s · 4.063 bytes · con sonido</small></a>
-        </section>
-        <section>
-          <h2>Umbral · GLSL</h2>
-          <p>Del fondo del mar a un agujero negro en quince escenas. Arrastrá para explorar y tocá para pausar.</p>
-          <a href="umbral/live/">Umbral en vivo <small>WebGL 2 · sin audio</small></a>
-          <a href="umbral/shadertoy/">Galería de shaders <small>GLSL para Shadertoy</small></a>
-          <a href="umbral/">Primera edición <small>Video · con sonido</small></a>
-        </section>
-        <section>
-          <h2>Tornasol · GLSL</h2>
-          <p>Luz blanca que se abre en cintas de colores. En Hilo se puede tirar de ella y en Nácar se puede tocar el agua y abrir una flor. Estallido, Oleaje, Escarcha, Órbita, Möbius y Atlas corren solas. Láminas y Celajes son colecciones de estudios casi quietos, y Tacto son las láminas para tocar.</p>
-          <a href="tornasol/hilo/">Hilo <small>80 s · se toca · con sonido</small></a>
-          <a href="tornasol/hilo/?ritmo=1.5">Hilo, ritmo 1,5× <small>53 s</small></a>
-          <a href="tornasol/estallido/">Estallido <small>62 s · corre sola · con sonido</small></a>
-          <a href="tornasol/oleaje/">Oleaje <small>58 s · vuelo 3D · con sonido</small></a>
-          <a href="tornasol/escarcha/">Escarcha <small>52 s · cristal · con sonido</small></a>
-          <a href="tornasol/orbita/">Órbita <small>55 s · mundos unidos · con sonido</small></a>
-          <a href="tornasol/moebius/?v=2">Möbius <small>64 s · un lazo de dos vueltas · con sonido</small></a>
-          <a href="tornasol/atlas/">Atlas <small>55 s · mapa en relieve · con sonido</small></a>
-          <a href="tornasol/nacar/">Nácar <small>60 s · se toca · con sonido</small></a>
-          <a href="tornasol/laminas/">Láminas <small>50 plantillas · 2D · sin sonido</small></a>
-          <a href="tornasol/celajes/">Celajes <small>22 cielos · 8 colores · sin sonido</small></a>
-          <a href="tornasol/tacto/">Tacto <small>50 láminas · para tocar · sin sonido</small></a>
-          <a href="tornasol/variantes/">Diez variantes <small>otros colores y formas</small></a>
-        </section>
-      </div>
-      <div>
-        <section>
-          <h2>Hormigón · GLSL</h2>
-          <p>Brutalismo a una escala imposible, en dos tomas continuas: un memorial inundado de 400 metros de alto y un anillo de torres de un kilómetro sobre las nubes. Arrastrá para mirar alrededor.</p>
-          <a href="mole/">Mole <small>84 s · en bucle · con sonido</small></a>
-          <a href="mole/#62">Mole, desde el pozo <small>Segundo 62</small></a>
-          <a href="corona/">Corona <small>89 s · en bucle · con sonido</small></a>
-          <a href="corona/#44">Corona, arriba de las nubes <small>Segundo 44</small></a>
-        </section>
-        <section>
-          <h2>Música · Strudel</h2>
-          <p>Siete formas de ver la misma composición en mi menor. Tocá el fondo de la escena para escucharla.</p>
-          <a href="sonar/">Sonar <small>Siete monolitos</small></a>
-          <a href="sonar-v2/">Sonar v2 <small>Ballena y faro</small></a>
-          <a href="sonar-v3/">Sonar v3 <small>Yubarta en vuelo</small></a>
-          <a href="archipielago/">Archipiélago <small>Mapa sonoro</small></a>
-          <a href="bosque/">Bosque <small>Código en flor</small></a>
-          <a href="bosque-maqueta/">Bosque maqueta <small>Tren en miniatura</small></a>
-          <a href="caja-de-musica/">Caja de música <small>Cilindros y púas</small></a>
-        </section>
-      </div>
+    <div class="grid">
+      <a class="many" href="hormigon/"><img width="1280" height="720" src="corona/cover.jpg" alt="Veinte cuchillas de hormigón unidas por un anillo sobre un mar de nubes"><span>Hormigón</span></a>
+      <a class="many" href="tornasol/"><img width="1280" height="720" src="tornasol/orbita/cover.jpg" alt="Esferas oscuras envueltas en cintas de luz y unidas por hilos"><span>Tornasol</span></a>
+      <a class="many" href="umbral/escenas/"><img width="1280" height="720" src="umbral/poster.jpg" alt="Un agujero negro con su disco de acreción"><span>Umbral</span></a>
+      <a href="anillos/"><img width="1280" height="720" src="anillos/stills/cover.jpg" alt="Dos planetas con anillos que se cruzan"><span>Anillos</span></a>
+      <a href="cirro/"><img width="1280" height="720" src="cirro/cover.jpg" alt="Dos golondrinas sobre un lago de montaña al atardecer"><span>Cirro</span></a>
+      <a class="many" href="musica/"><img width="1280" height="720" src="bosque-expreso/cover.jpg" alt="Un tren a vapor cruza un viaducto entre árboles de otoño"><span>Música</span></a>
     </div>
   </main>
 </body>

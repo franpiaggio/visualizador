@@ -5,7 +5,7 @@ description: Vincular eventos de Strudel con una escena 2D o 3D de Visualizador.
 
 # De la partitura al dibujo
 
-Proyecto de [Francisco Piaggio](https://github.com/franpiaggio) · [Demos musicales](../../#siete-formas-de-escuchar-la-misma-pieza)
+Proyecto de [Francisco Piaggio](https://github.com/franpiaggio) · [Demos musicales](../../NOTAS.md#siete-formas-de-escuchar-la-misma-pieza)
 
 ## Seguir una nota
 
