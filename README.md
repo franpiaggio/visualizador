@@ -48,6 +48,16 @@ Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo
 | [Celajes](https://franpiaggio.github.io/visualizador/tornasol/celajes/) | Veintidós cielos de aerógrafo, casi quietos y sin sonido, en cinco familias: nubes pintadas como volumen, velos de arco iris, lluvia de luz, ondas sobre la noche y resplandores. Cada uno puede llevar cualquiera de ocho colores. | [`tornasol/celajes/`](tornasol/celajes/) |
 | [Tacto](https://franpiaggio.github.io/visualizador/tornasol/tacto/) | Las cincuenta láminas, para tocar. En cada una de las ocho familias el dedo hace algo distinto: la luz lo sigue, los puntos se encienden, la seda se estira. Al soltar, todo vuelve a su lugar. Sin sonido. | [`tornasol/tacto/`](tornasol/tacto/) |
 
+## Hormigón
+
+Brutalismo a una escala imposible, con los memoriales yugoslavos como referencia. Todo se calcula en un fragment shader, sin modelos ni texturas.
+
+[<img src="mole/cover.jpg" alt="Mole, cuchillas de hormigón en arco sobre agua negra y un ojo de luz al fondo" width="100%">](https://franpiaggio.github.io/visualizador/mole/)
+
+| Pieza | Qué mirar | Guía y código |
+| --- | --- | --- |
+| [Mole](https://franpiaggio.github.io/visualizador/mole/) | Una toma continua de 84 segundos. Lo que parece un sol es un agujero en un muro, y el muro se parte en dos. Adentro hay una nave de bóvedas y una estrella colgada en un pozo. Arrastrá para mirar alrededor. | [`mole/`](mole/) |
+
 ## Siete formas de escuchar la misma pieza
 
 La [composición en Strudel](sonar/compo.strudel) tiene diez capas y corre a 38 ciclos por minuto en mi menor. Seguí el motivo de piano en dos demos. En Sonar la melodía recorre un anillo de piedras. En Archipiélago esas mismas notas levantan islas.
