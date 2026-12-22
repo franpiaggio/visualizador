@@ -32,11 +32,11 @@ Dura 89 segundos y corre sola, en bucle. La vuelta termina del otro lado del ani
 ## Cómo está hecho
 
 1. **Volúmenes.** Todo son distancias a planos, sin mallas. `map()` calcula una sola cuchilla y la repite en veinte sectores. `horn()` la arma con tres tramos inclinados, una punta que vuelve y un espolón. Una de cada diez está rota.
-2. **Mar de nubes.** `top()` da la altura de la nube y cerca del centro la hace girar y bajar hasta el piso. `mar()` suma la densidad por debajo de esa altura, con pasos cortos en la superficie y largos adentro. La sombra de las cuchillas se calcula una vez por rayo.
+2. **Mar de nubes.** `top()` da la altura de la nube y cerca del centro la hace girar y bajar hasta el piso. `mar()` suma la densidad por debajo de esa altura, con pasos cortos en la superficie y largos adentro. La sombra de las cuchillas se calcula una vez por cada entrada en la nube.
 3. **Halo.** El anillo de 22 grados que forman los cristales de hielo. `sky()` usa un radio apenas distinto para cada color y por eso el borde de adentro queda rojizo.
 4. **Dos aires.** En la tormenta la niebla es una fórmula. Arriba es un volumen. El cambio pasa adentro de la nube, donde no se nota.
 5. **Nieve.** Cuatro capas de copos en la última pasada, después del antialias, porque se mueven demasiado para promediarlos.
-6. **Antialias temporal.** Cada cuadro se dibuja corrido menos de un píxel. La segunda pasada calcula dónde estaba cada punto en el cuadro anterior y promedia. Cuando el bucle cierra, gira media vuelta el cuadro anterior para que coincida.
+6. **Antialias temporal y aumento.** La escena se calcula con menos píxeles que la pantalla, corridos un poco distinto en cada cuadro. La segunda pasada busca dónde estaba cada punto en el cuadro anterior y suma la muestra nueva en su lugar exacto, en una imagen del tamaño de la pantalla. En pocos cuadros aparece el detalle completo. Cuando el bucle cierra, gira media vuelta la imagen anterior para que coincida.
 7. **Cámara.** Una spline cúbica periódica con diecisiete claves. La altura va de 4 a 1190 metros y se interpola en logaritmo.
 8. **Sonido.** Bordón en re, viento, golpes lejanos, campanas y una reverberación de diez segundos. Arriba de las nubes el viento baja y entra un acorde de re menor.
 
