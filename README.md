@@ -52,11 +52,12 @@ Luz blanca que se abre en cintas de colores con bordes de arcoíris, sobre polvo
 
 Brutalismo a una escala imposible, con los memoriales yugoslavos como referencia. Todo se calcula en un fragment shader, sin modelos ni texturas.
 
-[<img src="mole/cover.jpg" alt="Mole, cuchillas de hormigón en arco sobre agua negra y un ojo de luz al fondo" width="100%">](https://franpiaggio.github.io/visualizador/mole/)
+[<img src="mole/cover.jpg" alt="Mole, cuchillas de hormigón en arco sobre agua negra y un ojo de luz al fondo" width="49%">](https://franpiaggio.github.io/visualizador/mole/) [<img src="corona/cover.jpg" alt="Corona, veinte cuchillas de hormigón unidas por un anillo sobre un mar de nubes, con la luna y su halo detrás" width="49%">](https://franpiaggio.github.io/visualizador/corona/)
 
 | Pieza | Qué mirar | Guía y código |
 | --- | --- | --- |
 | [Mole](https://franpiaggio.github.io/visualizador/mole/) | Una toma continua de 84 segundos. Lo que parece un sol es un agujero en un muro, y el muro se parte en dos. Adentro hay una nave de bóvedas y una estrella colgada en un pozo. Arrastrá para mirar alrededor. | [`mole/`](mole/) |
+| [Corona](https://franpiaggio.github.io/visualizador/corona/) | Empieza en una tormenta de nieve, frente a una puerta encendida. Desde el piso las torres parecen sueltas. Al salir de las nubes, en el segundo 28, se ve que son una sola pieza. Después la cámara cae por el centro y vuelve a la puerta. | [`corona/`](corona/) |
 
 ## Siete formas de escuchar la misma pieza
 
