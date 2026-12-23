@@ -34,7 +34,7 @@ Dura 84 segundos y corre sola, en bucle. El mundo se repite cada 1340 metros, as
 1. **Volúmenes.** Todo son distancias a planos, sin mallas. `map()` divide el mundo en cinco tramos a lo largo del recorrido y calcula sólo los que están cerca. `plate()` rebaja los cantos de cada placa y de ahí salen las facetas.
 2. **Haces sin ruido.** Cada haz es un cilindro oblicuo. Proyectado en el plano de su agujero, el rayo es una recta que corta un círculo, así que `tube()` da el tramo iluminado exacto. La sombra de la estrella dentro del haz se resta de la misma forma, con cinco franjas.
 3. **Hormigón.** `concrete()` arma paños de 6 por 3 metros, juntas, tablas de encofrado, agujeros de los tensores y años de agua chorreando. Cada detalle desaparece cuando ocupa menos de un píxel.
-4. **Antialias temporal.** Cada cuadro se dibuja corrido menos de un píxel. La segunda pasada calcula dónde estaba cada punto en el cuadro anterior y promedia. En los reflejos usa la distancia del rayo completo, para que el agua tampoco tiemble.
+4. **Antialias temporal y aumento.** La escena se calcula con menos píxeles que la pantalla, corridos un poco distinto en cada cuadro. La segunda pasada busca dónde estaba cada punto en el cuadro anterior y suma la muestra nueva en su lugar exacto, en una imagen del tamaño de la pantalla. En los reflejos usa la distancia del rayo completo, para que el agua tampoco tiemble.
 5. **Cámara.** Una spline cúbica periódica con trece claves. El programa del antialias lee el mismo bloque, marcado como `<camara>`.
 6. **Sonido.** Bordón en mi, viento, golpes lejanos y una reverberación de nueve segundos. El acorde grave crece cuando se abre el muro.
 
