@@ -11,6 +11,6 @@
 </tr>
 <tr>
 <td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/vela/"><img src="../vela/cover.jpg" alt="Una persona con un farol, a lo lejos, frente a tres anillos de hormigón y un sol eclipsado" width="100%"></a><br>Vela</td>
-<td width="50%"></td>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/losa/"><img src="../losa/cover.jpg" alt="Una persona sube una duna debajo de un techo de hormigón, y por un hueco caen el sol y la arena" width="100%"></a><br>Losa</td>
 </tr>
 </table>

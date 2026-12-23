@@ -61,6 +61,7 @@ Brutalismo a una escala imposible, con los memoriales yugoslavos como referencia
 | [Presa](https://franpiaggio.github.io/visualizador/presa/) | Un lago negro con un campanario hundido. En el segundo 18 la cámara pasa la calzada y aparece lo que hay detrás: un muro de 900 metros con cascadas y una puerta. Entra por ahí y vuelve al lago por un pozo. Tocá para activar el sonido. | [`presa/`](presa/) |
 | [Vigilia](https://franpiaggio.github.io/visualizador/vigilia/) | Casi 25.000 personas esperan un eclipse bajo tres anillos de hormigón entre la bruma. En el segundo 26 se encienden los faroles y en el 66 vuelve la luz. Después la cámara se mete en el hueco y sale a mirar los haces de costado. Tocá para activar el sonido. | [`vigilia/`](vigilia/) |
 | [Vela](https://franpiaggio.github.io/visualizador/vela/) | La misma estructura sin la multitud: una sola persona, siempre a lo lejos, sobre cemento mojado. En el segundo 26 enciende el único farol y en el 97 se la ve desde arriba. Tocá para activar el sonido. | [`vela/`](vela/) |
+| [Losa](https://franpiaggio.github.io/visualizador/losa/) | Un techo de hormigón sin fin, a 400 metros de altura, con huecos por donde caen el sol y la arena. Una sola persona sube la duna. En el segundo 33 la cámara sale a otro desierto y en el 47 llega la sombra de una tormenta. La luz vuelve desde el 68, hueco por hueco. Tocá para activar el sonido. | [`losa/`](losa/) |
 
 ## Siete formas de escuchar la misma pieza
 
