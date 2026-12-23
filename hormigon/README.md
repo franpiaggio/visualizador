@@ -7,5 +7,6 @@
 </tr>
 <tr>
 <td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/presa/"><img src="../presa/cover.jpg" alt="Un muro de hormigón curvo con seis cascadas, torres encima y una puerta encendida en la base" width="100%"></a><br>Presa</td>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/vigilia/"><img src="../vigilia/cover.jpg" alt="Dos alas de hormigón con tres anillos entre la bruma, y un haz de luz que cae sobre una multitud" width="100%"></a><br>Vigilia</td>
 </tr>
 </table>
