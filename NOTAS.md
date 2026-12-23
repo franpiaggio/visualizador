@@ -60,6 +60,7 @@ Brutalismo a una escala imposible, con los memoriales yugoslavos como referencia
 | [Corona](https://franpiaggio.github.io/visualizador/corona/) | Empieza en una tormenta de nieve, frente a una puerta encendida. Desde el piso las torres parecen sueltas. Al salir de las nubes, en el segundo 28, se ve que son una sola pieza. Después la cámara cae por el centro y vuelve a la puerta. | [`corona/`](corona/) |
 | [Presa](https://franpiaggio.github.io/visualizador/presa/) | Un lago negro con un campanario hundido. En el segundo 18 la cámara pasa la calzada y aparece lo que hay detrás: un muro de 900 metros con cascadas y una puerta. Entra por ahí y vuelve al lago por un pozo. Tocá para activar el sonido. | [`presa/`](presa/) |
 | [Vigilia](https://franpiaggio.github.io/visualizador/vigilia/) | Casi 25.000 personas esperan un eclipse bajo tres anillos de hormigón entre la bruma. En el segundo 26 se encienden los faroles y en el 66 vuelve la luz. Después la cámara se mete en el hueco y sale a mirar los haces de costado. Tocá para activar el sonido. | [`vigilia/`](vigilia/) |
+| [Vela](https://franpiaggio.github.io/visualizador/vela/) | La misma estructura sin la multitud: una sola persona, siempre a lo lejos, sobre cemento mojado. En el segundo 26 enciende el único farol y en el 97 se la ve desde arriba. Tocá para activar el sonido. | [`vela/`](vela/) |
 
 ## Siete formas de escuchar la misma pieza
 
