@@ -17,4 +17,8 @@
 <td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/zigurat/"><img src="../zigurat/cover.jpg" alt="Una persona camina por una avenida de arena hacia dos zigurats enfrentados, uno al revés sobre el otro, y el sol pasa por la ranura que los separa" width="100%"></a><br>Zigurat</td>
 <td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/cenit/"><img src="../cenit/cover.jpg" alt="Una persona en el centro de un disco de piedra, adentro de una columna de luz, bajo una bóveda de hormigón con agujeros que parecen estrellas" width="100%"></a><br>Cenit</td>
 </tr>
+<tr>
+<td width="50%" align="center"><a href="https://franpiaggio.github.io/visualizador/babel/"><img src="../babel/cover.jpg" alt="Una torre redonda de hormigón sale de un mar de nubes y se pierde en otro, con el sol detrás y la luz que la atraviesa por ranuras" width="100%"></a><br>Babel</td>
+<td width="50%"></td>
+</tr>
 </table>
