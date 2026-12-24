@@ -4,9 +4,9 @@
 
 [<img src="cover.jpg" alt="El desierto de pilares con los colores de las normales, la tormenta al fondo y el código del shader en la esquina" width="100%">](https://franpiaggio.github.io/visualizador/losa/codigo/)
 
-Losa con su propio código en pantalla. Abajo a la derecha sube el fragmento que dibuja lo que se está viendo, con algunos valores en vivo, y una línea fina lo une con esa parte de la imagen. Cuando llega la tormenta, la imagen se abre por capas y después se vuelve a armar.
+Losa con su propio código en pantalla. Abajo a la derecha sube el fragmento que dibuja lo que se está viendo, con algunos valores en vivo. En la duna, la persona y los pilares, una línea fina marca en la imagen de qué habla el código y le pone nombre. Cuando llega la tormenta, la imagen se abre por capas y después se vuelve a armar.
 
-El shader es el de [Losa](../), sin cambios. Está copiado en [`dune.glsl`](dune.glsl), y el número que aparece al lado del nombre es un renglón de ese archivo. Lo que se ve en pantalla son extractos: los mismos nombres y números, con menos casos.
+El shader es el de [Losa](../), sin cambios. Está copiado en [`dune.glsl`](dune.glsl). `iTime` es el segundo del guion. Lo que se ve en pantalla son extractos: los mismos nombres y números, con menos casos.
 
 | Gesto o tecla | Acción |
 | --- | --- |
@@ -45,5 +45,5 @@ El comienzo va un 36 % más rápido que en Losa, la salida por el hueco casi al 
 
 Las piezas de Hormigón comparten las funciones base (`map`, `march`, `normalAt`, `occ`, `shade`, `trace`, `camera`, `grade`) y la tabla de la cámara. En [`index.html`](index.html) hay que copiar los estilos, el `<aside>`, los programas de las capas y el bloque `codigo`, y escribir dos cosas nuevas:
 
-- **El bloque `guion`:** qué capas pasan, en qué segundo, qué fragmentos se muestran y a qué punto de la escena apuntan.
+- **El bloque `guion`:** qué capas pasan, en qué segundo, qué fragmentos se muestran y, si hace falta, a qué punto de la escena apuntan y con qué nombre.
 - **El bloque `capas`:** cómo se saca cada resultado intermedio en esa escena.

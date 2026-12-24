@@ -23,11 +23,12 @@ aside::before{content:"";position:absolute;right:0;bottom:0;width:min(100%,82ch)
 #hilo>*{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}
 #hilo i{width:100px;height:3px;margin-top:-1.5px;transform-origin:0 50%;background:linear-gradient(transparent 1px,var(--sol) 1px,var(--sol) 2px,transparent 2px)}
 #hilo b{border:1px solid var(--sol);border-radius:50%}
+#hilo em{font-style:normal;line-height:1;margin-top:-.5em;color:var(--sol);white-space:pre}
 #pie{position:absolute;right:calc(env(safe-area-inset-right) + var(--m));bottom:calc(env(safe-area-inset-bottom) + var(--b));width:46ch;max-width:calc(100vw - 36px)}
 #pie header{display:flex;align-items:center;gap:1.4ch;height:1.62em;margin-bottom:.4em;font-size:.86em;color:#cdc3b3;white-space:pre;font-variant-numeric:tabular-nums;will-change:opacity}
 #pie header i{flex:1;height:1px;background:currentColor;opacity:.35}
 #pie header em{font-style:normal;color:var(--sol)}
-#pie header span{width:9ch;text-align:right;contain:strict;height:1.62em;will-change:transform}
+#pie header span{width:11ch;text-align:right;contain:strict;height:1.62em;will-change:transform}
 /* La ventana: el código entra por abajo y se va por arriba, sin bordes. */
 #lineas{position:relative;height:calc(11*1.62em);overflow:hidden;will-change:opacity;-webkit-mask-image:linear-gradient(transparent,rgba(0,0,0,.75) 20%,#000 42%,#000 72%,rgba(0,0,0,.55) 88%,transparent);mask-image:linear-gradient(transparent,rgba(0,0,0,.75) 20%,#000 42%,#000 72%,rgba(0,0,0,.55) 88%,transparent)}
 #cinta{position:absolute;inset:0;will-change:transform}
@@ -59,10 +60,10 @@ html:not(.lista) :is(#corte,#minis,#hilo){visibility:hidden}
 <canvas aria-label="dune.glsl, a shader with its code on screen. Plays by itself. Drag to look around. Tap to turn the sound on or off. Space pauses. C hides the code."></canvas>
 <p hidden>WebGL 2 is not available in this browser.</p>
 <aside aria-hidden="true">
-<div id="hilo"><i></i><i></i><b></b></div>
+<div id="hilo"><i></i><i></i><b></b><em></em></div>
 <div id="minis"></div>
 <div id="pie">
-<figure id="corte"><figcaption>marked pixel, seen from the side</figcaption></figure>
+<figure id="corte"><figcaption>one ray, seen from the side</figcaption></figure>
 <header><em></em><i></i><span></span></header>
 <div id="lineas"><div id="cinta"></div></div>
 </div>
@@ -907,7 +908,6 @@ const sombra=T=>tormenta(T)-1.04552*(500+400*suave(31,48,T));
 const vuelve=T=>{const v=82.5-T;return 460+v*(150+6*Math.abs(v))};
 const rayo2=T=>{const g=u=>u<0?0:suave(0,.12,u)*Math.exp(-u*4.5)+.8*suave(.26,.4,u)*Math.exp(-Math.max(u-.3,0)*3.2);return Math.max(g(T-59.3),g(T-62.4))};
 const ella=T=>{const s=Math.max(T<60?54-T:174-T,1),b=19*Math.sin(s*.04+.5)*s/(s+36);return [-.6*s+.8*b,50-.31*Math.sqrt(s*s+90),-.8*s-.6*b+30]};
-const hueco=T=>[0,44,460*Math.max(1,Math.ceil(vuelve(T)/460-.1))-414];
 const metros=x=>Math.round(x).toLocaleString('en-US')+' m';
 // Cuánta luz hay para leer: con la tormenta el texto también queda en penumbra, y los relámpagos lo encienden.
 const claridad=T=>1-.42*suave(50.5,57,T)*(1-suave(66,82,T))+.42*Math.min(1,rayo2(T));
@@ -921,10 +921,11 @@ const float LOOP = 120.;
 const float H0 = 400., H1 = 480.;
 const vec3  SUN = vec3(1., .84, .64);
 const vec3  L   = vec3(0., .691, .723);`;
-// Las partes. de y a: entre qué segundos manda. fn: de dónde viene, para buscar el renglón. mira: el punto de la escena que señala.
+// Las partes. de y a: entre qué segundos manda. mira y nombre: el punto de la escena que señala la línea, y cómo se llama. Solo van donde
+// hay una cosa concreta para señalar.
 // Son extractos: los mismos números y nombres del shader, con menos casos. En «@» va un valor en vivo.
 const partes=[
-{de:.5,a:5.1,fn:'void mainImage(',codigo:`
+{de:.5,a:5.1,codigo:`
 // runs once per pixel
 void mainImage(out vec4 color, in vec2 xy){
   camera(T, ro, M, f);
@@ -932,7 +933,7 @@ void mainImage(out vec4 color, in vec2 xy){
   vec3 c = trace(ro, rd) + flare(ro, rd);
   color = vec4(grade(c), 1.);
 }`},
-{de:5.3,a:10.6,fn:'float low(',mira:()=>[0,46.4,30],codigo:`
+{de:5.3,a:10.6,mira:()=>[4,38.3,12],nombre:'dune',codigo:`
 // the dune
 float low(vec2 q){
   float h = .55*dunes(q);
@@ -941,7 +942,7 @@ float low(vec2 q){
   h = smax(h, 46.-.31*s-.46*abs(t), 9.);
   return h;
 }`},
-{de:10.8,a:16.9,fn:'vec2 figure(',mira:T=>ella(T),radio:13,vivo:[T=>(.8*Math.sin(2*Math.PI*.9*T)).toFixed(2)],codigo:`
+{de:10.8,a:16.9,mira:T=>ella(T),nombre:'person',radio:13,vivo:[T=>(.8*Math.sin(2*Math.PI*.9*T)).toFixed(2)],codigo:`
 vec2 figure(vec2 p, float w){
   float k = .8*sin(STEP); @
   vec2 f0 = vec2( .40*k, .05);
@@ -950,7 +951,7 @@ vec2 figure(vec2 p, float w){
           seg(q, vec2(-.05,.84), f1));
   return 1. - smoothstep(-w, w, d);
 }`},
-{de:17.1,a:23.4,fn:'vec4 under(',mira:()=>[0,190,658],codigo:`
+{de:17.1,a:23.4,codigo:`
 // light shafts
 vec4 under(vec3 ro, vec3 rd, float t){
   float h = b*b - A*(dot(u,u) - 115.*115.);
@@ -960,21 +961,21 @@ vec4 under(vec3 ro, vec3 rd, float t){
     I += SUN*ph*(exp(-sg*a) - exp(-sg*z));
   }
 }`},
-{de:23.6,a:30.7,fn:'float solid(',mira:(T,alto)=>alto?[0,400,587]:[-127,400,460],vivo:[T=>metros(camara(T).ro[1])],codigo:`
+{de:23.6,a:30.7,vivo:[T=>metros(camara(T).ro[1])],codigo:`
 // the slab
 float solid(vec3 p){
   float r = length(cell(p.xz));
   float d = max(H0 - p.y, p.y - H1); @
   return max(d, 115. - r);
 }`},
-{de:30.9,a:34.5,fn:'  // la punta de cada pilar',mira:(T,alto)=>[alto?230:-230,565,1150],codigo:`
+{de:30.9,a:34.5,codigo:`
 // pillar tops
 vec2  v = mod(p.xz, P) - P*.5;
 float k = h1(floor(p.xz/P) + 50.);
 float e = max(abs(v.x)-36., abs(v.y)-15.);
 e = max(e, p.y - H1 - 70. - 150.*k - .6*v.x);
 return min(d, e);`},
-{de:34.7,a:37.45,fn:'float march(',corte:true,vivo:[T=>'i '+paso(T)],codigo:`
+{de:34.7,a:37.45,corte:true,vivo:[T=>'i '+paso(T)],codigo:`
 // ray marching
 float march(vec3 ro, vec3 rd){
   float t = 0.;
@@ -985,45 +986,45 @@ float march(vec3 ro, vec3 rd){
   }
   return t;
 }`},
-{de:37.45,a:38.95,fn:'float map(',codigo:`
+{de:37.45,a:38.95,codigo:`
 // distance field
 float map(vec3 p){
   float d = solid(p);
   return min(d, (p.y - high(p.xz))*.8);
 }`},
-{de:38.95,a:40.55,fn:'vec3 normalAt(',codigo:`
+{de:38.95,a:40.55,codigo:`
 // normals
 vec3 normalAt(vec3 p, float h){
   for(int i=0; i<4; i++)
     n += e[i]*solid(p + e[i]*h);
   return normalize(n);
 }`},
-{de:40.55,a:41.85,fn:'float occ(',codigo:`
+{de:40.55,a:41.85,codigo:`
 // ambient occlusion
 for(int i=0; i<5; i++){
   a += s*sat(1. - map(p + n*h)/h);
   h *= 2.3; s *= .86; }
 return exp(-.62*a);`},
-{de:41.85,a:43.05,fn:'vec3 concrete(',codigo:`
+{de:41.85,a:43.05,codigo:`
 // concrete
 float f = abs(fract(uv.x/7.2) - .5)*7.2;
 float g = 1. - smoothstep(.57, .93, 3.6 - f);
 tone  = 1. - .5*rib*g;
 tone *= .42 + .46*vn(uv*.0085);`},
-{de:43.05,a:44.55,fn:'float lightAt(',vivo:[T=>metros(sombra(T))],codigo:`
+{de:43.05,a:44.55,vivo:[T=>metros(sombra(T))],codigo:`
 // sunlight
 FRONT = ZW - SLP*TOP; @
 float S = 1.-smoothstep(-130.,130.,z-FRONT);
 vec3  E = open(n, S);
 E += SUN*.42*S*max(dot(n, L), 0.);`},
-{de:44.55,a:45.95,fn:'float puff(',vivo:[T=>metros(tormenta(T)-camara(T).ro[2])],codigo:`
+{de:44.55,a:45.95,vivo:[T=>metros(tormenta(T)-camara(T).ro[2])],codigo:`
 // dust storm
 for(float i=0.; i<n; i++){
   s += a*abs(2.*fn(q) - 1.);
   q  = rot*q*2.17 + vec2(7.3, 3.1);
   a *= .54; }
 t = (ZW - J*s - ro.z)/rd.z; @`},
-{de:45.95,a:49.9,fn:'vec3 trace(',codigo:`
+{de:45.95,a:49.9,codigo:`
 // all together
 vec3 trace(vec3 ro, vec3 rd){
   float t = march(ro, rd);
@@ -1031,33 +1032,33 @@ vec3 trace(vec3 ro, vec3 rd){
   c = over(c, ro, rd, t);
   return c;
 }`},
-{de:50.1,a:56.8,fn:'vec3 over(',vivo:[T=>metros(Math.max(tormenta(T)-160-camara(T).ro[2],0))],codigo:`
+{de:50.1,a:56.8,vivo:[T=>metros(Math.max(tormenta(T)-160-camara(T).ro[2],0))],codigo:`
 float d = max(ZW - 160. - ro.z, 0.); @
 float G = .013*exp(-d/110.);
 float r = length(u), g = atan(u.y, u.x);
 float l = log(r + .25);
 s = .8+.2*fn(vec2(g*5.+l*2., l*2.6-T*1.5));
 c = mix(c, dusk(rd)*s, 1. - exp(-G*t));`},
-{de:58,a:63.4,fn:'float bolt(',vivo:[T=>rayo2(T).toFixed(2)],codigo:`
+{de:58,a:63.4,vivo:[T=>rayo2(T).toFixed(2)],codigo:`
 float bolt(float t, float z, float x){
   float u = T - t;
   return smoothstep(0., .12, u)
          *exp(-u*4.5)
          *exp(-sq((z - x)/1100.)); @
 }`},
-{de:63.6,a:67,fn:'vec4 falls(',codigo:`
+{de:63.6,a:67,codigo:`
 // falling sand
 float y = p.y + 26.*T;
 float q = vw(vec2(a*.10 + c*17., y/52.));
 float r = vw(vec2(a*.36 + c*7., y/26.));
 D = m*(.35 + .65*q)*(.40 + .60*r);`},
-{de:67.2,a:74,fn:'float lightAt(',mira:hueco,vivo:[T=>metros(vuelve(T))],codigo:`
+{de:67.2,a:74,vivo:[T=>metros(vuelve(T))],codigo:`
 float lightAt(float z){
   float v = 82.5 - T;
   BACK = 460. + v*(150. + 6.*abs(v)); @
   return smoothstep(-90., 90., z - BACK);
 }`},
-{de:74.2,a:81.2,fn:'vec3 bounce(',mira:hueco,codigo:`
+{de:74.2,a:81.2,codigo:`
 vec3 bounce(vec3 p, vec3 n){
   for(int i=-1; i<=1; i++){
     vec3  v = dune[i] - p;
@@ -1067,27 +1068,27 @@ vec3 bounce(vec3 p, vec3 n){
   }
   return BEAM*u*.185;
 }`},
-{de:81.5,a:87,fn:'vec3 person(',mira:T=>ella(T),radio:9,vivo:[T=>metros(174-T)],codigo:`
+{de:81.5,a:87,vivo:[T=>metros(174-T)],codigo:`
 vec3 person(float t){
   float s = 174. - t; @
   vec2  q = ARM*s + side*bend(s);
   return vec3(q.x, low(q), q.y);
 }`},
-{de:87.2,a:92.9,fn:'  // huellas',codigo:`
+{de:87.2,a:92.9,codigo:`
 // footprints
 float s = dot(f, ARM);
 float y = dot(f, side) - bend(s);
 if(abs(y) < 2. && s > r)
   c *= 1. - .42*(1.-smoothstep(.16, .30,
              abs(abs(y) - .12)));`},
-{de:93.4,a:99.4,fn:' // cada pilar es una pirámide',mira:()=>[-194,134,-266],codigo:`
+{de:93.4,a:99.4,mira:()=>[-194,134,-266],nombre:'pillar',codigo:`
 // pillars
 float m = max(a.x, a.y);
 float k = floor((m + p.y - 122.)/50.);
 float e = max(m - 26. - 12.*k,
               96. + 38.*k - p.y);
 return min(d, e);`},
-{de:99.6,a:106,fn:' // casetones, vigas y pilares',codigo:`
+{de:99.6,a:106,codigo:`
 // ceiling
 vec2  c = abs(mod(p.xz, 23.) - 11.5);
 float m = max(c.x, c.y);
@@ -1095,7 +1096,7 @@ float e = min(max(m - 8.8, p.y - 413.),
               max(m - 5.8, p.y - 421.));
 d = max(d, -max(e, 144. - r));
 d = min(d, max(min(a.x,a.y)-11., 374.-p.y));`},
-{de:106.3,a:112.6,fn:'vec3 grade(',codigo:`
+{de:106.3,a:112.6,codigo:`
 vec3 grade(vec3 c){
   c = agx(c*4.4);
   c = pow(c, vec3(1.5))*1.17;
@@ -1103,7 +1104,7 @@ vec3 grade(vec3 c){
   return mix(vec3(l), c, 1.1)
          *mix(COOL, WARM, l);
 }`},
-{de:112.9,a:119.7,fn:'void camera(',vivo:[T=>camara(T).ro.map(x=>x.toFixed(0)).join(' ')],codigo:`
+{de:112.9,a:119.7,vivo:[T=>camara(T).ro.map(x=>x.toFixed(0)).join(' ')],codigo:`
 void camera(float t, out vec3 ro){
   float u = (t - KT[i])/h;
   float v = u*u*(3. - 2.*u);
@@ -1116,7 +1117,7 @@ void camera(float t, out vec3 ro){
 // El código en pantalla. Es igual para cualquier pieza que tenga estas funciones y la tabla de la cámara.
 // Todo sale del segundo del guion, así que se puede pausar, saltar o filmar cuadro por cuadro.
 // En cada cuadro solo se tocan transform y opacity: el navegador no vuelve a acomodar ni a pintar la página, y así no hay tirones.
-const aside=document.querySelector('aside'),cabeza=document.querySelector('#pie header'),titulo=cabeza.querySelector('em'),hora=cabeza.querySelector('span'),ventana=document.getElementById('lineas'),cinta=document.getElementById('cinta'),marco=document.getElementById('corte'),[tramo1,tramo2,aro]=document.getElementById('hilo').children;
+const aside=document.querySelector('aside'),cabeza=document.querySelector('#pie header'),hora=cabeza.querySelector('span'),ventana=document.getElementById('lineas'),cinta=document.getElementById('cinta'),marco=document.getElementById('corte'),[tramo1,tramo2,aro,rotulo]=document.getElementById('hilo').children;
 const poner=(el,k,v)=>{if(el[k]!==v)el[k]=v};
 const nitido=(el,x)=>{x=Math.round(x*200)/200;if(el.alfa!==x){el.alfa=x;el.style.opacity=x}};
 const mover=(el,t)=>{if(el.donde!==t){el.donde=t;el.style.transform=t}};
@@ -1158,7 +1159,6 @@ const rayoDe=(c,T)=>[Math.sin(c.yaw)*Math.cos(alza(T)),Math.sin(alza(T)),Math.co
 // La cinta: todas las partes una abajo de la otra, en renglones. Se arma una sola vez.
 const ALTO=11,AIRE=1.4;                                  // renglones que entran en la ventana, y separación entre partes
 const colores=/(\/\/.*)|\b(const|precision|highp|uniform|float|int|void|vec[234]|mat[23]|in|out|for|if|return|break)\b|([A-Za-z_]\w*)(?=[([])|(\d+\.?\d*(?:e\d+)?|\.\d+)/g;
-const renglon=fn=>scene.slice(0,scene.indexOf('\n'+fn)+1).split('\n').length-1;
 function armar(p,o){
  p.el=document.createElement('section');p.vivos=[];p.o=o;p.k=null;
  const filas=p.codigo.trim().split('\n');let v=0;p.n=filas.length;
@@ -1177,7 +1177,7 @@ function armar(p,o){
  return o+p.n+AIRE;
 }
 let LARGO=0;
-for(const p of partes){p.titulo=(ARCHIVO+':'+renglon(p.fn)).padEnd(ARCHIVO.length+4);LARGO=armar(p,LARGO);p.t0=reloj(p.de);p.t1=reloj(p.a)}
+for(const p of partes){LARGO=armar(p,LARGO);p.t0=reloj(p.de);p.t1=reloj(p.a)}
 const antes={codigo:prologo,previa:true};armar(antes,0);antes.o=-antes.n-AIRE;
 // Qué renglón va en el medio de la ventana. A la mitad de su tramo, cada parte queda centrada; entre una y otra la velocidad cambia de a poco.
 const cintaEn=(()=>{
@@ -1188,7 +1188,7 @@ const cintaEn=(()=>{
  return T=>{const x=reloj(T)/R*n,j=Math.floor(x),u=x-j;return v[j%n]*(1-u)+v[(j+1)%n]*u+x/n*LARGO};
 })();
 let RENGLON=18,caja=null,medida='';
-let base=0,meta=null,resto=0,impulso=0,tenso=1,reciente=0,tic=-1,actual=null,costado=null;
+let base=0,meta=null,resto=0,impulso=0,tenso=1,reciente=0,tic=-1,actual=null,costado=null,mano=1,ancho=0;
 // Cuando la meta pega un salto (al dar la vuelta, al adelantar o al terminar la carga) la diferencia queda en resto, que se va apagando solo.
 function avanzar(T,dt){
  let y=cintaEn(T)+base;
@@ -1225,24 +1225,24 @@ function texto(T,ms){
  if(antes.previa)nitido(antes.el,1-.6*suave(.3,1,t));
  // Los números cambian diez veces por segundo: alcanza para leerlos.
  const p=partes.find(q=>T>=q.de&&T<q.a)||null;
- if(p!==actual){actual=p;costado=null;if(p){poner(titulo,'textContent',p.titulo);const R=p.radio||5;aro.style.width=aro.style.height=2*R+'px';aro.style.margin=-R+'px'}}
- if(Math.floor(ms/100)!==tic){tic=Math.floor(ms/100);poner(hora,'textContent','T '+T.toFixed(1).padStart(5,'0'));for(const q of partes)if(q.cerca)for(const [b,f] of q.vivos)poner(b,'textContent',f(Math.min(q.a,Math.max(q.de,T))))}
- // El hilo que va del texto al punto de la escena: un tramo derecho y otro a 45 grados.
- const s=p?t-p.t0:0,e=p?p.t1-t:0,c=camara(T),alto=c.H>c.W;
- const q=!p?null:p.corte?listas&&ver(c,rayoDe(c,T),true):p.mira&&ver(c,p.mira(T,alto));
+ if(p!==actual){actual=p;costado=null;if(p&&p.mira){poner(rotulo,'textContent',p.nombre);const R=p.radio||5;aro.style.width=aro.style.height=2*R+'px';aro.style.margin=-R+'px'}}
+ if(Math.floor(ms/100)!==tic){tic=Math.floor(ms/100);poner(hora,'textContent','iTime '+T.toFixed(1).padStart(5));for(const q of partes)if(q.cerca)for(const [b,f] of q.vivos)poner(b,'textContent',f(Math.min(q.a,Math.max(q.de,T))))}
+ // La línea que va del texto a la cosa: un tramo derecho y otro a 45 grados, un aro y el nombre.
+ const s=p?t-p.t0:0,e=p?p.t1-t:0,c=camara(T),q=p&&p.mira?ver(c,p.mira(T,c.H>c.W)):null;
  const libre=q&&caja?Math.min(q[0],c.W-q[0],q[1],c.H-q[1],Math.max(caja.left-q[0],caja.top-q[1]))-12:0,k=Math.min(1,Math.max(0,e/.5))*suave(0,34,libre);
  if(k>0){
-  const r=p.corte?marco.caja:caja;
-  if(costado===null)costado=q[0]<r.left-12?-1:q[0]>r.right+12?1:0;          // sale por el costado que da al punto, y no lo cambia
-  const ax=costado<0?r.left-12:costado>0?r.right+12:r.left+1,ay=costado?(p.corte?r.top+14:r.top+r.height/2):q[1]<r.top?r.top-9:r.bottom+24;
-  const dx=q[0]-ax,dy=q[1]-ay,X=Math.abs(dx),Y=Math.abs(dy),R=p.radio||5,d=Math.min(X,Y)*Math.SQRT2,l=Math.abs(X-Y),va=suave(.3,1.2,s)*(l+d-R);
+  const R=p.radio||5;
+  if(costado===null){costado=q[0]<caja.left-12?-1:q[0]>caja.right+12?1:0;ancho=rotulo.offsetWidth;mano=q[0]+R+ancho+30<c.W?1:-1}      // de qué lado sale y de qué lado va el nombre: se decide una vez
+  const ax=costado<0?caja.left-12:costado>0?caja.right+12:caja.left+1,ay=costado?caja.top+caja.height/2:caja.top-9;
+  const dx=q[0]-ax,dy=q[1]-ay,X=Math.abs(dx),Y=Math.abs(dy),d=Math.min(X,Y)*Math.SQRT2,l=Math.abs(X-Y),va=suave(.3,1.2,s)*(l+d-R);
   // horizontal y después a 45, o a 45 y después vertical
   const plano=X>Y,g=Math.atan2(Math.sign(dy),Math.sign(dx)),g1=plano?(dx<0?Math.PI:0):g,g2=plano?g:dy<0?-Math.PI/2:Math.PI/2,l1=plano?l:d,ex=ax+Math.cos(g1)*l1,ey=ay+Math.sin(g1)*l1;
   mover(tramo1,`translate3d(${ax.toFixed(1)}px,${ay.toFixed(1)}px,0) rotate(${g1.toFixed(4)}rad) scaleX(${(Math.min(va,l1)/100).toFixed(4)})`);
   mover(tramo2,`translate3d(${ex.toFixed(1)}px,${ey.toFixed(1)}px,0) rotate(${g2.toFixed(4)}rad) scaleX(${(Math.max(0,va-l1)/100).toFixed(4)})`);
   mover(aro,`translate3d(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px,0) scale(${suave(1,1.5,s).toFixed(3)})`);
+  mover(rotulo,`translate3d(${(mano>0?q[0]+R+8:q[0]-R-8-ancho).toFixed(1)}px,${q[1].toFixed(1)}px,0)`);
  }
- nitido(tramo1,.6*k*luz);nitido(tramo2,.6*k*luz);nitido(aro,.95*k*luz*suave(1,1.3,s));
+ nitido(tramo1,.6*k*luz);nitido(tramo2,.6*k*luz);nitido(aro,.95*k*luz*suave(1,1.3,s));nitido(rotulo,k*luz*suave(1.1,1.5,s));
 }
 
 // Los cuadros chicos: cada capa que se va deja el suyo. Se actualiza uno por cuadro, por turno.
@@ -1296,7 +1296,7 @@ function cuadros(T,W,H){
 let lote=null;
 function encargar(){
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);       // una sola vez: si cambia después, la placa rehace los programas
- RENGLON=ventana.clientHeight/ALTO;poner(titulo,'textContent',ARCHIVO.padEnd(ARCHIVO.length+4));poner(hora,'textContent','compiling');
+ RENGLON=ventana.clientHeight/ALTO;cabeza.querySelector('em').textContent=ARCHIVO;poner(hora,'textContent','compiling');
  const fin=cintaEn(seconds),de=seconds<6?antes.o-ALTO/2+.5:fin-8;
  if(seconds>=6){antes.previa=false;antes.el.remove()}
  for(const y of [de,fin])repartir(y);
