@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14161a">
 <title>Babel</title>
-<meta name="description" content="Una torre redonda y hueca de dos kilómetros de ancho, sin base y sin final, entre dos mares de nubes. La recorre una sola rampa en espiral y el sol la atraviesa de lado a lado. Dos minutos en bucle, en WebGL 2, con sonido.">
+<meta name="description" content="Una torre hueca de dos kilómetros de ancho, sin base y sin final, entre dos mares de nubes. Dos minutos en bucle, en WebGL 2, con sonido.">
 <meta property="og:image" content="https://franpiaggio.github.io/visualizador/babel/cover.jpg">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -20,10 +20,9 @@ p[hidden]{display:none}
 <p hidden>WebGL 2 no está disponible en este navegador.</p>
 <script id="scene" type="x-shader/x-fragment">
 // Babel · Francisco Piaggio
-// Una torre redonda y hueca, de dos kilómetros de ancho, sin base y sin final, entre dos mares de nubes. La recorre una sola
-// rampa en espiral. El sol, siempre bajo, la atraviesa de lado a lado por una ranura en cada vuelta y sale por la cara en sombra.
-// La cámara sube y no llega nunca: a los dos minutos encuentra otra vez a la misma persona, un mar de nubes más arriba.
-// En bucle y sin cortes. Medidas en metros. Se puede pegar en la pestaña Image de Shadertoy.
+// Una torre redonda y hueca, de dos kilómetros de ancho, sin base y sin final, entre dos mares de nubes. El sol la atraviesa de
+// lado a lado en cada vuelta de la rampa. La cámara sube y no llega nunca: vuelve a la misma persona, un mar de nubes más arriba.
+// Dos minutos en bucle. Medidas en metros. Se puede pegar en la pestaña Image de Shadertoy.
 #ifndef PACE
 #define PACE 1.
 #endif
@@ -37,27 +36,27 @@ p[hidden]{display:none}
 #endif
 
 const float PI=3.141592654,TAU=6.283185307;
-const float LOOP=120.;                       // duración del guion, en segundos
-const float R=1000.,RV=401.;                 // radio de la torre, y del vacío que tiene adentro
-const float P=600.,SL=95.4929658;            // lo que sube la rampa en una vuelta, y por radián
-const float BX=55.,BC=210.,BH=155.;          // la ranura por donde pasa el sol: medio ancho, centro y medio alto
-const float BY=205.;                         // nivel de los puentes: uno por vuelta
-const float GATE=-1.2915436;                 // hacia dónde sale el pasaje que une el vacío con la rampa
-const float ROOF=2650.;                      // la cara de abajo del mar de nubes de arriba
+const float LOOP=120.;  // duración del guion, en segundos
+const float R=1000.,RV=401.;  // radio de la torre, y del vacío que tiene adentro
+const float P=600.,SL=95.4929658;  // lo que sube la rampa en una vuelta, y por radián
+const float BX=55.,BC=210.,BH=155.;  // la ranura por donde pasa el sol: medio ancho, centro y medio alto
+const float BY=205.;  // nivel de los puentes: uno por vuelta
+const float GATE=-1.2915436;  // hacia dónde sale el pasaje que une el vacío con la rampa
+const float ROOF=2650.;  // la cara de abajo del mar de nubes de arriba
 const float FAR=16000.;
-const vec3 L=vec3(0.,.0995037,.9950372);     // hacia el sol. No se mueve
+const vec3 L=vec3(0.,.0995037,.9950372);  // hacia el sol. No se mueve
 const vec3 SUN=vec3(1.,.715,.445);
-const vec3 DIM=vec3(.040,.055,.076);         // la luz que queda del lado de la sombra
+const vec3 DIM=vec3(.040,.055,.076);  // la luz que queda del lado de la sombra
 
 // <camara>
 const int KN=33;
 const float KT[34]=float[34](0.,6.,10.,13.5,17.,21.,26.,31.8,37.6,42.4,46.2,50.,53.8,57.3,60.7,64.3,67.7,70.7,74.,77.5,81.,84.5,88.,91.5,95.,99.,102.6,105.7,108.8,111.4,113.7,116.,118.,120.);
-const vec4 KA[34]=vec4[34](vec4(-892.708,498.,324.9191,-0.2231),vec4(-890.4179,499.5,331.1434,-0.2231),vec4(-893.2297,504.,332.1892,-0.2231),vec4(-931.472,518.,335.3505,-0.2231),vec4(-1069.7137,540.,364.1602,-0.2231),vec4(-1441.8925,548.,413.456,-0.2231),vec4(-2138.2221,530.,224.7362,-0.2231),vec4(-2752.8886,480.,-737.6343,-0.2231),vec4(-2521.6344,465.,-1970.1167,-0.2231),vec4(-1797.3088,470.,-2767.6129,-0.2231),vec4(-973.4035,490.,-2995.828,-0.2231),vec4(-329.0472,540.,-2679.8746,-0.2231),vec4(-15.,613.,-1930.,-0.2231),vec4(0.,691.4,-1160.,-0.2231),vec4(0.,739.4,-680.,-0.2231),vec4(0.,771.4,-360.,-0.2485),vec4(0.,786.4,-210.,-0.2614),vec4(0.,797.4,-100.,-0.2614),vec4(72.,848.,-108.,-0.2744),vec4(160.,950.,-55.,-0.2744),vec4(200.,1120.,30.,-0.2744),vec4(212.,1370.,62.,-0.2744),vec4(186.,1720.,105.,-0.2744),vec4(152.,2130.,118.,-0.2744),vec4(122.,2540.,102.,-0.2744),vec4(100.,3000.,80.,-0.2744),vec4(70.,3385.,75.,-0.2744),vec4(-150.,3470.,90.,-0.2614),vec4(-480.6308,3491.,137.8187,-0.2485),vec4(-711.3337,3491.7,203.9716,-0.2357),vec4(-854.6614,3492.5,248.3021,-0.2231),vec4(-895.0016,3495.,287.3536,-0.2231),vec4(-895.6671,3497.,313.6582,-0.2231),vec4(-892.708,3498.,324.9191,-0.2231));
-const vec4 MA[34]=vec4[34](vec4(0.8397,0.3218,2.2822,0.),vec4(0.,0.4011,0.2424,0.),vec4(-1.5465,2.3235,-0.0798,0.),vec4(-21.1757,5.8892,1.9872,0.),vec4(-62.8738,4.4,13.5507,0.),vec4(-120.8945,0.,0.,0.),vec4(-144.0981,-7.2298,-83.0367,0.),vec4(0.,-5.6897,-209.0682,0.),vec4(87.7171,0.,-200.9175,0.),vec4(200.4236,2.2917,-118.6036,0.),vec4(207.4361,9.0663,0.,0.),vec4(128.9861,16.4038,150.7037,0.),vec4(9.4286,22.4238,229.3368,0.),vec4(0.,18.5327,185.3268,0.),vec4(0.,11.1171,111.1707,0.),vec4(0.,6.112,61.1196,-0.007),vec4(0.,4.1523,41.5231,0.),vec4(0.,0.,0.,0.),vec4(28.1665,21.7353,0.,0.),vec4(18.6242,38.1047,25.8582,0.),vec4(7.0508,58.9889,16.2299,0.),vec4(0.,85.9398,9.5077,0.),vec4(-10.0273,111.5378,8.1714,0.),vec4(-9.0636,119.3377,0.,0.),vec4(-8.5755,113.9686,-6.1663,0.),vec4(1.2228,121.81,-3.0556,0.),vec4(-18.3333,60.3226,0.,0.),vec4(-98.5859,8.4061,9.1247,0.0047),vec4(-101.7465,0.5923,22.9045,0.0041),vec4(-77.704,-0.4972,23.2601,0.0061),vec4(-38.5863,0.7652,17.4109,0.),vec4(-0.732,1.1453,15.8555,0.),vec4(0.,0.7582,9.3241,0.),vec4(0.8397,0.3218,2.2822,0.));
-const vec4 KB[34]=vec4[34](vec4(0.3491,0.0873,0.2231,0.0698),vec4(0.3491,0.1047,0.2231,0.0698),vec4(0.3665,0.0873,0.2231,0.0698),vec4(0.4712,0.0524,0.2231,0.0698),vec4(0.9076,0.0524,0.2231,0.0698),vec4(1.4312,0.0873,0.2231,0.0873),vec4(1.6057,0.1396,0.2624,0.0873),vec4(1.2741,0.1571,0.3001,0.0698),vec4(0.8727,0.1571,0.3716,0.0524),vec4(0.5411,0.1396,0.4055,0.0349),vec4(0.2793,0.1047,0.47,0.0175),vec4(0.1047,0.0873,0.3716,0.),vec4(0.0175,0.0995,0.0953,0.),vec4(0.,0.0995,0.,0.),vec4(0.,0.0995,0.,0.),vec4(0.,0.0995,0.0953,0.),vec4(0.,0.0995,0.1823,0.),vec4(0.,0.0942,0.3716,0.),vec4(-0.4887,-0.2094,0.8755,0.),vec4(-1.1868,-0.6283,1.1314,0.),vec4(-1.7104,-0.7505,1.2238,0.),vec4(-1.9897,-0.2094,1.2238,0.),vec4(-2.234,0.4887,1.2238,0.),vec4(-2.2166,0.7679,1.2238,0.),vec4(-1.9897,0.733,1.1939,0.),vec4(-1.693,0.576,1.1314,0.),vec4(-1.4486,0.3316,1.361,0.),vec4(-1.309,0.0873,1.4351,0.),vec4(-1.2915,0.0175,1.1632,0.),vec4(-1.2566,0.0175,0.7419,0.),vec4(-0.9774,0.0349,0.4055,0.0175),vec4(-0.2443,0.0524,0.2624,0.0524),vec4(0.2094,0.0698,0.2231,0.0698),vec4(0.3491,0.0873,0.2231,0.0698));
-const vec4 MB[34]=vec4[34](vec4(0.,0.0064,0.,0.),vec4(0.,0.,0.,0.),vec4(0.0073,-0.0091,0.,0.),vec4(0.0658,0.,0.,0.),vec4(0.1485,0.,0.,0.),vec4(0.0768,0.0112,0.,0.),vec4(0.,0.0066,0.0074,0.),vec4(-0.0728,0.,0.0104,-0.0031),vec4(-0.0676,0.,0.0074,-0.0032),vec4(-0.0719,-0.0075,0.0155,-0.0041),vec4(-0.0597,-0.0086,0.,-0.0053),vec4(-0.0337,0.,-0.057,0.),vec4(-0.011,0.,-0.0563,0.),vec4(0.,0.,0.,0.),vec4(0.,0.,0.,0.),vec4(0.,0.,0.0276,0.),vec4(0.,0.,0.03,0.),vec4(0.,-0.0038,0.1196,0.),vec4(-0.1982,-0.1234,0.1308,0.),vec4(-0.1855,-0.0768,0.0393,0.),vec4(-0.1068,0.,0.,0.),vec4(-0.0753,0.2124,0.,0.),vec4(0.,0.1509,0.,0.),vec4(0.011,0.,0.,0.),vec4(0.0752,-0.0219,-0.0188,0.),vec4(0.0726,-0.0525,0.,0.),vec4(0.0603,-0.084,0.0526,0.),vec4(0.0124,-0.0495,0.,0.),vec4(-0.0021,0.,-0.1394,0.),vec4(0.0295,0.,-0.1697,0.),vec4(0.2416,0.0082,-0.1058,0.013),vec4(0.3113,0.0079,-0.0326,0.0136),vec4(0.1379,0.0092,0.,0.),vec4(0.,0.0064,0.,0.));
-const float RISE=3000.;                      // de un mar de nubes al siguiente: cinco vueltas. Es lo que se sube en cada bucle
-// Camina por la rampa. A mitad de camino está en un puente, adentro. Al final es la misma, un mar de nubes más arriba.
+const vec4 KA[34]=vec4[34](vec4(-892.71,498.,324.92,-.223),vec4(-890.42,499.5,331.14,-.223),vec4(-893.23,504.,332.19,-.223),vec4(-931.47,518.,335.35,-.223),vec4(-1069.71,540.,364.16,-.223),vec4(-1441.89,548.,413.46,-.223),vec4(-2138.22,530.,224.74,-.223),vec4(-2752.89,480.,-737.63,-.223),vec4(-2521.63,465.,-1970.12,-.223),vec4(-1797.31,470.,-2767.61,-.223),vec4(-973.4,490.,-2995.83,-.223),vec4(-329.05,540.,-2679.87,-.223),vec4(-15.,613.,-1930.,-.223),vec4(0.,691.4,-1160.,-.223),vec4(0.,739.4,-680.,-.223),vec4(0.,771.4,-360.,-.248),vec4(0.,786.4,-210.,-.261),vec4(0.,797.4,-100.,-.261),vec4(72.,848.,-108.,-.274),vec4(160.,950.,-55.,-.274),vec4(200.,1120.,30.,-.274),vec4(212.,1370.,62.,-.274),vec4(186.,1720.,105.,-.274),vec4(152.,2130.,118.,-.274),vec4(122.,2540.,102.,-.274),vec4(100.,3000.,80.,-.274),vec4(70.,3385.,75.,-.274),vec4(-150.,3470.,90.,-.261),vec4(-480.63,3491.,137.82,-.248),vec4(-711.33,3491.7,203.97,-.236),vec4(-854.66,3492.5,248.3,-.223),vec4(-895.,3495.,287.35,-.223),vec4(-895.67,3497.,313.66,-.223),vec4(-892.71,3498.,324.92,-.223));
+const vec4 MA[34]=vec4[34](vec4(.84,.322,2.282,0.),vec4(0.,.401,.242,0.),vec4(-1.547,2.323,-.08,0.),vec4(-21.176,5.889,1.987,0.),vec4(-62.874,4.4,13.551,0.),vec4(-120.894,0.,0.,0.),vec4(-144.098,-7.23,-83.037,0.),vec4(0.,-5.69,-209.068,0.),vec4(87.717,0.,-200.918,0.),vec4(200.424,2.292,-118.604,0.),vec4(207.436,9.066,0.,0.),vec4(128.986,16.404,150.704,0.),vec4(9.429,22.424,229.337,0.),vec4(0.,18.533,185.327,0.),vec4(0.,11.117,111.171,0.),vec4(0.,6.112,61.12,-.007),vec4(0.,4.152,41.523,0.),vec4(0.,0.,0.,0.),vec4(28.167,21.735,0.,0.),vec4(18.624,38.105,25.858,0.),vec4(7.051,58.989,16.23,0.),vec4(0.,85.94,9.508,0.),vec4(-10.027,111.538,8.171,0.),vec4(-9.064,119.338,0.,0.),vec4(-8.575,113.969,-6.166,0.),vec4(1.223,121.81,-3.056,0.),vec4(-18.333,60.323,0.,0.),vec4(-98.586,8.406,9.125,.005),vec4(-101.747,.592,22.905,.004),vec4(-77.704,-.497,23.26,.006),vec4(-38.586,.765,17.411,0.),vec4(-.732,1.145,15.855,0.),vec4(0.,.758,9.324,0.),vec4(.84,.322,2.282,0.));
+const vec4 KB[34]=vec4[34](vec4(.3491,.0873,.2231,.0698),vec4(.3491,.1047,.2231,.0698),vec4(.3665,.0873,.2231,.0698),vec4(.4712,.0524,.2231,.0698),vec4(.9076,.0524,.2231,.0698),vec4(1.4312,.0873,.2231,.0873),vec4(1.6057,.1396,.2624,.0873),vec4(1.2741,.1571,.3001,.0698),vec4(.8727,.1571,.3716,.0524),vec4(.5411,.1396,.4055,.0349),vec4(.2793,.1047,.47,.0175),vec4(.1047,.0873,.3716,0.),vec4(.0175,.0995,.0953,0.),vec4(0.,.0995,0.,0.),vec4(0.,.0995,0.,0.),vec4(0.,.0995,.0953,0.),vec4(0.,.0995,.1823,0.),vec4(0.,.0942,.3716,0.),vec4(-.4887,-.2094,.8755,0.),vec4(-1.1868,-.6283,1.1314,0.),vec4(-1.7104,-.7505,1.2238,0.),vec4(-1.9897,-.2094,1.2238,0.),vec4(-2.234,.4887,1.2238,0.),vec4(-2.2166,.7679,1.2238,0.),vec4(-1.9897,.733,1.1939,0.),vec4(-1.693,.576,1.1314,0.),vec4(-1.4486,.3316,1.361,0.),vec4(-1.309,.0873,1.4351,0.),vec4(-1.2915,.0175,1.1632,0.),vec4(-1.2566,.0175,.7419,0.),vec4(-.9774,.0349,.4055,.0175),vec4(-.2443,.0524,.2624,.0524),vec4(.2094,.0698,.2231,.0698),vec4(.3491,.0873,.2231,.0698));
+const vec4 MB[34]=vec4[34](vec4(0.,.0064,0.,0.),vec4(0.,0.,0.,0.),vec4(.0073,-.0091,0.,0.),vec4(.0658,0.,0.,0.),vec4(.1485,0.,0.,0.),vec4(.0768,.0112,0.,0.),vec4(0.,.0066,.0074,0.),vec4(-.0728,0.,.0104,-.0031),vec4(-.0676,0.,.0074,-.0032),vec4(-.0719,-.0075,.0155,-.0041),vec4(-.0597,-.0086,0.,-.0053),vec4(-.0337,0.,-.057,0.),vec4(-.011,0.,-.0563,0.),vec4(0.,0.,0.,0.),vec4(0.,0.,0.,0.),vec4(0.,0.,.0276,0.),vec4(0.,0.,.03,0.),vec4(0.,-.0038,.1196,0.),vec4(-.1982,-.1234,.1308,0.),vec4(-.1855,-.0768,.0393,0.),vec4(-.1068,0.,0.,0.),vec4(-.0753,.2124,0.,0.),vec4(0.,.1509,0.,0.),vec4(.011,0.,0.,0.),vec4(.0752,-.0219,-.0188,0.),vec4(.0726,-.0525,0.,0.),vec4(.0603,-.084,.0526,0.),vec4(.0124,-.0495,0.,0.),vec4(-.0021,0.,-.1394,0.),vec4(.0295,0.,-.1697,0.),vec4(.2416,.0082,-.1058,.013),vec4(.3113,.0079,-.0326,.0136),vec4(.1379,.0092,0.,0.),vec4(0.,.0064,0.,0.));
+const float RISE=3000.;  // de un mar de nubes al siguiente: lo que se sube en cada bucle
+// Camina por la rampa. En el medio está en un puente. Al final es la misma, un mar de nubes más arriba.
 vec3 person(float t){
  if(t>40.&&t<100.)return vec3(0.,805.,-5.);
  float k=t<60.?0.:1.,a=-1.1235+(t-120.*k)*.0013242;
@@ -65,9 +64,9 @@ vec3 person(float t){
 }
 // </camara>
 
-float T,W;               // segundo del guion. W es un tiempo que va y vuelve: cierra con el bucle
+float T,W;  // segundo del guion. W es un tiempo que va y vuelve: cierra con el bucle
 vec3 Q; vec2 GO; float STEP,GAIT;
-float JIT,MURK;          // grano de este píxel, distinto en cada cuadro, y cuánto deja ver el aire
+float JIT,MURK;  // grano de este píxel, distinto en cada cuadro, y cuánto deja ver el aire
 // Atajos del rayo que se está siguiendo: las paredes planas y la rampa salen exactas.
 bool RAY=false; vec3 RD; float IX,IV,IL,TT,TV,TI,TO,NEAR;
 
@@ -93,14 +92,14 @@ float fn(vec2 p){
 }
 float per(float x,float m){ return x-m*floor(x/m+.5); }
 
-// ---------------------------------------------------------------- la torre
+// --- la torre
 
 // Altura sobre la rampa de esta vuelta: de 0 a 600.
 float turn(vec3 p,float a){ float h=p.y-SL*a; return h-P*floor(h/P); }
-// La ranura sigue la inclinación de la luz. La de salida es apenas más chica, así el sol dibuja su marco por dentro.
+// La ranura sigue la inclinación de la luz. La de salida es más chica, así el sol dibuja su marco por dentro.
 float hole(vec3 p){ float k=p.z<0.?7.:0.; return max(abs(p.x)-BX+k,abs(per(p.y-.1*p.z-BC,P))-BH+k); }
 float gate(vec3 p,float h){ return max(abs(p.x*cos(GATE)-p.z*sin(GATE))-20.,abs(per(h-35.,P))-35.); }
-// La pared se inclina un poco hacia adentro. Los paños se numeran a lo largo de la espiral, así no hay costura.
+// La pared se inclina hacia adentro. Los paños se numeran a lo largo de la espiral: no hay costura.
 float face(float h){ return 974.-.06*(h-142.); }
 bool blank(vec3 p,float a){ return h1(vec2(floor(a*3.8197186+.5)+24.*floor((p.y-SL*a)/P)+500.,3.))<.24; }
 bool east(vec3 p){ return p.x*sin(GATE)+p.z*cos(GATE)>0.; }
@@ -142,13 +141,13 @@ float map(vec3 p){
  }
  float c=abs(per(a-.0436332,TAU/72.))*r,s;
  if(h<110.&&r>=909.5){
-  // la rampa: columnas de cien metros, vigas y una baranda
+  // la rampa: columnas de cien metros y vigas. No tiene baranda
   float w=r-910.; if(east(p))w=max(w,-max(gate(p,h),r-930.));
   d=min(w,r>990.?max(r-990.,110.-h):1e3); d=min(d,r>1000.?max(h,r-1000.):1e3); if(r<1000.)d=min(d,r>990.?h:deck(p,r,h,110.));
   d=min(d,max(c-6.,min(abs(r-982.)-8.,max(94.-h,r-999.))));
-  return min(d,max(abs(r-998.5)-.5,h-1.3));
+  return d;
  }
- // la fachada: contrafuertes cada quince grados y, entre ellos, ranuras de casi cuatrocientos metros con sus pisos. Algunos paños son ciegos
+ // la fachada: contrafuertes y, entre ellos, ranuras de casi cuatrocientos metros. Algunos paños son ciegos
  float u=per(a,TAU/24.)*r,k=face(h),t; s=abs(u-38.*clamp(floor(u/38.+.5),-2.,2.))-7.; if(blank(p,a))s=max(s,60.);
  d=max(r-k,-max(max(s,abs(h-364.)-190.),926.-r)); d=min(d,max(max(s-.2,abs(per(h,20.))-1.2),r-k+13.));
  d=min(d,max(.1308997*r-abs(u)-17.,r-k-14.));
@@ -187,28 +186,45 @@ float occ(vec3 p,vec3 n){
  return exp(-.62*a);
 }
 
-// ---------------------------------------------------------------- luz
+// --- luz
 
+// El puente que cruza la luz a la altura u: cotangente de su dirección, nivel, y cuánto se alarga al cortarlo de costado.
+vec3 sheet(float u){ float k=floor((u-BY)/P+.5),g=1.5707963-.6283185*(k-1.),s=sin(g); return vec3(cos(g)/s,BY+P*k,1./abs(s)); }
 // El sol que atraviesa la torre. Los bordes se ablandan con la distancia, como en cualquier sombra.
-float beam(vec3 p){ float e=2.+.0045*max(R-p.z,0.),k=p.z<-404.?7.:0.; return smoothstep(-e,e,BX-k-abs(p.x))*smoothstep(-e,e,BH-k-abs(per(p.y-.1*p.z-BC,P))); }
-// En la rampa y en la fachada. La luz corre hacia -z, así que un rayo entra con la misma x con la que llega: la sombra sale exacta.
+float beam(vec3 p){
+ float e=2.+.0045*max(R-p.z,0.),k=p.z<-452.?10.:3.,u=p.y-.1*p.z,s=smoothstep(-e,e,BX-k-abs(p.x))*smoothstep(-e,e,BH-k-abs(per(u-BC,P))); if(s<=0.||abs(p.z)>460.)return s;
+ vec3 b=sheet(u); float z=p.x*b.x-p.z,q=u-b.y+.1*p.x*b.x; if(z<9.*b.z)return s;  // el puente, si está entre este punto y el sol
+ float w=2.5+14.*sq(p.x*b.z/RV)+.7*b.z; e=1.+.0047*z; return s*(1.-smoothstep(-e,e,w-abs(q+w)));
+}
+// Por dónde sale la luz, siguiéndola hacia el sol, al cruzar el radio R0: ángulo, y altura sobre la rampa.
+vec2 way(vec3 p,float a,float h,float R0){ float z=sqrt(max(R0*R0-p.x*p.x,0.)),b=atan(p.x,z); return vec2(b,h+.1*(z-p.z)-SL*(b-a)); }
+// En la rampa y en la fachada. La luz corre hacia -z: un rayo entra con la misma x con la que llega, y la sombra sale exacta.
 float sunlit(vec3 p,float w){
- float r=length(p.xz),x=p.x,s=1.; if(r<890.)return beam(p);
- if(p.z<0.)return max(beam(p),smoothstep(978.,988.,abs(x)));
- float a=atan(x,p.z),h=turn(p,a),g=abs(x)/max(p.z,1.),k=sign(x);
- if(h<113.&&r>905.){
-  if(r>973.4&&abs(per(a-.0436332,TAU/72.))*r<6.4)return 1.;
-  float z=sqrt(max(964324.-x*x,0.)),d=z-p.z,b=atan(x,z),e=1.+.007*d+w*.6,H=h+.1*d-SL*(b-a); if(d<0.)return 1.;
-  return smoothstep(-e,e,110.-H)*smoothstep(-e,e,abs(per(b-.0436332,TAU/72.))*982.-6.-8.*abs(x)/max(z,1.));
+ float r=length(p.xz),y=abs(p.x),k=sign(p.x),s=1.; bool door=r>860.&&r<905.5&&east(p);
+ if(r<890.&&!door||p.z<0.&&y<905.)return beam(p);
+ float a=atan(p.x,p.z),h=turn(p,a); vec2 q;
+ if(h<113.&&(r>905.||door)){
+  float C=per(a-.0436332,TAU/72.),e,u,v;
+  if(r>973.4&&abs(C)*r<6.4)return p.z<0.?0.:smoothstep(986.,992.,y/abs(sin(a-C-k*.0811)));  // una columna: solo la tapa la de al lado
+  // ninguna columna tiene que cortar el camino
+  q=way(p,a,h,990.); if(r>=990.)return p.z<0.?0.:1.; u=r>974.?a:way(p,a,h,974.).x; v=per(.5*(u+q.x)-.0436332,TAU/72.);
+  e=1.+.007*(sqrt(max(964324.-y*y,0.))-p.z)*step(r,982.)+w*.6;
+  s=smoothstep(-e,e,110.-q.y)*smoothstep(-e,e,982.*(abs(v)-.5*abs(u-q.x))-6.);
+  // la última viga antes de salir
+  float b=.0872665*(k<0.?floor(way(p,a,h,998.).x/.0872665-.5):ceil(way(p,a,h,998.).x/.0872665-.5))+.0436332;
+  if(r<998.&&k*(a-b)*r>6.)s*=smoothstep(-e,e,94.-h-.1*(p.x/tan(b)-p.z)+SL*(b-a));
+  if(door){ q=way(p,a,h,910.); s*=smoothstep(-.3,.3,17.-abs(p.x*cos(GATE)-sqrt(max(828100.-y*y,0.))*sin(GATE)))*step(q.y,67.); }
+  return p.z<0.?s*smoothstep(909.,913.,y):s;
  }
- float f=face(h),d=f-r,e=.5+w*.6,u=per(a,TAU/24.)*r,q=.1308997*r-17.; if(h<140.||h>583.)return 1.;
- if(d<-10.||.1308997*r-abs(u)<17.9)return 1.;   // un contrafuerte
- if(d>2.&&hole(p)>14.){ float c=38.*clamp(floor(u/38.+.5),-2.,2.); s=smoothstep(-e,e,7.-abs(u-c-k*d*g))*smoothstep(-e,e,554.-h-.1*d*sqrt(1.+g*g)); }
- s*=smoothstep(-1.-e,1.+e,k*u+q-(f+14.-r)*g);
- return s*smoothstep(-1.,1.,582.-h-.1*(R-r)*sqrt(1.+g*g));
+ if(h<140.||h>583.)return p.z<0.?smoothstep(978.,988.,y):1.;
+ float f=face(h),e=.5+w*.6,B=floor(a*3.8197186+.5)*.2617994,u=(a-B)*r; if(p.z<0.)return 0.;
+ if(r>f+10.||.1308997*r-abs(u)<17.9)return 1.;  // un contrafuerte
+ if(f-r>2.&&hole(p)>14.){ q=way(p,a,h,f); s=smoothstep(-e,e,7.-abs((q.x-B)*f-38.*clamp(floor(u/38.+.5),-2.,2.)))*smoothstep(-e,e,554.-q.y); }
+ q=way(p,a,h,f+14.); s*=smoothstep(-1.-e,1.+e,k*(q.x-B)*(f+14.)+.1308997*(f+14.)-17.);
+ return s*smoothstep(-1.,1.,582.-way(p,a,h,R).y);
 }
 // La sombra de la torre sobre las nubes y el aire, con los caminos de luz que deja pasar.
-float shadow(vec3 p){ float e=6.+.004*max(-p.z,0.); return max(beam(p),p.z>0.?1.:smoothstep(-e,e,abs(p.x)-R)); }
+float shadow(vec3 p){ float e=80.+.022*max(-p.z,0.); return max(beam(p),p.z>0.?1.:smoothstep(-e,e,abs(p.x)-R)); }
 float phase(float c){ c=max(c,0.); return .045+.075*pow(.5+.5*c,4.)+.17*pow(c,14.)+.24*pow(c,80.)+.42*pow(c,900.); }
 
 // Integral de un tren de pulsos de bordes suaves: período m, medio ancho b, borde e.
@@ -227,13 +243,17 @@ float shafts(vec3 ro,vec3 rd,float s,bool in_){
   for(int i=0;i<4;i++){
    float t=a+d*(float(i)+.5),f=train(v0+v*(a+d*float(i+1)),P,152.,8.),l=abs(v)*d<.5?pulse(v0+v*t,P,152.,8.)*d:abs((f-F)/v); F=f;
    vec3 o=ro+rd*t; float r=length(o.xz);
+   // cada puente deja detrás una lámina de sombra
+   vec3 B=sheet(v0+v*t+BC); float z=o.x*B.x-o.z; if(z>0.&&z<1500.){
+    float w=2.5+14.*sq(o.x*B.z/RV)+.7*B.z,e=1.+.0047*z,q=v+.1*B.x*rd.x,m=v0+BC-B.y+.1*B.x*ro.x+w,m0=m+q*(t-.5*d),m1=m+q*(t+.5*d);
+    l=max(l-smoothstep(0.,12.,z)*(abs(q)*d<.5?d*sat((w+e-abs(m+q*t))/(2.*e)):abs((soft(m1+w,e)-soft(m1-w,e)-soft(m0+w,e)+soft(m0-w,e))/q)),0.); }
    I+=l*exp(-(in_?murk(ro,rd,min(t,TO))+.00016*max(t-TO,0.):.00016*t))*(r<R?.75:1.55*exp(-(r-R)/1700.))*(.50+1.*fn(vec2(o.z*.006+W*.03,(o.y-.1*o.z)*.013+j*.2)));
   }
  }
  return I*.333;
 }
 
-// ---------------------------------------------------------------- mar de nubes
+// --- mar de nubes
 
 float top(vec2 p,float w){
  vec2 q=p*.00165+vec2(W*.0045,W*.002);
@@ -241,7 +261,7 @@ float top(vec2 p,float w){
  float h=.52*vn(q)+.28*vn(q*2.7+5.);
  if(w<110.)h+=.15*(vn(q*6.7+vec2(9.,W*.02))-.5)*(1.-smoothstep(50.,110.,w));
  if(w<20.)h+=.080*(vn(q*17.+vec2(W*.05,3.))-.5)*(1.-smoothstep(7.,20.,w));
- return -185.+330.*h+46.*exp(-sq((length(p)-1040.)/170.));   // rompe contra la torre
+ return -185.+330.*h+46.*exp(-sq((length(p)-1040.)/170.));  // rompe contra la torre
 }
 vec4 mar(vec3 ro,vec3 rd,float a,float s,float px,float jit,out float at){
  vec3 C=vec3(0.),cp=vec3(0.); float t=a,tr=1.,D=0.,A=0.,tp=a,sp=0.,far=0.,last=-1e5,st0=1.,sh=-1.; at=1e5;
@@ -277,16 +297,18 @@ vec3 lid(vec2 p,float w){
  return mix(DIM*.70,vec3(.135,.104,.082),sat(.42+2.4*(n-m)))*(.50+.95*n);
 }
 
-// ---------------------------------------------------------------- aire
+// --- aire
 
 float lay(float y,float v,float t,float k){ float a=v*k*t; return exp(-k*max(y,-150.))*(abs(a)<1e-3?t:(1.-exp(-clamp(a,-30.,30.)))/(v*k)); }
 // Espesor del aire hasta la distancia t: parejo, y más cargado contra cada mar de nubes.
 float od(float y,float v,float t){ return .000108*t+.00036*lay(y-40.,v,t,.0045)+.00026*lay(ROOF-y,-v,t,.0042); }
-// Aire de afuera entre las distancias a y b. La sombra de la torre es una franja que se pierde detrás de ella.
+// Aire de afuera entre las distancias a y b. La sombra de la torre es una franja que queda detrás de ella.
 vec4 air(vec3 ro,vec3 rd,float a,float b){
- vec3 J=SUN*phase(dot(rd,L)),o=ro+rd*a; float s=b-a,x=abs(rd.x)<1e-5?1e-5:rd.x,p=(-R-o.x)/x,q=(R-o.x)/x,u0=max(min(p,q),0.),u1=min(max(p,q),s),z=-o.z/(abs(rd.z)<1e-5?1e-5:rd.z);
- if(rd.z>0.)u1=min(u1,z); else u0=max(u0,z);
- float e=exp(-od(o.y,rd.y,s)),k=1.-e; if(u1>u0)k-=exp(-od(o.y,rd.y,u0))-exp(-od(o.y,rd.y,u1));
+ vec3 J=SUN*phase(dot(rd,L)),o=ro+rd*a; float s=b-a,x=abs(rd.x)<1e-5?1e-5:rd.x,z=-o.z/(abs(rd.z)<1e-5?1e-5:rd.z),e=exp(-od(o.y,rd.y,s)),k=1.-e;
+ for(float j=-1.;j<2.;j++){  // tres anchos que cambian en cada cuadro: el borde queda blando
+  float r=R+130.*(j+JIT-.5),p=(-r-o.x)/x,q=(r-o.x)/x,u0=max(min(p,q),0.),u1=min(max(p,q),s); if(rd.z>0.)u1=min(u1,z); else u0=max(u0,z);
+  if(u1>u0)k-=.3333*(exp(-od(o.y,rd.y,u0))-exp(-od(o.y,rd.y,u1)));
+ }
  return vec4((DIM*1.05+vec3(.020,.014,.008)*sat(.5+.5*rd.z))*(1.-e)+J*k,e);
 }
 vec3 beyond(vec3 rd){ float m=dot(rd,L); return DIM*1.05+vec3(.020,.014,.008)*sat(.5+.5*rd.z)+SUN*(phase(m)+9.*smoothstep(.99990,.99996,m)); }
@@ -313,17 +335,19 @@ vec3 shade(vec3 p,vec3 rd,float t,float w){
  else if(r>450.)uv=abs(n.y)>.75?vec2(r,dot(p.xz,vec2(-o.z,o.x))):vec2(r,p.y);
  else uv=abs(n.y)>.75?p.xz:k>.6?vec2(a*RV,p.y):vec2(r,p.y);
  c=stone(uv,v,r>880.&&!pas?7.:5.);
- float st=0.; if(r>909.&&n.y>.75&&h<3.&&!pas){
-  float g=dot(rd.xz,vec2(o.z,-o.x)),f=g>.05?.1/(.1+max(-rd.y/g,0.)):0.,x=fract(a*286.4789),q=v*.30/max(g,.2)+.004; n=vec3(0.,1.,0.);
+ float st=0.,tr=-1.; if(r>909.&&n.y>.75&&h<3.&&!pas){
+  float g=dot(rd.xz,vec2(o.z,-o.x)),f=g>.05?.1/(.1+max(-rd.y/g,0.)):0.,x=fract(a*286.4789),q=v*.30*max(abs(g),.15)+.004; n=vec3(0.,1.,0.);
   st=mix(smoothstep(1.-f-q,1.-f+q,x)*smoothstep(1.+q,1.,x)+smoothstep(q,0.,x)*.5,f,smoothstep(.25,.8,q)); c*=mix(1.,.80,st);
+  // la parte de la huella que no tapa el escalón que sigue. En rigor sería solo el borde: acá se la ayuda
+  float m=sat(1.-SL*abs(p.x)/(r*r)/.17)*(1.-f); tr=.24*mix(smoothstep(m+q,m-q,x)+.5*smoothstep(1.-q,1.,x),m/max(1.-f,.05),smoothstep(.25,.8,q));
  }
- float d=st>0.||h<3.&&n.y>.99&&r>909.&&!pas?.155:dot(n,L); if(r>397.&&r<450.&&d<.5)d=0.; float S=d>0.&&!pas&&(r>905.||r<450.)?sunlit(p+n*.3,v):0.;
+ float d=tr<0.?dot(n,L):tr; if(r>397.&&r<450.&&d<.5)d=0.; float S=d>0.&&(pas||r>905.||r<450.)?sunlit(p+n*.3,v):0.;
+ vec2 U=p.xz-Q.xz; if(S>0.&&U.y<0.&&U.y>-80.&&abs(U.x)<1.2&&p.y-Q.y-.1*U.y<1.75&&p.y>Q.y-9.){ float e=.06+.0085*abs(U.y)+v*.5; S*=1.-.94*min(1.,.2/e)*(1.-smoothstep(max(.2-e,0.),.2+e,abs(U.x)))*smoothstep(-80.,-45.,U.y); }
  if(r>880.&&!pas){
   // afuera: el cielo que entra de costado y lo que sube de las nubes
   float z=.5+.5*o.z,q=h<113.&&r<991.?.62:.42; E=mix(DIM*1.10,vec3(.112,.100,.092),z*z)*(q+(1.-q)*sat(dot(n,o)))*ao;
-  E+=(1.-abs(n.y))*0.+max(-n.y,0.)*mix(DIM*.6,vec3(.085,.062,.044),z)*ao;
+  E+=max(-n.y,0.)*mix(DIM*.6,vec3(.085,.062,.044),z)*ao;
   if(h<113.&&r<991.&&p.z>0.)E+=(SUN*.040*(.4+.6*sat(1.-(r-910.)/90.))+vec3(.016,.016,.017))*ao;
-  vec2 u=p.xz-Q.xz; if(d>0.&&u.y<0.&&u.y>-22.&&abs(u.x)<.8)S*=1.-.9*(1.-smoothstep(.14,.24+v*.5-u.y*.006,abs(u.x)))*(1.-smoothstep(1.6,1.9,p.y-Q.y-u.y*.1));
  }else if(r>450.){
   // el espesor del muro: la luz entra por las dos puntas
   E=(pas||east(p)&&hole(p)>4.?(vec3(.030,.026,.023)*exp(-(910.-r)/50.)+vec3(.082,.073,.064)*exp(-(910.-r)/330.)+vec3(.012,.011,.010)*exp(-(r-420.)/120.)):(mix(DIM,vec3(.11,.095,.08),step(0.,p.z))*.9*exp(-(960.-r)/110.)+SUN*.034))*(.35+.65*ao);
@@ -332,16 +356,16 @@ vec3 shade(vec3 p,vec3 rd,float t,float w){
  return c*E;
 }
 
-// ---------------------------------------------------------------- la persona
+// --- la persona
 
-// Alguien con una túnica larga, visto desde lejos: hombros, capucha y una tela que el viento lleva hacia un lado.
-// right: hacia la derecha de quien mira. w: desenfoque, en metros. Devuelve cuánto cubre y hacia qué lado mira la tela. GAIT: 1 camina, 0 está quieta.
+// Alguien con túnica, de lejos.
+// right: la derecha de quien mira. w: desenfoque. Devuelve cuánto cubre y hacia qué lado mira la tela.
 vec2 figure(vec2 p,float w,vec2 right){
  float y=p.y-.015*cos(STEP*2.)*GAIT; if(abs(p.x)>1.||y>2.1||y<-.2)return vec2(0.);
  float a=dot(GO,right),b=sqrt(max(1.-a*a,0.)),v=dot(vec2(-.60,-.80),right),h=sat(y/1.4),x=p.x-(.035*a+.022*sin(STEP)*GAIT*b)*h-.03*v*(1.-h);
  // medio ancho: ruedo, cintura, hombros
  float c=mix(.215,.155,smoothstep(.10,1.02,y)); c=mix(c,.205,smoothstep(1.00,1.34,y)); c=c*mix(.74,1.,b)+.05*abs(sin(STEP)*GAIT*a)*(1.-h);
- float t=v*x>0.?abs(v)*(.07+.15*smoothstep(1.25,.25,y)*(.72+.28*sin(W*2.4-y*4.6))):0.;   // la tela que vuela
+ float t=v*x>0.?abs(v)*(.07+.15*smoothstep(1.25,.25,y)*(.72+.28*sin(W*2.4-y*4.6))):0.;  // la tela que vuela
  float q=x/(c+t),d=(abs(x)-c-t)*.94; d=max(d,y-1.44+1.1*max(abs(x)-.05,0.)); d=max(d,.055+.025*sin(x*13.+STEP)-y);
  float k=length(vec2(x-.02*a,y-1.60)*vec2(1.10,.84))-.112,m=max(.09-abs(d-k),0.)/.09; d=min(d,k)-m*m*.0225;
  d=min(d,length((vec2(x-.075*b-.22*sin(STEP)*GAIT*a,y-.05-.05*GAIT*max(cos(STEP),0.)))*vec2(1.,1.5))-.055);
@@ -359,9 +383,9 @@ vec4 alone(vec3 ro,vec3 rd,float s,float px,out float at){
  return o;
 }
 
-// ---------------------------------------------------------------- escena
+// --- escena
 
-// Bancos de niebla que cruzan por delante de la torre y dan la escala. Salen del cruce con un plano, así que no dejan grano.
+// Bancos de niebla que cruzan por delante de la torre y dan la escala: son planos con ruido.
 vec4 veil(vec3 ro,vec3 rd,float s,float y,float dens){
  float h=y-ro.y,k=h/(abs(rd.y)<1e-4?1e-4:rd.y); if(k<=0.||k>min(s,9000.))return vec4(0.);
  vec2 q=ro.xz+rd.xz*k; float r=length(q),n; if(r<R)return vec4(0.); float S=max(smoothstep(500.,1600.,abs(q.x)),smoothstep(-700.,500.,q.y));
@@ -385,12 +409,12 @@ vec3 trace(vec3 ro,vec3 rd,float px,float jit,out float depth){
  }
  float s=min(hit?t:FAR,out_?FAR:TO);
  if(!out_&&C<900.){
-  // el pozo: bruma pareja, y el mar de nubes cuando se lo cruza. Lo enciende el camino de luz que lo roza
+  // el pozo: bruma pareja, y el mar de nubes cuando se lo cruza
   float D=murk(ro,rd,s)*smoothstep(900.,760.,C),e=exp(-D),z=rd.y>0.?max(ROOF+20.-ro.y,0.)/max(rd.y,1e-4)*smoothstep(40.,260.,ro.y):max(ro.y-30.,0.)/max(-rd.y,1e-4),x=ro.x+rd.x*min(z,TV>0.?TV:0.);
   c=c*e+(1.-e)*mix(vec3(.0070,.0078,.0092),(DIM*.10+SUN*.021/(1.+sq(x/170.)))*(.80+.40*fn(vec2(atan(rd.x,rd.z)*2.2,rd.y*3.+W*.03))),smoothstep(.8,5.,D)); MURK=min(MURK,e);
  }
  if(C>640.&&C<1300.){
-  // la rampa: láminas de luz entre las columnas. Se junta solo en el tramo del rayo que corre por la galería
+  // la rampa: láminas de luz entre las columnas, en el tramo del rayo que corre por la galería
   float A=max(dot(rd.xz,rd.xz),1e-7),B=dot(ro.xz,rd.xz),h=B*B-A*(C*C-829921.),u=C<911.?(-B+sqrt(max(h,0.)))/A:out_?TI:0.,e=min(min(s,TO)-u,430.),k=smoothstep(640.,780.,C)*smoothstep(1300.,1080.,C);
   if(e>0.){
    float d=e/14.,I=0.,q=exp(-.0011*d),g=1.; for(int i=0;i<14;i++){ vec3 p=ro+rd*(u+d*(float(i)+jit)); I+=g*(length(p.xz)>911.?sunlit(p,1.):0.); g*=q; }
@@ -446,7 +470,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
  float depth,jit=fract(52.9829189*fract(dot(fragCoord,vec2(.06711056,.00583715)))+SEED); vec3 rd=normalize(M*vec3(uv,f));
  JIT=jit; MURK=1.; vec3 c=trace(ro,rd,S/f,jit,depth)*X;
 #ifdef HOST
- fragColor=vec4(min(c,vec3(60.)),MURK<.45?-depth:depth);   // donde manda la niebla se promedian vecinos
+ fragColor=vec4(min(c,vec3(60.)),MURK<.45?-depth:depth);  // donde manda la niebla se promedian vecinos
 #else
  fragColor=vec4(grade(c*(1.-.35*dot(uv,uv))),1.);
 #endif
@@ -507,15 +531,15 @@ vec3 history(vec2 uv){           // Catmull-Rom en cinco lecturas: no se ablanda
 void main(){
  vec2 low=vec2(textureSize(now,0)),q=gl_FragCoord.xy*low/iResolution.xy-iJitter;
  ivec2 top=ivec2(low)-1,p=clamp(ivec2(floor(q)),ivec2(0),top);
- vec2 o=q-vec2(p)-.5;                          // de la muestra más cercana a este punto, en píxeles de la escena
- float R=iResolution.x/low.x;                  // cuántas veces más grande es la pantalla
+ vec2 o=q-vec2(p)-.5;  // de la muestra más cercana a este punto, en píxeles de la escena
+ float R=iResolution.x/low.x;  // cuántas veces más grande es la pantalla
  vec4 c=texelFetch(now,p,0);
- bool haze=c.a<0.; c.a=abs(c.a);               // la escena puede pedir que se promedien vecinos antes que buscar detalle
+ bool haze=c.a<0.; c.a=abs(c.a);  // la escena puede pedir que se promedien vecinos antes que buscar detalle
  vec3 a=vec3(0.),b=vec3(0.),wide=vec3(0.),fine=vec3(0.);
  float near=1e9,sw=0.,sf=0.;
  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
   vec4 s=texelFetch(now,clamp(p+ivec2(x,y),ivec2(0),top),0);
-  if(!(s.r+s.g+s.b<1e6))s.rgb=vec3(0.);        // un valor roto no puede quedar en la historia
+  if(!(s.r+s.g+s.b<1e6))s.rgb=vec3(0.);  // un valor roto no puede quedar en la historia
   vec3 k=squash(s.rgb); vec2 g=vec2(x,y)-o;
   float r=dot(g,g),u=exp(-2.3*r),v=exp(-2.3*r*R*R);
   a+=k; b+=k*k; near=min(near,abs(s.a));
@@ -526,13 +550,13 @@ void main(){
  vec3 ro,r1; mat3 M,N;
  look=iLook; camera(iTime,ro,M,f,sun);
  look=iLast; camera(iBefore,r1,N,g,sun);
- float lap=iBefore>iTime+60.?RISE:0.; r1.y-=lap;   // al cerrar el bucle todo está un mar de nubes más arriba
+ float lap=iBefore>iTime+60.?RISE:0.; r1.y-=lap;  // al cerrar el bucle todo está más arriba
  // En un borde manda lo que está adelante; en una pared rasante, el propio píxel.
  float depth=near<c.a*.90?near:c.a;
  vec3 d=normalize(M*vec3((gl_FragCoord.xy-.5*iResolution.xy)*S,f)),w=ro+d*depth;
  // La persona camina: ella y su sombra se buscan donde estaban en el cuadro anterior.
  vec3 q1=person(iTime),q0=person(iBefore)-vec3(0.,lap,0.),e1=w-q1; bool walks=length(q1.xz-q0.xz)>1e-4;
- if(walks&&(e1.y>.10?length(e1.xz)<1.3&&e1.y<2.4:e1.z<.5&&e1.z>-20.&&abs(e1.x)<.8&&e1.y>-4.))w-=q1-q0;
+ if(walks&&(e1.y>.10?length(e1.xz)<1.3&&e1.y<2.4:e1.z<.5&&e1.z>-32.&&abs(e1.x)<.8&&e1.y>-4.))w-=q1-q0;
  vec3 v=transpose(N)*(w-r1);
  vec2 uv=v.xy/max(v.z,1e-3)*g/S/iResolution.xy+.5;
  float keep=iKeep*step(.01,v.z)*step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
@@ -544,7 +568,7 @@ void main(){
  h=clamp(h,a-e,a+e);
  float still=length((uv-gl_FragCoord.xy/iResolution.xy)*iResolution.xy)/R;
  float add=1.-mix(.965,.92,clamp(still*.25,0.,1.));
- // Alrededor de ella la historia se renueva antes, para que no deje estela, y se promedian vecinos, para que no quede punteada.
+ // Alrededor de ella la historia se renueva antes, para que no deje estela.
  if(length(cross(q1+vec3(0.,.9,0.)-ro,d))<1.5){ add=max(add,.12); if(walks){ fine=mix(fine,wide,.8); sf=max(sf,.8); } }
  // Pesa según qué tan cerca cayó la muestra. En promedio aporta lo mismo que sin aumento.
  if(!haze)add=min(add*max(1.,.73*R*R),.75)*min(1.,sf);
@@ -621,7 +645,7 @@ function pass(o,t,w,h,inputs){
 const draw=()=>gl.drawArrays(gl.TRIANGLES,0,3);
 
 // Guion. Mismos tiempos que el shader.
-const LOOP=120,acts=[0,12,21,33,43,50,57,65,75,84,94,103,111];   // la escalinata, la salida, la torre, el mar de nubes, el sol se tapa, los caminos de luz, la ranura, la persona contra el sol, el puente, el pozo, las nubes, la puerta, el pasaje
+const LOOP=120,acts=[0,12,21,33,43,50,57,65,75,84,94,103,111];
 const query=new URLSearchParams(location.search);
 const PACE=Math.min(3,Math.max(.25,parseFloat(query.get('ritmo'))||1));
 let seconds=(parseFloat(location.hash.slice(1))||0)%LOOP;
@@ -656,8 +680,8 @@ function probe(){
  const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
  if(f)setTimeout(()=>{if(gl.isContextLost())return;if(gl.getSyncParameter(f,gl.SYNC_STATUS)===gl.SIGNALED)idle++;gl.deleteSync(f)},goalMs()*.55);
 }
-// Sonido. Viento entre las columnas, un coro oscuro y, debajo de todo, una nota que sube y no llega nunca:
-// son octavas que suben juntas, y mientras las de arriba se apagan entran otras por abajo. Se calcula en el navegador y sigue al guion.
+// Sonido. Viento, un coro oscuro y una nota que sube y no llega nunca: son octavas que suben juntas, y mientras las de
+// arriba se apagan entran otras por abajo. Se calcula en el navegador y sigue al guion.
 let audio=null,muted=false,past0=0;
 const ramp=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const bump=(a,b,c,d,x)=>ramp(a,b,x)*(1-ramp(c,d,x));
@@ -735,7 +759,7 @@ function mix(T){
  const stair=1-bump(11,18,111,116,T),sky=bump(12,20,50,58,T),dark=bump(41,48,55,61,T),slot=bump(54,58,63,67,T),alone=bump(62,67,72.5,76,T),well=bump(73,78,99,104,T),rise=bump(76,95,97.5,101.5,T),door=bump(100,105,111,116,T);
  set(audio.out.gain,muted||paused||document.hidden?0:.54,.15);
  set(audio.low.g,.026*stair+.030*sky+.018*dark+.036*slot+.010*alone+.034*well+.012*rise+.026*door);set(audio.low.f,95+40*dark+70*slot+60*rise);
- // la subida. Una octava cada cuarenta segundos: al cerrar el bucle dio tres vueltas justas
+ // la subida: una octava cada cuarenta segundos
  const lived=T-past0;if(lived>0&&lived<1)audio.turn=(audio.turn+lived/40)%7;
  const push=.010*stair+.020*sky+.030*dark+.050*slot+.007*alone+.054*well+.064*rise+.016*door,mid=2.7+.5*dark+1.1*rise;
  set(audio.veil,420+500*slot+1500*rise,.8);
