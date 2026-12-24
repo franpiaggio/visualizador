@@ -4,7 +4,7 @@
 
 [<img src="cover.jpg" alt="El desierto de pilares con los colores de las normales, la tormenta al fondo y el código del shader en la esquina" width="100%">](https://franpiaggio.github.io/visualizador/losa/codigo/)
 
-Losa con su propio código en pantalla. Abajo a la derecha sube el fragmento que dibuja lo que se está viendo, con algunos valores en vivo. En la duna, la persona y los pilares, una línea fina marca en la imagen de qué habla el código y le pone nombre. Arranca saliendo al desierto, con la tormenta al fondo. A los tres segundos la imagen se abre por capas, y después se vuelve a armar.
+Losa con su propio código en pantalla. Abajo a la derecha sube el fragmento que dibuja lo que se está viendo, con algunos valores en vivo. Arranca saliendo al desierto, con la tormenta al fondo. A los tres segundos la imagen se abre por capas, y después se vuelve a armar.
 
 El shader es el de [Losa](../), sin cambios. Está copiado en [`dune.glsl`](dune.glsl). `iTime` es el segundo del guion. Lo que se ve en pantalla son extractos: los mismos nombres y números, con menos casos.
 
@@ -46,5 +46,5 @@ La página empieza en el segundo 31,4 del guion. Lo de abajo de la losa viene de
 
 Las piezas de Hormigón comparten las funciones base (`map`, `march`, `normalAt`, `occ`, `shade`, `trace`, `camera`, `grade`) y la tabla de la cámara. En [`index.html`](index.html) hay que copiar los estilos, el `<aside>`, los programas de las capas y el bloque `codigo`, y escribir dos cosas nuevas:
 
-- **El bloque `guion`:** qué capas pasan, en qué segundo, qué fragmentos se muestran y, si hace falta, a qué punto de la escena apuntan y con qué nombre.
+- **El bloque `guion`:** qué capas pasan, en qué segundo y qué fragmentos se muestran.
 - **El bloque `capas`:** cómo se muestra cada resultado intermedio, y en qué línea de esa escena se guarda.

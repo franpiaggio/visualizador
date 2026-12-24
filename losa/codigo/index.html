@@ -22,10 +22,6 @@ canvas{position:relative;opacity:0;transition:opacity .5s ease-out}
 aside{--sol:#ffd6a3;--arena:#d0b48c;--m:clamp(18px,2.4vw,40px);--b:clamp(22px,3.4vh,40px);position:fixed;inset:0;overflow:hidden;pointer-events:none;color:#e6dfd3;font:400 clamp(10.2px,8.6px + .4vw,14px)/1.62 ui-monospace,"SF Mono",SFMono-Regular,Menlo,"Cascadia Code",Consolas,"Roboto Mono","DejaVu Sans Mono",monospace;text-shadow:0 0 3px rgba(8,7,6,.85),0 0 14px rgba(8,7,6,.65);-webkit-text-size-adjust:none;text-size-adjust:none}
 aside[hidden]{display:none}
 aside::before{content:"";position:absolute;right:0;bottom:0;width:min(100%,82ch);height:34em;background:radial-gradient(100% 100% at 100% 100%,rgba(9,8,7,.52),rgba(9,8,7,.34) 45%,rgba(9,8,7,.10) 78%,transparent)}
-#hilo>*{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}
-#hilo i{width:100px;height:3px;margin-top:-1.5px;transform-origin:0 50%;background:linear-gradient(transparent 1px,var(--sol) 1px,var(--sol) 2px,transparent 2px)}
-#hilo b{border:1px solid var(--sol);border-radius:50%}
-#hilo em{font-style:normal;line-height:1;margin-top:-.5em;color:var(--sol);white-space:pre}
 #pie{position:absolute;right:calc(env(safe-area-inset-right) + var(--m));bottom:calc(env(safe-area-inset-bottom) + var(--b));width:46ch;max-width:calc(100vw - 36px)}
 #pie header{display:flex;align-items:center;gap:1.4ch;height:1.62em;margin-bottom:.4em;font-size:.86em;color:#cdc3b3;white-space:pre;font-variant-numeric:tabular-nums;will-change:opacity}
 #pie header i{flex:1;height:1px;background:currentColor;opacity:.35}
@@ -43,7 +39,7 @@ figcaption{position:absolute;left:0;top:calc(100% + .3em);font-size:.78em;line-h
 #corte{width:100%;aspect-ratio:16/9;margin-bottom:2.2em;outline:1px solid rgba(255,214,163,.30);opacity:0;will-change:opacity}
 #minis{position:absolute;left:calc(env(safe-area-inset-left) + var(--m));bottom:calc(env(safe-area-inset-bottom) + var(--b) + 1.4em);display:flex;gap:10px}
 #minis figure{width:min(150px,calc((100vw - 46ch - 2*var(--m) - 110px)/7));aspect-ratio:var(--forma,16/9);outline:1px solid rgba(255,214,163,.26);opacity:0;will-change:opacity}
-html:not(.lista) :is(#corte,#minis,#hilo){visibility:hidden}
+html:not(.lista) :is(#corte,#minis){visibility:hidden}
 /* Teléfono acostado: el corte va arriba a la izquierda, sobre el cielo. */
 @media(max-height:560px) and (min-aspect-ratio:1/1){#corte{position:fixed;left:calc(env(safe-area-inset-left) + var(--m));top:calc(env(safe-area-inset-top) + 16px);width:auto;height:34vh;margin:0}}
 /* En vertical el cielo queda vacío mientras pasan las capas: ahí van el corte y los cuadros chicos. */
@@ -63,7 +59,6 @@ html:not(.lista) :is(#corte,#minis,#hilo){visibility:hidden}
 <canvas aria-label="dune.glsl, a shader with its code on screen. Plays by itself. Drag to look around. Tap to turn the sound on or off. Space pauses. C hides the code."></canvas>
 <p hidden>WebGL 2 is not available in this browser.</p>
 <aside aria-hidden="true">
-<div id="hilo"><i></i><i></i><b></b><em></em></div>
 <div id="minis"></div>
 <div id="pie">
 <figure id="corte"><figcaption>one ray, seen from the side</figcaption></figure>
@@ -762,10 +757,12 @@ ${anotar(scene,
 ${document.getElementById('capas').textContent}`;
 // 6. La misma salida que el paso 4 y encima la línea del barrido: los puntos que están justo a esa distancia de la cámara.
 const barridoCode=finishCode.replace('uniform float iFrame;','uniform float iFrame,iOnda[8];').replace(' float l=dot(c,vec3(.3,.6,.1))',` // la línea pasa por donde el barrido queda entre este píxel y sus vecinos: así también dibuja las siluetas
+ if(iOnda[0]>0.){
  float z=log(max(texture(now,uv).a,1.)),z0=z,z1=z,r=0.;
  for(int i=0;i<4;i++){ vec2 o=i<2?vec2(d.x*float(i*2-1),0.):vec2(0.,d.y*float(i*2-5)); float y=mix(z,log(max(texture(now,uv+o).a,1.)),.62); z0=min(z0,y); z1=max(z1,y); }
  for(int i=0;i<8;i++)if(i!=1&&iOnda[i]>1.&&iOnda[i]<9e5){ float R=log(iOnda[i]); r=max(r,max(.95*(1.-smoothstep(0.,1.,max(z0-R,R-z1)/clamp(z1-z0,.0009,.02))),R>z?.20*exp((z-R)*22.):0.)); }
  c=mix(c,vec3(1.,.90,.74),r);
+ }
  float l=dot(c,vec3(.3,.6,.1))`);
 // 7. Los cuadros chicos.
 const miniCode=head+`uniform sampler2D now;
@@ -873,7 +870,6 @@ const tormenta=T=>{const u=54.6-(T<62?T:T-LOOP);return 460+u*(90+4.35*Math.abs(u
 const sombra=T=>tormenta(T)-1.04552*(500+400*suave(31,48,T));
 const vuelve=T=>{const v=82.5-T;return 460+v*(150+6*Math.abs(v))};
 const rayo2=T=>{const g=u=>u<0?0:suave(0,.12,u)*Math.exp(-u*4.5)+.8*suave(.26,.4,u)*Math.exp(-Math.max(u-.3,0)*3.2);return Math.max(g(T-59.3),g(T-62.4))};
-const ella=T=>{const s=Math.max(T<60?54-T:174-T,1),b=19*Math.sin(s*.04+.5)*s/(s+36);return [-.6*s+.8*b,50-.31*Math.sqrt(s*s+90),-.8*s-.6*b+30]};
 const metros=x=>Math.round(x).toLocaleString('en-US')+' m';
 // Cuánta luz hay para leer: con la tormenta el texto también queda en penumbra, y los relámpagos lo encienden.
 const claridad=T=>1-.42*suave(50.5,57,T)*(1-suave(66,82,T))+.42*Math.min(1,rayo2(T));
@@ -887,8 +883,7 @@ const float LOOP = 120.;
 const float H0 = 400., H1 = 480.;
 const vec3  SUN = vec3(1., .84, .64);
 const vec3  L   = vec3(0., .691, .723);`;
-// Las partes. de y a: entre qué segundos manda. mira y nombre: el punto de la escena que señala la línea, y cómo se llama. Solo van donde
-// hay una cosa concreta para señalar.
+// Las partes. de y a: entre qué segundos manda.
 // Son extractos: los mismos números y nombres del shader, con menos casos. En «@» va un valor en vivo.
 const partes=[
 {de:.5,a:5.1,codigo:`
@@ -898,7 +893,7 @@ vec2  o = vec2(.29, .96)*.065*cos(a);
 n = normalize(n + vec3(o.x, 0., o.y));
 c = vec3(.262, .226, .182)
     *(.8 + .24*n0 + .14*(n1 - .5));`},
-{de:5.3,a:10.6,mira:()=>[4,38.3,12],nombre:'dune',codigo:`
+{de:5.3,a:10.6,codigo:`
 // the dune
 float low(vec2 q){
   float h = .55*dunes(q);
@@ -907,7 +902,7 @@ float low(vec2 q){
   h = smax(h, 46.-.31*s-.46*abs(t), 9.);
   return h;
 }`},
-{de:10.8,a:16.9,mira:T=>ella(T),nombre:'person',radio:13,vivo:[T=>(.8*Math.sin(2*Math.PI*.9*T)).toFixed(2)],codigo:`
+{de:10.8,a:16.9,vivo:[T=>(.8*Math.sin(2*Math.PI*.9*T)).toFixed(2)],codigo:`
 vec2 figure(vec2 p, float w){
   float k = .8*sin(STEP); @
   vec2 f0 = vec2( .40*k, .05);
@@ -1047,7 +1042,7 @@ float y = dot(f, side) - bend(s);
 if(abs(y) < 2. && s > r)
   c *= 1. - .42*(1.-smoothstep(.16, .30,
              abs(abs(y) - .12)));`},
-{de:93.4,a:99.4,mira:()=>[-194,134,-266],nombre:'pillar',codigo:`
+{de:93.4,a:99.4,codigo:`
 // pillars
 float m = max(a.x, a.y);
 float k = floor((m + p.y - 122.)/50.);
@@ -1083,7 +1078,7 @@ void camera(float t, out vec3 ro){
 // El código en pantalla. Es igual para cualquier pieza que tenga estas funciones y la tabla de la cámara.
 // Todo sale del segundo del guion, así que se puede pausar, saltar o filmar cuadro por cuadro.
 // En cada cuadro solo se tocan transform y opacity: el navegador no vuelve a acomodar ni a pintar la página, y así no hay tirones.
-const aside=document.querySelector('aside'),cabeza=document.querySelector('#pie header'),hora=cabeza.querySelector('span'),ventana=document.getElementById('lineas'),cinta=document.getElementById('cinta'),marco=document.getElementById('corte'),[tramo1,tramo2,aro,rotulo]=document.getElementById('hilo').children;
+const aside=document.querySelector('aside'),cabeza=document.querySelector('#pie header'),hora=cabeza.querySelector('span'),ventana=document.getElementById('lineas'),cinta=document.getElementById('cinta'),marco=document.getElementById('corte');
 const poner=(el,k,v)=>{if(el[k]!==v)el[k]=v};
 const nitido=(el,x)=>{x=Math.round(x*200)/200;if(el.alfa!==x){el.alfa=x;el.style.opacity=x}};
 const mover=(el,t)=>{if(el.donde!==t){el.donde=t;el.style.transform=t}};
@@ -1109,20 +1104,14 @@ const ritmo=T=>(visible?lento(T):1)*(.10+.90*suave(0,1,envion));
 // Del segundo del guion a segundos de reloj.
 const reloj=(()=>{const n=4800,a=new Float64Array(n+1);for(let i=0;i<n;i++)a[i+1]=a[i]+LOOP/n/lento((i+.5)*LOOP/n);return T=>{const x=T/LOOP*n,i=Math.min(n-1,Math.floor(x));return a[i]+(a[i+1]-a[i])*(x-i)}})();
 
-// La cámara del shader, para saber dónde cae en la pantalla un punto de la escena. Los números se leen del bloque de la escena.
+// La cámara del shader. Los números se leen del bloque de la escena.
 const tabla=name=>new RegExp(name+'\\[\\d+\\]=\\w+\\[\\d+\\]\\((.*)\\);').exec(scene)[1].replace(/vec4/g,'').match(/-?(?:\d+\.?\d*|\.\d+)/g).map(Number);
 const [KT,KA,MA,KB,MB]=['KT','KA','MA','KB','MB'].map(tabla);
 function camara(T){
  let i=0;while(i<KT.length-2&&T>=KT[i+1])i++;
  const h=KT[i+1]-KT[i],u=(T-KT[i])/h,v=u*u*(3-2*u),a=h*u*(u-1)*(u-1),b=h*u*u*(u-1),at=(A,M,j)=>A[4*i+j]*(1-v)+A[4*i+4+j]*v+M[4*i+j]*a+M[4*i+4+j]*b;
  const W=innerWidth,H=innerHeight,y=at(KB,MB,0)+look[0],p=Math.min(1.45,Math.max(-1.45,at(KB,MB,1)+at(KB,MB,3)*suave(.9,1.7,H/W)+look[1])),sy=Math.sin(y),cy=Math.cos(y),sp=Math.sin(p),cp=Math.cos(p);
- return {ro:[at(KA,MA,0),at(KA,MA,1),at(KA,MA,2)],f:at(KA,MA,3)*Math.sqrt(W*H),w:[sy*cp,sp,cy*cp],r:[cy,0,-sy],up:[-sp*sy,cp,-sp*cy],yaw:y,W,H};
-}
-const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-// De la escena a la pantalla. Con lejos=true, q es una dirección.
-function ver(c,q,lejos){
- const v=lejos?q:[q[0]-c.ro[0],q[1]-c.ro[1],q[2]-c.ro[2]],z=dot(v,c.w);
- return z<=1e-3?null:[c.W/2+dot(v,c.r)/z*c.f,c.H/2-dot(v,c.up)/z*c.f];
+ return {ro:[at(KA,MA,0),at(KA,MA,1),at(KA,MA,2)],f:at(KA,MA,3)*Math.sqrt(W*H),w:[sy*cp,sp,cy*cp],yaw:y,W,H};
 }
 // El rayo del corte: el del píxel que está en el medio, a la altura que diga alza().
 const rayoDe=(c,T)=>[Math.sin(c.yaw)*Math.cos(alza(T)),Math.sin(alza(T)),Math.cos(c.yaw)*Math.cos(alza(T))];
@@ -1158,8 +1147,8 @@ const cintaEn=(()=>{
  for(let k=0;k<3;k++){const w=Math.round(1.1/R*n);let s=0;for(let i=-w;i<=w;i++)s+=v[(i+n)%n];v=v.map((_,i)=>{const r=s/(2*w+1);s+=v[(i+w+1)%n]-v[(i-w+n)%n];return r})}
  return T=>{const x=reloj(T)/R*n,j=Math.floor(x),u=x-j;return v[j%n]*(1-u)+v[(j+1)%n]*u+x/n*LARGO};
 })();
-let RENGLON=18,caja=null,medida='';
-let base=0,meta=null,resto=0,impulso=0,tenso=1,reciente=0,tic=-1,actual=null,costado=null,mano=1,ancho=0;
+let RENGLON=18,medida='';
+let base=0,meta=null,resto=0,impulso=0,tenso=1,reciente=0,tic=-1;
 // Cuando la meta pega un salto (al dar la vuelta, al adelantar o al terminar la carga) la diferencia queda en resto, que se va apagando solo.
 function avanzar(T,dt){
  let y=cintaEn(T)+base;
@@ -1195,25 +1184,7 @@ function texto(T,ms){
  for(const p of partes)if(p.cerca)nitido(p.el,.40+.60*suave(p.t0-.5,p.t0+.2,t)*(1-suave(p.t1-.2,p.t1+.5,t)));
  if(antes.previa)nitido(antes.el,1-.6*suave(.3,1,t));
  // Los números cambian diez veces por segundo: alcanza para leerlos.
- const p=partes.find(q=>T>=q.de&&T<q.a)||null;
- if(p!==actual){actual=p;costado=null;if(p&&p.mira){poner(rotulo,'textContent',p.nombre);const R=p.radio||5;aro.style.width=aro.style.height=2*R+'px';aro.style.margin=-R+'px'}}
  if(Math.floor(ms/100)!==tic){tic=Math.floor(ms/100);poner(hora,'textContent','iTime '+T.toFixed(1).padStart(5));for(const q of partes)if(q.cerca)for(const [b,f] of q.vivos)poner(b,'textContent',f(Math.min(q.a,Math.max(q.de,T))))}
- // La línea que va del texto a la cosa: un tramo derecho y otro a 45 grados, un aro y el nombre.
- const s=p?t-p.t0:0,e=p?p.t1-t:0,c=camara(T),q=p&&p.mira?ver(c,p.mira(T,c.H>c.W)):null;
- const libre=q&&caja?Math.min(q[0],c.W-q[0],q[1],c.H-q[1],Math.max(caja.left-q[0],caja.top-q[1]))-12:0,k=Math.min(1,Math.max(0,e/.5))*suave(0,34,libre);
- if(k>0){
-  const R=p.radio||5;
-  if(costado===null){costado=q[0]<caja.left-12?-1:q[0]>caja.right+12?1:0;ancho=rotulo.offsetWidth;mano=q[0]+R+ancho+30<c.W?1:-1}      // de qué lado sale y de qué lado va el nombre: se decide una vez
-  const ax=costado<0?caja.left-12:costado>0?caja.right+12:caja.left+1,ay=costado?caja.top+caja.height/2:caja.top-9;
-  const dx=q[0]-ax,dy=q[1]-ay,X=Math.abs(dx),Y=Math.abs(dy),d=Math.min(X,Y)*Math.SQRT2,l=Math.abs(X-Y),va=suave(.3,1.2,s)*(l+d-R);
-  // horizontal y después a 45, o a 45 y después vertical
-  const plano=X>Y,g=Math.atan2(Math.sign(dy),Math.sign(dx)),g1=plano?(dx<0?Math.PI:0):g,g2=plano?g:dy<0?-Math.PI/2:Math.PI/2,l1=plano?l:d,ex=ax+Math.cos(g1)*l1,ey=ay+Math.sin(g1)*l1;
-  mover(tramo1,`translate3d(${ax.toFixed(1)}px,${ay.toFixed(1)}px,0) rotate(${g1.toFixed(4)}rad) scaleX(${(Math.min(va,l1)/100).toFixed(4)})`);
-  mover(tramo2,`translate3d(${ex.toFixed(1)}px,${ey.toFixed(1)}px,0) rotate(${g2.toFixed(4)}rad) scaleX(${(Math.max(0,va-l1)/100).toFixed(4)})`);
-  mover(aro,`translate3d(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px,0) scale(${suave(1,1.5,s).toFixed(3)})`);
-  mover(rotulo,`translate3d(${(mano>0?q[0]+R+8:q[0]-R-8-ancho).toFixed(1)}px,${q[1].toFixed(1)}px,0)`);
- }
- nitido(tramo1,.6*k*luz);nitido(tramo2,.6*k*luz);nitido(aro,.95*k*luz*suave(1,1.3,s));nitido(rotulo,k*luz*suave(1.1,1.5,s));
 }
 
 // Los cuadros chicos: cada capa que se va deja el suyo. Se actualiza uno por cuadro, por turno.
@@ -1224,7 +1195,7 @@ const marcoDe=(r,W,H)=>{const k=W/innerWidth;return [r.left*k,H-r.bottom*k,r.wid
 function medir(W,H){
  const m=[innerWidth,innerHeight,W].join();if(m===medida)return;medida=m;
  aside.style.setProperty('--forma',innerWidth+'/'+innerHeight);
- RENGLON=ventana.clientHeight/ALTO;caja=cabeza.getBoundingClientRect();marco.caja=marco.getBoundingClientRect();marco.marco=marcoDe(marco.caja,W,H);
+ RENGLON=ventana.clientHeight/ALTO;marco.marco=marcoDe(marco.getBoundingClientRect(),W,H);
  minis.forEach(m=>m.marco=marcoDe(m.f.getBoundingClientRect(),W,H));
 }
 function estampar(o,m,alfa,tex){
