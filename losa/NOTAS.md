@@ -1,6 +1,6 @@
 # Losa
 
-[Abrir](https://franpiaggio.github.io/visualizador/losa/) · [Desde arriba](https://franpiaggio.github.io/visualizador/losa/#16) · [El desierto de arriba](https://franpiaggio.github.io/visualizador/losa/#33) · [La sombra](https://franpiaggio.github.io/visualizador/losa/#45) · [La luz vuelve](https://franpiaggio.github.io/visualizador/losa/#70) · [El pilar](https://franpiaggio.github.io/visualizador/losa/#93.5) · [Volver al proyecto](../)
+[Abrir](https://franpiaggio.github.io/visualizador/losa/) · [Desde arriba](https://franpiaggio.github.io/visualizador/losa/#16) · [El desierto de arriba](https://franpiaggio.github.io/visualizador/losa/#33) · [La sombra](https://franpiaggio.github.io/visualizador/losa/#45) · [La luz vuelve](https://franpiaggio.github.io/visualizador/losa/#70) · [El pilar](https://franpiaggio.github.io/visualizador/losa/#93.5) · [Con el código en pantalla](codigo/NOTAS.md) · [Volver al proyecto](../)
 
 [<img src="cover.jpg" alt="Losa, una persona sube una duna debajo de un techo de hormigón, y por un hueco caen el sol y la arena" width="100%">](https://franpiaggio.github.io/visualizador/losa/)
 
