@@ -31,7 +31,7 @@ El shader es el de [Losa](../), sin cambios. Está copiado en [`dune.glsl`](dune
 | 44,6 | air | El cielo, la bruma y la tormenta, sin las superficies. |
 | 46 | | Todo junto: la imagen terminada. |
 
-El comienzo va un 36 % más rápido que en Losa y las capas pasan más lento. La vuelta sigue durando dos minutos.
+El comienzo va un 36 % más rápido que en Losa, la salida por el hueco casi al doble y las capas pasan más lento. La vuelta dura un poco menos de dos minutos.
 
 ## Cómo está hecho
 
