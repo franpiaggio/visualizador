@@ -62,6 +62,7 @@ Brutalismo a una escala imposible, con los memoriales yugoslavos como referencia
 | [Vigilia](https://franpiaggio.github.io/visualizador/vigilia/) | Casi 25.000 personas esperan un eclipse bajo tres anillos de hormigón entre la bruma. En el segundo 26 se encienden los faroles y en el 66 vuelve la luz. Después la cámara se mete en el hueco y sale a mirar los haces de costado. Tocá para activar el sonido. | [`vigilia/`](vigilia/) |
 | [Vela](https://franpiaggio.github.io/visualizador/vela/) | La misma estructura sin la multitud: una sola persona, siempre a lo lejos, sobre cemento mojado. En el segundo 26 enciende el único farol y en el 97 se la ve desde arriba. Tocá para activar el sonido. | [`vela/`](vela/) |
 | [Losa](https://franpiaggio.github.io/visualizador/losa/) | Un techo de hormigón sin fin, a 400 metros de altura, con huecos por donde caen el sol y la arena. Una sola persona sube la duna. En el segundo 33 la cámara sale a otro desierto y en el 47 llega la sombra de una tormenta. La luz vuelve desde el 68, hueco por hueco. Tocá para activar el sonido. | [`losa/`](losa/) |
+| [Zigurat](https://franpiaggio.github.io/visualizador/zigurat/) | Dos zigurats de más de un kilómetro, uno parado y otro invertido encima. En el segundo 24 la luz que pasa por la ranura llega a una sola persona. En el 67 la cámara entra en la sala de columnas y en el 95 la luna barre un pozo escalonado. Tocá para activar el sonido. | [`zigurat/`](zigurat/) |
 
 ## Siete formas de escuchar la misma pieza
 
