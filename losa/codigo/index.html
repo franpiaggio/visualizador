@@ -1278,9 +1278,11 @@ function telon(){
 // Antes de empezar se mide la placa y se arranca con lo que resuelve holgada, porque buscarlo sobre la marcha se nota. Hay un tope:
 // con más muestras la imagen ya no mejora. Si igual se pierden cuadros afloja enseguida, y para volver a subir espera un buen rato.
 const coarse=matchMedia('(pointer: coarse)').matches;
-const FULL=coarse?2.3e6:3.7e6,TOPE=coarse?700e3:1250e3,LEAST=coarse?220e3:380e3;
-// budget: lo que la placa puede en el momento más pesado. fijas: para medir, una cantidad puesta a mano.
-let budget=TOPE,roof=2*TOPE,shrink=1,slow=false,frames=0,idle=0,apuro=0,calma=0,escala=0,fijas=0;
+const FULL=coarse?2.3e6:3.7e6,TOPE=coarse?700e3:1250e3,LEAST=coarse?260e3:460e3;
+// Con menos muestras que LEAST conviene ir a 30 parejos y calcular el doble. budget: lo que la placa puede en el momento más pesado.
+// fijas: para medir, una cantidad puesta a mano.
+let budget=TOPE,roof=2*TOPE,shrink=1,slow=false,frames=0,idle=0,agil=0,apuro=0,calma=0,escala=0,fijas=0;
+const olvidar=()=>{frames=idle=agil=apuro=calma=0};
 const goalMs=()=>slow?33.4:16.7;
 const muestras=T=>fijas||Math.max(180e3,Math.min(TOPE,budget/peso(T)));
 // Con muy pocas muestras conviene una imagen algo más chica que una con huecos.
@@ -1289,41 +1291,51 @@ function acomodar(){
  if(Math.abs(s/shrink-1)>.10||s===1)shrink=s;
 }
 function tune(ms){
- if(ms>250){apuro=0;return}                                                                   // vuelve de otra pestaña
+ if(ms>250){olvidar();return}                                                                 // vuelve de otra pestaña
  const tarde=ms>goalMs()*1.4,ahora=muestras(seconds)*peso(seconds);
- frames++;apuro=apuro*.93+(tarde?1:0);calma=tarde?0:calma+ms;
+ frames++;apuro=apuro*.93+(tarde?1:0);calma=tarde?Math.min(calma,0):calma+ms;
  if(apuro>2.7){                                                                               // tres tarde, casi seguidos
   budget=ahora*.80;roof=budget*1.10;
-  if(!slow&&budget<LEAST){slow=true;budget*=2;roof=2*TOPE}
-  apuro=calma=frames=idle=0;acomodar();
- }else if(calma>7000){
-  if(idle>frames*.9&&ahora<TOPE*peso(seconds)*.99)budget=Math.min(roof,ahora*1.08);           // le sobra tiempo
-  roof=Math.min(2*TOPE,roof*1.02);calma=3000;frames=idle=0;acomodar();
+  if(!slow&&muestras(seconds)<LEAST){slow=true;budget*=2;roof=2*TOPE}
+  olvidar();calma=-5000;acomodar();
+ }else if(calma>2500){
+  if(slow&&agil>frames*.9){slow=false;roof=2*TOPE}                                            // alcanza para volver a 60
+  else if(idle>frames*.9&&ahora<TOPE*peso(seconds)*.99)budget=Math.min(roof,ahora*1.15);      // le sobra tiempo
+  roof=Math.min(2*TOPE,roof*1.04);olvidar();acomodar();
  }
 }
-// ¿La placa terminó el cuadro con tiempo de sobra?
+// ¿La placa terminó el cuadro con tiempo de sobra? A 60 se mira a los 10 milisegundos. A 30, también a los 20.
 function probe(){
- const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
- if(f)setTimeout(()=>{if(gl.isContextLost())return;if(gl.getSyncParameter(f,gl.SYNC_STATUS)===gl.SIGNALED)idle++;gl.deleteSync(f)},goalMs()*.60);
+ const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();if(!f)return;
+ const mirar=otra=>{
+  if(gl.isContextLost())return;
+  if(gl.getSyncParameter(f,gl.SYNC_STATUS)===gl.SIGNALED){idle++;if(otra||!slow)agil++}else if(otra){setTimeout(mirar,10,false);return}
+  gl.deleteSync(f);
+ };
+ setTimeout(mirar,10,slow);
 }
 // Cuánto tarda esta placa. Se dibuja el mismo momento con pocas y con muchas muestras, y de ahí sale lo fijo y lo que cuesta cada una.
-// Esperar a la placa ya tarda lo suyo, así que se compara un cuadro contra varios seguidos y esa espera se cancela.
+// Esperar a la placa ya tarda lo suyo, así que se compara un cuadro contra varios seguidos y esa espera se cancela. Si dos medidas
+// iguales dan distinto es que hay otra cosa usándola: se mide de nuevo y vale la mejor.
 function tantear(luego){
- const MIRA=42,P=TOPE*.25,M=TOPE*.80,px=new Uint8Array(4),t=[];
+ const MIRA=42,P=TOPE*.25,M=TOPE*.80,px=new Uint8Array(4);let t=[],k=5,vueltas=0,mejor=null;
  const lote=(m,k)=>{fijas=m;const a=performance.now();for(let i=0;i<k;i++)paint(MIRA,0);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return performance.now()-a};
  const fin=()=>{roof=2*TOPE;fijas=0;acomodar();luego()};
- let k=5;const pasos=[()=>lote(M,2),()=>lote(M,1),()=>lote(M,1),()=>lote(M,k),()=>lote(P,k)];
- (function paso(){
-  t.push(pasos[t.length]());
-  if(t[0]>500){slow=true;budget=LEAST*.6;fin();return}                                        // muy lenta: ni vale la pena medir
-  if(t.length===3&&t[2]>70)k=2;
-  if(t.length<pasos.length){requestAnimationFrame(paso);return}
-  const uno=Math.min(t[1],t[2]),m=Math.max(.1,(t[3]-uno)/(k-1)),p=Math.max(0,(t[4]-uno+m)/k),cada=Math.max(2e-7,(m-p)/(M-P)),fijo=Math.max(0,p-P*cada);
-  const puede=ms=>Math.min(2*TOPE,Math.max(LEAST*.6,(ms-fijo*shrink*shrink)/cada*peso(MIRA)));
-  budget=puede(10.5);if(budget<LEAST){acomodar();budget=puede(10.5)}
-  if(budget<LEAST){slow=true;budget=puede(23);acomodar();budget=puede(23)}
+ const calor=lote(M,2);
+ if(calor>500){slow=true;budget=LEAST*.5;fin();return}                                        // muy lenta: ni vale la pena medir
+ requestAnimationFrame(function paso(){
+  t.push(t.length<2?lote(M,1):lote(t.length<3?M:P,k));
+  if(t.length===2&&t[1]>70)k=2;
+  if(t.length<4){requestAnimationFrame(paso);return}
+  const uno=Math.min(t[0],t[1]),m=Math.max(.1,(t[2]-uno)/(k-1)),p=Math.max(0,(t[3]-uno+m)/k),distinto=Math.abs(t[0]-t[1])>.25*uno;
+  if(!mejor||m<mejor.m)mejor={m,p:Math.min(p,m*.95)};
+  if(distinto&&++vueltas<3){t=[];setTimeout(paso,90);return}
+  const cada=Math.max(2e-7,(mejor.m-mejor.p)/(M-P)),fijo=Math.max(0,mejor.p-P*cada);
+  const puede=ms=>Math.min(2*TOPE,Math.max(LEAST*.5,(ms-fijo*shrink*shrink)/cada*peso(MIRA)));
+  budget=puede(10.5);if(budget<LEAST*.8){acomodar();budget=puede(10.5)}
+  if(budget<LEAST*.8){slow=true;budget=puede(23);acomodar();budget=puede(23)}
   fin();
- })();
+ });
 }
 // Sonido. Cada hueco tiene una voz: cuando la tormenta lo tapa se calla y cuando vuelve la luz se suma
 // otra vez al acorde. Además, arena que cae, viento, truenos y el quejido de un pilar. Se calcula en el
@@ -1548,13 +1560,13 @@ canvas.addEventListener('pointerup',release);
 canvas.addEventListener('pointercancel',release);
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
- if(e.key===' '){e.preventDefault();paused=!paused;apuro=calma=frames=idle=0;still=0}
+ if(e.key===' '){e.preventDefault();paused=!paused;olvidar();still=0}
  if(e.key==='ArrowRight')jump(1);
  if(e.key==='ArrowLeft')jump(-1);
  if(e.key==='m'||e.key==='M')toggleSound();
  if(e.key==='c'||e.key==='C'){visible=!visible;still=0}
 });
-addEventListener('resize',()=>{still=0;apuro=calma=frames=idle=0});
+addEventListener('resize',()=>{still=0;olvidar()});
 document.addEventListener('visibilitychange',()=>{last=0;still=0;hush()});
 canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
 canvas.addEventListener('webglcontextrestored',()=>location.reload());
