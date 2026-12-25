@@ -6,7 +6,7 @@
 
 Losa con su propio código en pantalla. Abajo a la derecha sube el fragmento que dibuja lo que se está viendo, con algunos valores en vivo. Arranca saliendo al desierto, con la tormenta al fondo. A los tres segundos la imagen se abre por capas, y después se vuelve a armar.
 
-El shader es el de [Losa](../), sin cambios. Está copiado en [`dune.glsl`](dune.glsl). `iTime` es el segundo del guion. Lo que se ve en pantalla son extractos: los mismos nombres y números, con menos casos.
+El shader es el de [Losa](../) y da la misma imagen. Está copiado en [`dune.glsl`](dune.glsl). `iTime` es el segundo del guion. Lo que se ve en pantalla son extractos: los mismos nombres y números, con menos casos.
 
 | Gesto o tecla | Acción |
 | --- | --- |
@@ -39,8 +39,9 @@ La página empieza en el segundo 31,4 del guion. Lo de abajo de la losa viene de
 2. **La línea del barrido.** Se dibuja al final, donde la distancia guardada en cada píxel cruza la del barrido. Por eso también recorre las siluetas.
 3. **El corte.** Es `map()` sobre un plano vertical que pasa por la cámara. El radio de cada círculo es la distancia que devuelve en ese paso.
 4. **El texto.** Es texto común de la página. En cada cuadro solo se mueve y cambia de opacidad, así el navegador no tiene que volver a acomodar nada.
-5. **El arranque.** La primera imagen viene guardada en la página, así que se ve enseguida mientras se compila. La imagen terminada y las capas salen del mismo programa: hay uno solo pesado para compilar.
-6. **Sin tirones.** Antes de mostrar la escena se dibuja, muy chico, un cuadro que usa todos los programas, para que la placa los prepare durante la carga. La resolución se queda en un valor que la placa resuelve con margen.
+5. **El arranque.** La primera imagen viene guardada en la página, así que se ve enseguida mientras se compila. La imagen terminada y las capas salen del mismo programa: hay uno solo pesado para compilar. Antes de mostrar la escena se dibujan unos cuadros a oscuras. El primero usa todos los programas, para que la placa los termine de preparar. Después se mide cuánto tarda y con eso se elige la resolución. Recién ahí arrancan juntos la cámara y el código.
+6. **Sin tirones.** La resolución no busca el máximo. Tiene un tope, porque con más muestras la imagen ya no mejora, y baja solo si se pierden cuadros. `PESO` dice de antemano qué momentos cuestan más.
+7. **La tormenta.** `over()` es lo único de la escena que cambió respecto de Losa: antes de buscar el muro de polvo mira si el rayo puede tocarlo. La imagen es la misma. En un M2 Pro, con 1,24 millones de muestras, el desierto del comienzo pasó de 5,3 a 3,2 milisegundos por cuadro.
 
 ## Llevarlo a otra pieza
 

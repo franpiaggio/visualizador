@@ -286,14 +286,19 @@ vec3 over(vec3 c,vec3 ro,vec3 rd,float t0,float t1){
  if(T<26.||T>60.)return c;
  if(rd.z>.02&&ro.z<ZW){
   float t=(ZW-ro.z)/rd.z,h,J=mix(90.,230.,smoothstep(250.,1100.,ZW-ro.z))*(.12+.88*smoothstep(0.,.5,rd.z)); vec3 p; vec2 q; const float K=.0019;
+  // Lo más cerca que puede estar el muro y a qué altura lo cruza el rayo. Si queda detrás del suelo o el rayo le pasa por arriba, no hay nada que calcular.
+  float m=max((ZW-1.84*J-ro.z)/rd.z,0.),y=ro.y-H1+rd.y*m;
+  if(m<min(t1+20.,7500.)&&(rd.y>0.?y<1.36*TOP+40.:y>-40.)){
   for(int i=0;i<5;i++){ p=ro+rd*t; h=p.y-H1; q=vec2(p.x,h-T*7.)*K; t=max((ZW+.42*max(h-90.,0.)-J*puff(q,3.)-ro.z)/rd.z,0.); }
   p=ro+rd*t; h=p.y-H1; q=vec2(p.x,h-T*7.)*K;
-  float n=6.-1.1*log2(max(t/1400.,1.)),b=puff(q,n),u=sat(.42+.95*(b-puff(q+vec2(.03,.13),n))+.80*(b-puff(q+vec2(.01,.035),n)));
   float top=.98*TOP*(.78+.34*vn(vec2(p.x*.0014,3.)))+.255*TOP*(.55*fn(q*2.1+5.)+.30*fn(q*4.9+vec2(0.,2.))+.17*fn(q*11.)*smoothstep(5000.,2000.,t));
   float a=(1.-smoothstep(-150.,40.,h-top))*smoothstep(-20.,40.,t1-t)*step(-40.,h)*(1.-smoothstep(3000.,7500.,t));
+  if(a>0.){
+  float n=6.-1.1*log2(max(t/1400.,1.)),b=puff(q,n),u=sat(.42+.95*(b-puff(q+vec2(.03,.13),n))+.80*(b-puff(q+vec2(.01,.035),n)));
   vec3 D=vec3(.36,.26,.17)*mix(vec3(.013,.0125,.012),vec3(.082,.077,.071),u)*(.35+.60*b)*(.60+.40*sat(h/700.))*mix(1.,.62,smoothstep(45.,54.,T));
   D+=SUN*vec3(1.,.72,.46)*(.10+.5*pow(max(dot(rd,L),0.),8.))*exp(-max(top-h,0.)/75.);
   D=mix(hz*.95,D,exp(-.00030*t)); c=mix(c,D,a); if(a>.5)CLOUD=t;
+  }}
  }
  // el polvo llega antes que el muro: primero borra lo lejano y al final lo que está al lado
  float G=.013*exp(-max(ZW-160.-ro.z,0.)/110.);
